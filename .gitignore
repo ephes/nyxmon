@@ -36,3 +36,6 @@ docs/_build/
 # Browser test artifacts
 /test-results/
 /playwright-report/
+
+# Python distribution builds
+/dist/

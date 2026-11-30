@@ -106,12 +106,17 @@ The build backend has to be hatchling to allow for multiple top level packages (
 package, run:
 
 ```shell
-uv build --sdist --wheel
+just build
 ```
 
-And then publish the package:
+Each successful build prints the wheel and source archive paths under a new
+`dist/build-*` directory. Both files appear together after validation against
+`pyproject.toml`. Earlier successful pairs remain available after a failed build.
+
+Run `just publish` to build and upload the verified pair from that invocation.
+To publish a previously built pair, pass both printed paths explicitly:
 ```shell
-uv publish --token pypi-your-token
+uv publish PATH_TO_WHEEL PATH_TO_SDIST
 ```
 
 ### The start-agent command

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Python distributions
+
+- Build and validate each wheel and source archive pair in isolation, retaining
+  earlier successful builds when a build fails.
+- Pass only the two verified paths from the current build to `uv publish`.
+
 ### Python agent dependency diagnostics
 
 - Keep malformed site dependencies unclassified when a warning handler fails.

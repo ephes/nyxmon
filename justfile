@@ -82,17 +82,13 @@ db-shell:
 shell:
     @just manage shell_plus
 
-# Build package (wheel and sdist separately to avoid hatchling sdist-to-wheel issues)
+# Build the wheel and sdist separately, then expose the validated pair
 build:
-    @echo "Building wheel and sdist separately..."
-    uv build --wheel && uv build --sdist
-    @echo ""
-    @echo "Built packages:"
-    @ls -lh dist/
+    python3 -I scripts/python_distribution.py
 
 # Publish package to PyPI
-publish: build
-    uv publish
+publish:
+    python3 -I scripts/python_distribution.py --publish
 
 # ========= Rust agent (agent-rs/, see agent-rs/README.md) =========
 # Recipes cd into agent-rs so rustup picks up agent-rs/rust-toolchain.toml.
