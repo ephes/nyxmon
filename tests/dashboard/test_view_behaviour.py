@@ -11,6 +11,7 @@ import json
 from time import time
 
 import pytest
+from bs4 import BeautifulSoup
 from django.test import Client
 from django.urls import reverse
 
@@ -534,6 +535,40 @@ class TestPartialSwitch:
             client, name, check, HX_Request="true", HX_Request_URL="/dashboard/"
         )
         assert CARD_PARTIAL in template_names(response)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "disabled,status,next_check_time,mode",
+    [
+        (True, CheckStatus.IDLE, 999, "normal"),
+        (True, CheckStatus.PROCESSING, 999, "normal"),
+        (False, CheckStatus.PROCESSING, 1001, "due"),
+        (False, CheckStatus.IDLE, 1000, "due"),
+        (False, CheckStatus.IDLE, 1001, "normal"),
+    ],
+)
+def test_dashboard_and_refresh_render_same_check_mode(
+    client, check, monkeypatch, disabled, status, next_check_time, mode
+):
+    monkeypatch.setattr("nyxboard.views.time", lambda: 1000.0)
+    HealthCheck.objects.filter(pk=check.pk).update(
+        disabled=disabled, status=status, next_check_time=next_check_time
+    )
+
+    dashboard = client.get(reverse("nyxboard:dashboard"))
+    fragment = client.get(
+        reverse("nyxboard:healthcheck_update_status", args=[check.pk]),
+        headers={"HX-Request": "true"},
+    )
+    for response in (dashboard, fragment):
+        assert response.status_code == 200
+        card = BeautifulSoup(response.content, "html.parser").select_one(
+            f"health-check#check-{check.pk}"
+        )
+        assert card["check-mode"] == mode
+        assert card["execution-status"] == status
+        assert card.get("hx-trigger") == ("every 1s" if mode == "due" else None)
 
 
 @pytest.mark.django_db

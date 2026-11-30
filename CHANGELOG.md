@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Load services, checks and recent results from one SQLite read snapshot
   so cards show a consistent schedule and result history.
+- Apply the same card mode on first render and refresh, including for disabled
+  checks and enabled checks that are already processing.
 
 ### Legacy developer commands
 

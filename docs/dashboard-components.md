@@ -82,6 +82,11 @@ The page renders after the read transaction closes. A collector completion
 committed during loading appears with its updated schedule on a subsequent
 read.
 
+The dashboard and refreshed cards use the same timing rule. A disabled check
+stays in normal mode. An enabled check enters due mode and polls for updates
+while processing or when its deadline has arrived. The initial dashboard
+evaluates every card at the same reference time.
+
 ## Live check interaction
 
 Status, Run now and toggle fragments load the check, its service and up to

@@ -228,6 +228,14 @@ def _project_service_statuses(services):
         service.dashboard_status = service.get_status()
 
 
+def _check_mode(check: HealthCheck, current_time: float) -> str:
+    if not check.disabled and (
+        check.status == CheckStatus.PROCESSING or check.next_check_time <= current_time
+    ):
+        return "due"
+    return "normal"
+
+
 @nyxboard_login_required
 def dashboard(request):
     """Display services and checks using bounded request-local evidence."""
@@ -242,9 +250,7 @@ def dashboard(request):
     current_time = time()
     for service in services:
         for check in service.healthcheck_set.all():
-            check.check_mode = (
-                "due" if check.next_check_time <= current_time else "normal"
-            )
+            check.check_mode = _check_mode(check, current_time)
             check.last_result = (
                 check.recent_results[0] if check.recent_results else None
             )
@@ -677,12 +683,7 @@ def _card_response(request, check_id, *, conflict=False):
         last_result = (
             health_check.recent_results[0] if health_check.recent_results else None
         )
-        check_mode = "normal"
-        if not health_check.disabled and (
-            health_check.status == CheckStatus.PROCESSING
-            or health_check.next_check_time <= time()
-        ):
-            check_mode = "due"
+        check_mode = _check_mode(health_check, time())
     template_name = "nyxboard/partials/healthcheck-card.html"
     if "healthcheck.html" in request.headers.get("HX-Request-URL", ""):
         template_name = "nyxboard/partials/healthcheck.html"
