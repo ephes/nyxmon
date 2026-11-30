@@ -60,6 +60,19 @@ Pass `--no-upgrade` to run `uv lock` and retain locked versions where the
 project requirements allow. The command returns the lock operation's exit
 status.
 
+The legacy `switch-to-dev-environment` and `recreate-resume-tables` commands
+have been removed. Use the NyxMon development setup above (`uv sync`) for
+its local environment.
+
+Use `just docs-build` to build NyxMon's Sphinx documentation.
+The legacy `uv run python commands.py docs` command uses the same build and
+opens its HTML index on success. To invoke it from another directory, select
+the project explicitly:
+
+```shell
+uv run --project /path/to/nyxmon python /path/to/nyxmon/commands.py docs
+```
+
 ## Usage
 
 ### Run Database Migrations

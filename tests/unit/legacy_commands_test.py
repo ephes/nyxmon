@@ -1,4 +1,6 @@
 import importlib.util
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -123,3 +125,76 @@ def test_update_propagates_lock_failure(commands, child):
     responses["lock"] = 12
 
     assert CliRunner().invoke(commands.cli, ["update", "--no-upgrade"]).exit_code == 12
+
+
+@pytest.mark.parametrize(
+    "retired", ["recreate-resume-tables", "switch-to-dev-environment"]
+)
+def test_foreign_mutations_are_absent_from_help_and_dispatch(
+    commands, child, monkeypatch, tmp_path, retired
+):
+    project = tmp_path / "nyxmon"
+    project.mkdir()
+    monkeypatch.setattr(commands, "get_project_root", lambda: project)
+    for name in ("homepage", "django-cast", "cast-vue", "cast-bootstrap5"):
+        (tmp_path / name).mkdir()
+    monkeypatch.chdir(tmp_path / "homepage")
+    calls, _ = child
+
+    runner = CliRunner()
+    help_result = runner.invoke(commands.cli, ["--help"])
+    dispatch = runner.invoke(commands.cli, [retired])
+
+    assert help_result.exit_code == 0
+    assert retired not in help_result.output
+    assert dispatch.exit_code == 2
+    assert "No such command" in dispatch.output
+    assert calls == []
+
+
+@pytest.mark.parametrize("build_status", [0, 17])
+def test_docs_builds_nyxmon_from_another_checkout(
+    commands, monkeypatch, tmp_path, build_status
+):
+    if shutil.which("just") is None:
+        pytest.skip("just is required to test the documentation recipe")
+    project = tmp_path / "nyxmon"
+    project.mkdir()
+    shutil.copy(ROOT / "justfile", project)
+    monkeypatch.setattr(commands, "get_project_root", lambda: project)
+    foreign_docs = tmp_path / "other" / "docs"
+    foreign_docs.mkdir(parents=True)
+    foreign_rst = foreign_docs / "modules.rst"
+    foreign_rst.write_text("unrelated docs")
+    monkeypatch.chdir(foreign_docs.parent)
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    uv = bin_dir / "uv"
+    uv.write_text('#!/bin/sh\n[ "$1" = run ] || exit 89\nshift\nexec "$@"\n')
+    uv.chmod(0o755)
+    sphinx = bin_dir / "sphinx-build"
+    sphinx.write_text(
+        "#!/bin/sh\n"
+        '[ "$*" = "-b html docs docs/_build/html" ] || exit 90\n'
+        "pwd -P > sphinx.cwd\n"
+        '[ "$SPHINX_STATUS" = 0 ] || exit "$SPHINX_STATUS"\n'
+        'mkdir -p "$4" && touch "$4/index.html"\n'
+    )
+    sphinx.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("SPHINX_STATUS", str(build_status))
+
+    opened = []
+    monkeypatch.setattr(commands.webbrowser, "open_new_tab", opened.append)
+    result = CliRunner().invoke(commands.cli, ["docs"])
+
+    assert result.exit_code == build_status, result.exception
+    assert (project / "sphinx.cwd").read_text().strip() == str(project.resolve())
+    assert foreign_rst.read_text() == "unrelated docs"
+    index = project / "docs/_build/html/index.html"
+    if build_status == 0:
+        assert index.is_file()
+        assert opened == [index.as_uri()]
+    else:
+        assert opened == []
