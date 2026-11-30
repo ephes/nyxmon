@@ -37,6 +37,10 @@ import sys
 from pathlib import Path
 
 command, *args = sys.argv[1:]
+if command == "run":
+    # The recipes run the helper with the project interpreter via uv.
+    script_args = args[args.index("python") + 1 :]
+    os.execv(sys.executable, [sys.executable, *script_args])
 if command == "publish":
     Path("publish.json").write_text(json.dumps(args))
     sys.exit(0)

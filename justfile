@@ -84,11 +84,11 @@ shell:
 
 # Build the wheel and sdist separately, then expose the validated pair
 build:
-    python3 -I scripts/python_distribution.py
+    uv run --frozen python -I scripts/python_distribution.py
 
 # Publish package to PyPI
 publish:
-    python3 -I scripts/python_distribution.py --publish
+    uv run --frozen python -I scripts/python_distribution.py --publish
 
 # ========= Rust agent (agent-rs/, see agent-rs/README.md) =========
 # Recipes cd into agent-rs so rustup picks up agent-rs/rust-toolchain.toml.

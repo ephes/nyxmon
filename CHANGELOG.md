@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build and validate each wheel and source archive pair in isolation, retaining
   earlier successful builds when a build fails.
 - Pass only the two verified paths from the current build to `uv publish`.
+- Run the build helper with the project's Python through `uv run`, so
+  `just build` works where the system `python3` predates Python 3.11.
 
 ### Python agent dependency diagnostics
 
