@@ -1187,7 +1187,40 @@ async fn receive_schedules_the_next_run_and_completes_the_claim() {
 }
 
 #[tokio::test]
-async fn a_raising_notifier_fails_the_result_handling_without_ack() {
+async fn persistence_receipt_survives_a_notifier_error() {
+    let setup = Setup::new();
+    let handler = paging(&setup, Some("300"));
+    let check = stored(&setup, 1, "{}");
+    setup.notifier.set_outcome(|_| {
+        Err(NotifyRaised {
+            class: "RuntimeError",
+            message: "synthetic delivery failure".to_owned(),
+        })
+    });
+
+    let receipt = handler
+        .add_check_result_with_receipt(&check, result(1, ERROR, "{}"), false)
+        .await
+        .unwrap();
+
+    assert!(receipt.persisted);
+    assert!(receipt.notification_triggered);
+    assert_eq!(
+        receipt.notification_error,
+        Some(NotifyRaised {
+            class: "RuntimeError",
+            message: "synthetic delivery failure".to_owned(),
+        })
+    );
+    assert_eq!(setup.db.results().len(), 1);
+    assert_eq!(setup.notifier.count(), 1);
+    let state = setup.db.state(1);
+    assert_eq!(state.attempt_at, T0);
+    assert_eq!(state.attempt_seq, 1);
+}
+
+#[tokio::test]
+async fn receive_logs_a_raised_delivery_error_for_the_persisted_result() {
     let setup = Setup::new();
     let handler = paging(&setup, None);
     let check = stored(&setup, 1, "{}");
@@ -1201,7 +1234,9 @@ async fn a_raising_notifier_fails_the_result_handling_without_ack() {
     handler.receive(check, result(1, ERROR, "{}")).await;
     assert_eq!(
         capture.messages(),
-        ["result handling failed for check_id=1\nOverflowError: date value out of range"]
+        [
+            "notification delivery failed for persisted result check_id=1\nOverflowError: date value out of range"
+        ]
     );
     // Persisted with the intent, which stays pending.
     assert_eq!(setup.db.results().len(), 1);

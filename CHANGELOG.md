@@ -297,6 +297,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Rust agent result handling
 
+- Retain the committed sample receipt when the notifier raises. Report the
+  delivery failure separately and keep the attempt pending for retries.
 - Rebuild site connectivity annotations on notification-state retries so a
   recovered path does not leave a stale hold in history or notifications.
 - Include only committed stale-lease results in collector incident counts and

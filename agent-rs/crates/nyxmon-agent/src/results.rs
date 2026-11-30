@@ -5,8 +5,8 @@
 //! warning samples that are neither forced nor collector-internal), then up
 //! to [`MAX_NOTIFICATION_STATE_ATTEMPTS`] rounds of read state, decide,
 //! persist with the compare-and-swap transition, then the notification and
-//! its acknowledgement. Any error is logged as `result handling failed for
-//! check_id=<id>` and never stops the sibling results.
+//! its acknowledgement. A raised delivery error is logged separately from
+//! result handling failures. Neither stops sibling results.
 
 use std::fmt;
 use std::future::Future;
@@ -161,10 +161,11 @@ impl From<NotifyRaised> for HandlerError {
     }
 }
 
-/// Whether the store recorded the sample and whether a notification was triggered.
+/// The persistence outcome and any error raised while delivering its notification.
 pub(crate) struct ResultReceipt {
     pub(crate) persisted: bool,
     notification_triggered: bool,
+    notification_error: Option<NotifyRaised>,
 }
 
 /// The result handler of one agent process.
@@ -237,11 +238,26 @@ impl<S: ResultStore> ResultHandler<S> {
     pub async fn receive(&self, mut check: Check, result: CheckResult) {
         check.schedule_next_check(self.now());
         let check_id = result.check_id;
-        if let Err(err) = self.add_check_result(&check, result, false).await {
-            tracing::error!(
-                target: "nyxmon.service_layer.handlers",
-                "result handling failed for check_id={check_id}\n{err}"
-            );
+        match self
+            .add_check_result_with_receipt(&check, result, false)
+            .await
+        {
+            Ok(ResultReceipt {
+                notification_error: Some(err),
+                ..
+            }) => {
+                tracing::error!(
+                    target: "nyxmon.service_layer.handlers",
+                    "notification delivery failed for persisted result check_id={check_id}\n{err}"
+                );
+            }
+            Ok(_) => {}
+            Err(err) => {
+                tracing::error!(
+                    target: "nyxmon.service_layer.handlers",
+                    "result handling failed for check_id={check_id}\n{err}"
+                );
+            }
         }
     }
 
@@ -281,9 +297,13 @@ impl<S: ResultStore> ResultHandler<S> {
         result: CheckResult,
         force_notification: bool,
     ) -> Result<bool, HandlerError> {
-        self.add_check_result_with_receipt(check, result, force_notification)
-            .await
-            .map(|receipt| receipt.notification_triggered)
+        let receipt = self
+            .add_check_result_with_receipt(check, result, force_notification)
+            .await?;
+        match receipt.notification_error {
+            Some(err) => Err(err.into()),
+            None => Ok(receipt.notification_triggered),
+        }
     }
 
     pub(crate) async fn add_check_result_with_receipt(
@@ -356,6 +376,7 @@ impl<S: ResultStore> ResultHandler<S> {
                         ResultReceipt {
                             persisted,
                             notification_triggered: persisted && decision.should_notify,
+                            notification_error: None,
                         },
                         decision.attempt_seq,
                     );
@@ -380,6 +401,7 @@ impl<S: ResultStore> ResultHandler<S> {
                     return Ok(ResultReceipt {
                         persisted: self.store.persist_check_result(fallback).await?,
                         notification_triggered: false,
+                        notification_error: None,
                     });
                 }
                 Err(StoreError::NotificationStateConflict { .. }) => {
@@ -394,7 +416,15 @@ impl<S: ResultStore> ResultHandler<S> {
         };
 
         if receipt.notification_triggered {
-            let delivery = self.notifier.notify_check_failed(check, &result).await?;
+            let delivery = match self.notifier.notify_check_failed(check, &result).await {
+                Ok(delivery) => delivery,
+                Err(err) => {
+                    return Ok(ResultReceipt {
+                        notification_error: Some(err),
+                        ..receipt
+                    });
+                }
+            };
             // Acknowledged unless the send failed, whatever the retry knob.
             if !delivery.is_failure()
                 && attempt_seq > 0

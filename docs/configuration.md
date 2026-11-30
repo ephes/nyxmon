@@ -439,6 +439,11 @@ notifier does not resend it immediately. The one plain-text retry remains
 reserved for an explicit HTTP 400 Markdown parse rejection, and its response
 must pass the same acknowledgement checks.
 
+If the notifier raises after SQLite commits a check result, the Rust agent
+logs `notification delivery failed for persisted result check_id=…`. The
+result stays in check history and the notification attempt remains pending
+under the configured delivery retry policy.
+
 ### Django Settings
 
 Django configuration is managed through environment variables in the `src/django/config/settings/` directory.

@@ -613,6 +613,7 @@ exact text:
   `Telegram notifications enabled`; `Monitoring started with <n>s check interval`;
   `Received signal <n>, shutting down...`
 - `result handling failed for check_id=<id>`
+- `notification delivery failed for persisted result check_id=<id>`
 - `dropped superseded result for check_id=<id>` (edited or deleted definition);
   `dropped late result from superseded claim for check_id=<id>`
 - `notification state changed concurrently for check_id=<id>; retrying`;
@@ -1223,9 +1224,11 @@ conflict persist without transition (passing `hold_marker = decision.now`
 only when the decision held), never notify; `persisted == false` → never
 notify. After a notify: `notifier.notify_check_failed`; if the outcome is not
 `Failed` and `attempt_seq > 0`, acknowledge the attempt (errors logged, never
-raised). Any error in this function is logged as
-`result handling failed for check_id=<id>` and does not stop sibling results
-(`handlers.py:execute_checks`).
+raised). A raised notifier error stays in the receipt alongside the committed
+sample and leaves the attempt pending. The runner logs
+`notification delivery failed for persisted result check_id=<id>` for that
+outcome and `result handling failed for check_id=<id>` for persistence errors.
+Both paths continue handling sibling results (`handlers.py:execute_checks`).
 
 ### 5.4 Maintenance suppression (`notification_suppression.py`) — fixture + fake server
 
