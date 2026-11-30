@@ -3,9 +3,8 @@
 A check declares which connectivity paths it needs through
 ``HealthCheck.data["site_dependency"]``. The declaration is validated in the
 same fail-safe style as ``notification_policy`` and
-``notification_suppression``: anything malformed is warned about once per check
-and falls back to "unclassified", never raising into the hot path and never
-accidentally suppressing an alert.
+``notification_suppression``: malformed declarations fall back to "unclassified" without suppressing alerts.
+Warnings are best-effort and deduplicated for recently seen checks.
 
 Accepted forms (plan section 7.1)::
 
@@ -25,7 +24,9 @@ family is broken.
 from __future__ import annotations
 
 import logging
+from collections import OrderedDict
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -42,14 +43,16 @@ INTERNET_REQUIREMENTS: tuple[tuple[str, ...], ...] = (("dns",), ("ipv4", "ipv6")
 #: Values that explicitly mean "no site dependency".
 UNCLASSIFIED_VALUES = frozenset({"none", ""})
 
-# Warn at most once per check so a single malformed check cannot flood the log
-# on every scrape.
-_warned_checks: set[int] = set()
+# Bound retention even when a worker sees a stream of replaced checks.
+_WARNING_CACHE_SIZE = 1024
+_warned_checks: OrderedDict[int, None] = OrderedDict()
+_warning_lock = Lock()
 
 
 def reset_dependency_warning_state() -> None:
     """Forget which checks have already been warned about (tests only)."""
-    _warned_checks.clear()
+    with _warning_lock:
+        _warned_checks.clear()
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,17 +79,25 @@ class SiteDependency:
 
 
 def _warn_once(check_id: int, reason: str, raw: Any) -> None:
-    if check_id in _warned_checks:
-        return
-    _warned_checks.add(check_id)
-    logger.warning(
-        "%s for check_id=%s is invalid (%s, got %r); treating the check as "
-        "unclassified",
-        SITE_DEPENDENCY_DATA_KEY,
-        check_id,
-        reason,
-        raw,
-    )
+    with _warning_lock:
+        if check_id in _warned_checks:
+            _warned_checks.move_to_end(check_id)
+            return
+        _warned_checks[check_id] = None
+        if len(_warned_checks) > _WARNING_CACHE_SIZE:
+            _warned_checks.popitem(last=False)
+    try:
+        logger.warning(
+            "%s for check_id=%s is invalid (%s, got %r); treating the check as "
+            "unclassified",
+            SITE_DEPENDENCY_DATA_KEY,
+            check_id,
+            reason,
+            raw,
+        )
+    except Exception:
+        # Diagnostics must not interrupt the notification decision.
+        pass
 
 
 def _path_name(value: Any) -> str | None:
@@ -126,8 +137,7 @@ def resolve_site_dependency(check: Any) -> SiteDependency | None:
 
     Returns:
         The parsed dependency, or ``None`` when the check is unclassified.
-        Malformed declarations warn once per check and resolve to ``None``,
-        which keeps today's notification behaviour byte for byte.
+        Malformed declarations resolve to ``None`` even if logging fails.
     """
     data = check if isinstance(check, dict) else getattr(check, "data", None)
     if not isinstance(data, dict):

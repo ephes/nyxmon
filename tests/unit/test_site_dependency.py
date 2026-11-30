@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from nyxmon.service_layer import site_dependency
 from nyxmon.service_layer.site_dependency import (
     INTERNET_REQUIREMENTS,
     PATH_NAMES,
@@ -120,3 +121,16 @@ def test_each_check_warns_separately(caplog) -> None:
         resolve_site_dependency(FakeCheck(1, {"site_dependency": "bogus"}))
         resolve_site_dependency(FakeCheck(2, {"site_dependency": "bogus"}))
     assert len(caplog.records) == 2
+
+
+def test_warning_cache_evicts_old_ids_and_keeps_active_checks(caplog):
+    invalid = {"site_dependency": {"requires": ["wifi"]}}
+    active = FakeCheck(1, invalid)
+    for retired_id in range(2, 2050):
+        assert resolve_site_dependency(active) is None
+        assert resolve_site_dependency(FakeCheck(retired_id, invalid)) is None
+
+    assert resolve_site_dependency(FakeCheck(2, invalid)) is None
+    assert len(site_dependency._warned_checks) <= 1024
+    assert caplog.text.count("check_id=2 is invalid") == 2
+    assert caplog.text.count("check_id=1 is invalid") == 1

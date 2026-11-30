@@ -338,9 +338,9 @@ exactly like `ipv4` on an IPv4-only site.
 
 Validation is fail-safe, like `notification_policy`: an unknown shorthand, a
 non-object value, an empty or non-list `requires`, or an entry naming something
-other than a known path is warned about once per check and treated as
-unclassified. Nothing raises into the check path, and a bad edit can therefore
-never suppress an alert. A single-path requirement on an *unobserved* path is
+other than a known path is treated as unclassified, even if warning delivery
+fails. The Python agent deduplicates warnings for the 1,024 most recently seen
+malformed check IDs. A single-path requirement on an *unobserved* path is
 always met and can never hold; the observer logs one warning per such check at
 startup so the misclassification is visible.
 

@@ -17,6 +17,7 @@ disabled observer holds nothing, and the hold is bounded by
 from __future__ import annotations
 
 import copy
+import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -603,6 +604,34 @@ async def test_malformed_site_dependency_warns_once_and_is_unclassified(
     assert SITE_CONNECTIVITY_DATA_KEY not in second.data
     assert caplog.text.count("site_dependency for check_id=1 is invalid") == 1
     assert len(harness.notifier.alerts_for(1)) == 1
+
+
+@pytest.mark.anyio
+async def test_broken_dependency_warning_preserves_notifications(monkeypatch) -> None:
+    class BrokenHandler(logging.Handler):
+        def emit(self, record):
+            raise OSError("logging unavailable")
+
+    monkeypatch.setenv("NYXMON_NOTIFY_CONSECUTIVE_FAILURES", "1")
+    harness = build(monkeypatch)
+    await harness.add_check(1, dependency={"requires": ["wifi"]})
+    await harness.add_check(2)
+    await _take_path_down(harness, "dns")
+
+    logger = logging.getLogger("nyxmon.service_layer.site_dependency")
+    handler = BrokenHandler()
+    logger.addHandler(handler)
+    try:
+        malformed = await harness.submit(1, ResultStatus.ERROR)
+        unclassified = await harness.submit(2, ResultStatus.ERROR)
+    finally:
+        logger.removeHandler(handler)
+
+    assert SITE_CONNECTIVITY_DATA_KEY not in malformed.data
+    assert SITE_CONNECTIVITY_DATA_KEY not in unclassified.data
+    assert (
+        len(harness.notifier.alerts_for(1)) == len(harness.notifier.alerts_for(2)) == 1
+    )
 
 
 # ---------------------------------------- unclassified checks and retries

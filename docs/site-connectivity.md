@@ -104,9 +104,10 @@ measured before the release.
 ## Declaring a dependency
 
 A check declares what it needs through `data.site_dependency`. Validation is
-fail-safe in the style of `notification_policy`: anything malformed warns once
-per check and falls back to "unclassified", which is byte for byte today's
-behaviour.
+fail-safe in the style of `notification_policy`: malformed declarations fall
+back to "unclassified", even if warning delivery fails. The Python agent
+deduplicates warnings for the 1,024 most recently seen malformed check IDs.
+An ID can warn again after eviction.
 
 ```json
 {"site_dependency": "internet"}

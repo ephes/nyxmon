@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Python agent dependency diagnostics
+
+- Keep malformed site dependencies unclassified when a warning handler fails.
+- Bound duplicate-warning suppression to 1,024 recently seen check IDs.
+
 ### Health check detail
 
 - Render result history, status and the hold indicator from one read snapshot,
