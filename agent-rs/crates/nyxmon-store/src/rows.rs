@@ -3,7 +3,7 @@
 
 use nyxmon_core::PyJson;
 use nyxmon_core::model::{Check, CollectorIncident, NOTIFICATION_STATE_COLUMNS, NotificationState};
-use nyxmon_core::pyjson::{PyDict, loads, loads_bytes, py_int};
+use nyxmon_core::pyjson::{PyDict, loads, loads_bytes, py_bytes_repr, py_float_repr, py_int};
 use rusqlite::types::{Type, ValueRef};
 use rusqlite::{Connection, OptionalExtension, Row};
 
@@ -61,10 +61,13 @@ pub(crate) fn int_or_zero(row: &Row<'_>, index: usize) -> rusqlite::Result<i64> 
 /// `str(value or "")` for text columns.
 pub(crate) fn text_or_empty(row: &Row<'_>, index: usize) -> rusqlite::Result<String> {
     match row.get_ref(index)? {
-        ValueRef::Null => Ok(String::new()),
+        ValueRef::Null | ValueRef::Integer(0) | ValueRef::Real(0.0) | ValueRef::Blob([]) => {
+            Ok(String::new())
+        }
         ValueRef::Integer(number) => Ok(number.to_string()),
-        ValueRef::Real(number) => Ok(nyxmon_core::pyjson::py_float_repr(number)),
-        ValueRef::Text(bytes) | ValueRef::Blob(bytes) => String::from_utf8(bytes.to_vec())
+        ValueRef::Real(number) => Ok(py_float_repr(number)),
+        ValueRef::Blob(bytes) => Ok(py_bytes_repr(bytes)),
+        ValueRef::Text(bytes) => String::from_utf8(bytes.to_vec())
             .map_err(|err| conversion_error(index, Type::Text, err.to_string())),
     }
 }
@@ -212,4 +215,65 @@ pub(crate) fn select_notification_state(
         })
         .optional()?;
     Ok(NotificationState::from_row(row.as_deref()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_text_matches_python_string_conversion() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE legacy (value);
+                 INSERT INTO legacy VALUES
+                     (NULL), (0), (0.0), (-0.0), (X''), (''),
+                     ('0'), ('Grüße'), (42), (1.25), (X'70726F63657373696E67'),
+                     (X'612762'), (X'00090A0D5CFF');",
+            )
+            .unwrap();
+        let mut statement = connection
+            .prepare("SELECT value FROM legacy ORDER BY rowid")
+            .unwrap();
+        let actual = statement
+            .query_map([], |row| text_or_empty(row, 0))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap();
+
+        // CPython str(value or "") on the same SQLite values, in row order.
+        assert_eq!(
+            actual,
+            [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "0",
+                "Grüße",
+                "42",
+                "1.25",
+                "b'processing'",
+                "b\"a'b\"",
+                r"b'\x00\t\n\r\\\xff'",
+            ]
+        );
+    }
+
+    #[test]
+    fn invalid_utf8_text_keeps_its_conversion_error() {
+        let connection = Connection::open_in_memory().unwrap();
+        let error = connection
+            .query_row("SELECT 1, CAST(X'FF' AS TEXT)", [], |row| {
+                text_or_empty(row, 1)
+            })
+            .unwrap_err();
+        assert!(matches!(
+            error,
+            rusqlite::Error::FromSqlConversionFailure(1, Type::Text, _)
+        ));
+    }
 }

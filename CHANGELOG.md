@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Rust store
+
+- Match Python's `str(value or "")` conversion for legacy SQLite text fields,
+  including numeric zero and BLOBs.
+
 ### Dashboard
 
 - Load services, checks and recent results from one SQLite read snapshot

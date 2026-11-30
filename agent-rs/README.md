@@ -440,6 +440,12 @@ migration changes them: run `just rs-fixtures`, then update
 `nyxmon-store/src/schema.rs` (and PLAN.md 2.2) if the agent tables changed.
 Never add DDL to the Python agent; a new required column raises
 `MIN_NYXBOARD_MIGRATION` and is a breaking agent release.
+
+The Rust store decodes legacy values in check names, types, URLs, statuses and
+incident keys using `str(value or "")`. NULL, numeric zero and empty values
+read as empty strings. Nonempty BLOBs use Python's bytes representation, while
+ordinary TEXT is read as UTF-8. Invalid UTF-8 in a TEXT value is a conversion
+error.
 - `telegram.json` (S8): MarkdownV2 escaping and plain-text fallback, the
   alert text, and whole `async_notify_check_failed` calls replayed against
   scripted responses (`httpx.MockTransport`): request bodies, headers,
