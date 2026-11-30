@@ -1024,6 +1024,9 @@ hex token atomically with its processing state. Tokens are independent of wall
 seconds, survive restarts and scheduling, and fence release and completion even
 when the clock repeats or rolls back. Stale reclaim retains the token with an idle ownership snapshot;
 its repair result can publish only before another generation takes ownership.
+The store decodes each check row's status once for display and the ownership
+snapshot. The snapshot reports a processing claim only for the exact decoded
+status `processing`.
 The Rust agent never migrates the database; the Python agent remains retired.
 
 Persistence rejects a request whose Check and CheckResult IDs differ with

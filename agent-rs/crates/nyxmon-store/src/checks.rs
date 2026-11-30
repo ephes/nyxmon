@@ -429,6 +429,29 @@ mod tests {
     }
 
     #[test]
+    fn pending_and_claimed_checks_decode_status_once() {
+        use crate::rows::CHECK_STATUS_READS;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut connection = snapshot_fixture(&dir.path().join("db.sqlite3"));
+
+        CHECK_STATUS_READS.set(0);
+        let pending = select_check(&connection, 1).unwrap().unwrap();
+        assert_eq!(pending.status, "idle");
+        assert!(!pending.claim_is_processing);
+        assert_eq!(CHECK_STATUS_READS.get(), 1, "pending row");
+
+        CHECK_STATUS_READS.set(0);
+        let [claimed] = claim_due_checks(&mut connection, 100, 1)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        assert_eq!(claimed.status, "processing");
+        assert!(claimed.claim_is_processing);
+        assert_eq!(CHECK_STATUS_READS.get(), 1, "claimed row");
+    }
+
+    #[test]
     fn validated_check_uses_admitted_file_after_path_replacement() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db.sqlite3");

@@ -2,7 +2,10 @@
 //! `_row_to_collector_incident`, `NotificationState.from_row`; PLAN.md 3.5).
 
 use nyxmon_core::PyJson;
-use nyxmon_core::model::{Check, CollectorIncident, NOTIFICATION_STATE_COLUMNS, NotificationState};
+use nyxmon_core::model::{
+    CHECK_STATUS_PROCESSING, Check, CollectorIncident, NOTIFICATION_STATE_COLUMNS,
+    NotificationState,
+};
 use nyxmon_core::pyjson::{PyDict, loads, loads_bytes, py_bytes_repr, py_float_repr, py_int};
 use rusqlite::types::{Type, ValueRef};
 use rusqlite::{Connection, OptionalExtension, Row};
@@ -13,6 +16,7 @@ use crate::error::StoreError;
 /// `row_to_check` order.
 pub(crate) const CHECK_COLUMNS: &str = "id, service_id, name, check_type, url, check_interval, \
      next_check_time, processing_started_at, status, disabled, data, claim_generation";
+const CHECK_STATUS_COLUMN: usize = 8;
 
 /// The `collector_incident` columns, in `_row_to_collector_incident` order.
 pub(crate) const INCIDENT_COLUMNS: &str =
@@ -58,8 +62,18 @@ pub(crate) fn int_or_zero(row: &Row<'_>, index: usize) -> rusqlite::Result<i64> 
     }
 }
 
+#[cfg(test)]
+std::thread_local! {
+    pub(crate) static CHECK_STATUS_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// `str(value or "")` for text columns.
 pub(crate) fn text_or_empty(row: &Row<'_>, index: usize) -> rusqlite::Result<String> {
+    #[cfg(test)]
+    if index == CHECK_STATUS_COLUMN {
+        CHECK_STATUS_READS.set(CHECK_STATUS_READS.get() + 1);
+    }
+
     match row.get_ref(index)? {
         ValueRef::Null | ValueRef::Integer(0) | ValueRef::Real(0.0) | ValueRef::Blob([]) => {
             Ok(String::new())
@@ -130,20 +144,29 @@ pub fn data_is_undecodable(data: &PyJson) -> bool {
 /// `row_to_check` over [`CHECK_COLUMNS`].
 pub(crate) fn row_to_check(row: &Row<'_>) -> rusqlite::Result<Check> {
     let processing_started_at = int_or_zero(row, 7)?;
+    let check_id = int_or_zero(row, 0)?;
+    let service_id = int_or_zero(row, 1)?;
+    let name = text_or_empty(row, 2)?;
+    let check_type = text_or_empty(row, 3)?;
+    let url = text_or_empty(row, 4)?;
+    let check_interval = int_or_zero(row, 5)?;
+    let next_check_time = int_or_zero(row, 6)?;
+    let status = text_or_empty(row, CHECK_STATUS_COLUMN)?;
+    let claim_is_processing = status == CHECK_STATUS_PROCESSING;
     Ok(Check {
-        check_id: int_or_zero(row, 0)?,
-        service_id: int_or_zero(row, 1)?,
-        name: text_or_empty(row, 2)?,
-        check_type: text_or_empty(row, 3)?,
-        url: text_or_empty(row, 4)?,
-        check_interval: int_or_zero(row, 5)?,
-        next_check_time: int_or_zero(row, 6)?,
+        check_id,
+        service_id,
+        name,
+        check_type,
+        url,
+        check_interval,
+        next_check_time,
         processing_started_at,
-        status: text_or_empty(row, 8)?,
+        status,
         disabled: truthy(row, 9)?,
         data: decode_check_data(row.get_ref(10)?),
         claim_generation: row.get(11)?,
-        claim_is_processing: text_or_empty(row, 8)? == "processing",
+        claim_is_processing,
         // Wall time is retained for observation timing, not ownership.
         claim_started_at: processing_started_at,
     })

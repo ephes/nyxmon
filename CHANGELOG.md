@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Match Python's `str(value or "")` conversion for legacy SQLite text fields,
   including numeric zero and BLOBs.
+- Decode each check row's status once for display and claim classification.
 
 ### Dashboard
 
