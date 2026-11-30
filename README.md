@@ -47,6 +47,19 @@ not require Cargo. All fixtures and notification transports are synthetic.
 uv run mypy src/
 ```
 
+### Legacy developer CLI
+
+Run `uv run python commands.py test` or `uv run python commands.py mypy`
+to use the current interpreter and receive the tool's exit status.
+`uv run --with coverage python commands.py coverage` stops on a test or report
+failure. It writes the successful report under `htmlcov/run-*/index.html`
+and opens that report on macOS or WSL.
+
+`uv run python commands.py update` runs `uv lock --upgrade` by default.
+Pass `--no-upgrade` to run `uv lock` and retain locked versions where the
+project requirements allow. The command returns the lock operation's exit
+status.
+
 ## Usage
 
 ### Run Database Migrations

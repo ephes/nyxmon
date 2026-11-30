@@ -39,3 +39,6 @@ docs/_build/
 
 # Python distribution builds
 /dist/
+
+# Legacy CLI coverage reports
+/htmlcov/

@@ -3,7 +3,8 @@ import platform
 import subprocess
 import sys
 import webbrowser
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from tempfile import TemporaryDirectory
 
 
 def get_project_root():
@@ -14,7 +15,7 @@ def bootstrap():
     """
     Called when first non-standard lib import fails.
 
-    Given uv is installed, we need at least typer and rich to use this script.
+    Given uv is installed, we need Typer to use this script.
     """
     if not (Path.cwd() / ".venv").exists():
         print("No .venv found, creating one using uv...")
@@ -31,8 +32,6 @@ try:
 except ImportError:
     bootstrap()
     import typer
-
-from rich import print  # noqa
 
 cli = typer.Typer()
 
@@ -51,28 +50,47 @@ def env_with_pythonpath():
     return env
 
 
+def run_checked(argv, **kwargs):
+    result = subprocess.run(argv, **kwargs)
+    if result.returncode:
+        raise typer.Exit(result.returncode)
+
+
 @cli.command()
 def mypy():
-    """Run Mypy (configured in pyproject.toml)"""
-    subprocess.call(["mypy", "."])
+    """Run Mypy (configured in pyproject.toml)."""
+    run_checked([sys.executable, "-m", "mypy", "."])
 
 
 @cli.command()
 def test():
-    subprocess.call(["python", "-m", "pytest"], env=env_with_pythonpath())
+    run_checked([sys.executable, "-m", "pytest"], env=env_with_pythonpath())
 
 
 @cli.command()
 def coverage():
-    """
-    Run and show coverage.
-    """
-    subprocess.call(["coverage", "run", "-m", "pytest"], env=env_with_pythonpath())
-    subprocess.call(["coverage", "html"])
+    """Run tests under coverage and show the new HTML report."""
+    command = [sys.executable, "-m", "coverage"]
+    env = env_with_pythonpath()
+    with TemporaryDirectory() as data_dir:
+        env["COVERAGE_FILE"] = str(Path(data_dir) / ".coverage")
+        run_checked([*command, "run", "-m", "pytest"], env=env)
+
+        htmlcov = Path.cwd() / "htmlcov"
+        htmlcov.mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=htmlcov, prefix=".run-") as report_dir:
+            run_checked([*command, "html", "-d", report_dir], env=env)
+            staging = Path(report_dir)
+            if not (staging / "index.html").is_file():
+                print("Coverage did not generate index.html", file=sys.stderr)
+                raise typer.Exit(1)
+            index = staging.rename(htmlcov / staging.name[1:]) / "index.html"
+
     if platform.system() == "Darwin":
-        subprocess.call(["open", "htmlcov/index.html"])
-    elif platform.system() == "Linux" and "Microsoft" in platform.release():  # on WSL
-        subprocess.call(["explorer.exe", r"htmlcov\index.html"])
+        subprocess.run(["open", str(index)])
+    elif platform.system() == "Linux" and "Microsoft" in platform.release():
+        windows_path = PureWindowsPath(index.relative_to(Path.cwd()))
+        subprocess.run(["explorer.exe", str(windows_path)])
 
 
 @cli.command()
@@ -95,7 +113,10 @@ def update(upgrade: bool = typer.Option(True, "--upgrade/--no-upgrade")):
     Update the requirements using uv.
     """
     print("Updating requirements via uv...")
-    subprocess.call(["uv", "lock", "--upgrade"])
+    args = ["uv", "lock"]
+    if upgrade:
+        args.append("--upgrade")
+    run_checked(args, cwd=get_project_root())
 
 
 @cli.command()
