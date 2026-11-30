@@ -221,6 +221,12 @@ def _services_with_recent_results(*, using=None):
     )
 
 
+def _load_services_with_recent_results():
+    alias = Service.objects.db
+    with transaction.atomic(using=alias):
+        return list(_services_with_recent_results(using=alias))
+
+
 def _project_service_statuses(services):
     for service in services:
         for check in service.healthcheck_set.all():
@@ -239,9 +245,7 @@ def _check_mode(check: HealthCheck, current_time: float) -> str:
 @nyxboard_login_required
 def dashboard(request):
     """Display services and checks using bounded request-local evidence."""
-    alias = Service.objects.db
-    with transaction.atomic(using=alias):
-        services = list(_services_with_recent_results(using=alias))
+    services = _load_services_with_recent_results()
     _project_service_statuses(services)
 
     # Dictionary to map check IDs to their last result
@@ -288,7 +292,7 @@ def service_list(request):
     """
     Display a list of all services.
     """
-    services = _services_with_recent_results()
+    services = _load_services_with_recent_results()
     _project_service_statuses(services)
     return render(request, "nyxboard/service_list.html", {"services": services})
 
@@ -298,7 +302,11 @@ def service_detail(request, service_id):
     """
     Display details of a specific service.
     """
-    service = get_object_or_404(_services_with_recent_results(), id=service_id)
+    alias = Service.objects.db
+    with transaction.atomic(using=alias):
+        service = get_object_or_404(
+            _services_with_recent_results(using=alias), id=service_id
+        )
     _project_service_statuses([service])
     health_checks = service.healthcheck_set.all()
     return render(

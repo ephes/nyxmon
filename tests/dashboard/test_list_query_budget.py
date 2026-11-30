@@ -48,7 +48,11 @@ def test_lists_share_bounded_recent_evidence(
     with CaptureQueriesContext(connection) as queries:
         response = client.get(url)
     assert response.status_code == 200
-    assert len(queries) == budget
+    # The test transaction turns the service snapshot into a savepoint.
+    statements = [query["sql"].split()[0] for query in queries]
+    assert [sql for sql in statements if sql not in {"SAVEPOINT", "RELEASE"}] == [
+        "SELECT"
+    ] * budget
     assert b"Synthetic fleet" in response.content
     if route == "service_list":
         services = response.context["services"]

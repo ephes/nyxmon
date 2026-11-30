@@ -151,8 +151,9 @@ def test_card_uses_one_snapshot_without_render_time_queries(
     assert fresh.context["check_mode"] == "normal"
 
 
-def test_dashboard_uses_one_snapshot_for_services_checks_and_results(
-    client, card_db, monkeypatch
+@pytest.mark.parametrize("route", ["dashboard", "service_list", "service_detail"])
+def test_service_pages_use_one_snapshot_for_services_checks_and_results(
+    client, card_db, monkeypatch, route
 ):
     from nyxboard import views
 
@@ -180,28 +181,49 @@ def test_dashboard_uses_one_snapshot_for_services_checks_and_results(
         return response
 
     monkeypatch.setattr(views, "render", render)
-    url = reverse("nyxboard:dashboard")
+    args = [check.service_id] if route == "service_detail" else []
+    url = reverse(f"nyxboard:{route}", args=args)
+
+    def selected_service(response):
+        if route == "service_detail":
+            return response.context["service"]
+        return response.context["services"][0]
+
     with conn.execute_wrapper(complete), CaptureQueriesContext(conn) as queries:
         response = client.get(url)
 
     assert committed
     assert response.status_code == 200
-    service = response.context["services"][0]
+    service = selected_service(response)
     current = service.healthcheck_set.all()[0]
     assert current.status == "processing"
     assert current.next_check_time == 9000
-    assert current.last_result.pk == sample.pk
-    assert b'execution-status="processing"' in response.content
-    assert b'service-status="passed"' in response.content
-    assert b'\n    status="passed"' in response.content
+    assert [result.pk for result in current.recent_results] == [sample.pk]
+    assert service.dashboard_status == current.dashboard_status == "passed"
+    if route == "dashboard":
+        assert current.last_result.pk == sample.pk
+        assert b'execution-status="processing"' in response.content
+        assert b'service-status="passed"' in response.content
+        assert b'\n    status="passed"' in response.content
+    else:
+        assert b'class="service-status status-passed"' in response.content
+    if route == "service_detail":
+        assert b'class="health-check-status status-passed"' in response.content
     assert sum(query["sql"].lstrip().startswith("SELECT") for query in queries) == 3
 
     fresh = client.get(url)
-    current = fresh.context["services"][0].healthcheck_set.all()[0]
+    service = selected_service(fresh)
+    current = service.healthcheck_set.all()[0]
     assert current.status == "idle"
     assert current.next_check_time == 9999999999
-    assert current.last_result.status == "error"
-    assert b'service-status="failed"' in fresh.content
+    assert current.recent_results[0].status == "error"
+    assert service.dashboard_status == current.dashboard_status == "failed"
+    if route == "dashboard":
+        assert b'service-status="failed"' in fresh.content
+    else:
+        assert b'class="service-status status-failed"' in fresh.content
+    if route == "service_detail":
+        assert b'class="health-check-status status-failed"' in fresh.content
 
 
 def test_detail_uses_one_snapshot_for_history_hold_and_status(

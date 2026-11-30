@@ -76,11 +76,11 @@ Cancel share a Django-resolved destination, including invalid bound POSTs.
 
 ## Dashboard evidence
 
-The dashboard loads services, checks and up to five recent results per check
-in one SQLite read snapshot on the database selected for the service read.
-The page renders after the read transaction closes. A collector completion
-committed during loading appears with its updated schedule on a subsequent
-read.
+The dashboard, service list and service detail load their services, checks and
+up to five recent results per check in one SQLite read snapshot on the database
+selected for the service read. Each page renders after the read transaction
+closes. A collector completion committed during loading appears with its
+updated schedule on a subsequent read.
 
 The dashboard and refreshed cards use the same timing rule. A disabled check
 stays in normal mode. An enabled check enters due mode and polls for updates

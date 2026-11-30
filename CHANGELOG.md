@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Dashboard
 
 - Load services, checks and recent results from one SQLite read snapshot
-  so cards show a consistent schedule and result history.
+  on the dashboard, service list and service detail, so displayed statuses
+  reflect the same check and result data.
 - Apply the same card mode on first render and refresh, including for disabled
   checks and enabled checks that are already processing.
 
