@@ -52,6 +52,18 @@ def card_db(
     del connections.databases[alias]
 
 
+def _complete_check(db_path, check_id):
+    with sqlite3.connect(db_path, timeout=1) as writer:
+        writer.execute(
+            "UPDATE health_check SET status='idle', processing_started_at=0, next_check_time=9999999999 WHERE id=?",
+            [check_id],
+        )
+        writer.execute(
+            "INSERT INTO check_result (health_check_id, status, data, created_at) VALUES (?, 'error', '{}', '2099-01-01 00:00:00')",
+            [check_id],
+        )
+
+
 def test_card_pins_check_and_results_when_read_routing_varies(
     client, card_db, monkeypatch
 ):
@@ -101,15 +113,7 @@ def test_card_uses_one_snapshot_without_render_time_queries(
         ):
             # A second connection atomically publishes a completion after the
             # view loaded the check, before it loads the latest result.
-            with sqlite3.connect(db_path, timeout=1) as writer:
-                writer.execute(
-                    "UPDATE health_check SET status='idle', processing_started_at=0, next_check_time=9999999999 WHERE id=?",
-                    [check.pk],
-                )
-                writer.execute(
-                    "INSERT INTO check_result (health_check_id, status, data, created_at) VALUES (?, 'error', '{}', '2099-01-01 00:00:00')",
-                    [check.pk],
-                )
+            _complete_check(db_path, check.pk)
             committed.append(True)
         return execute(sql, params, many, context)
 
@@ -145,6 +149,59 @@ def test_card_uses_one_snapshot_without_render_time_queries(
     assert fresh.context["check"].next_check_time == 9999999999
     assert fresh.context["last_result"].status == "error"
     assert fresh.context["check_mode"] == "normal"
+
+
+def test_dashboard_uses_one_snapshot_for_services_checks_and_results(
+    client, card_db, monkeypatch
+):
+    from nyxboard import views
+
+    check, sample, conn, db_path = card_db
+    committed = False
+
+    def complete(execute, sql, params, many, context):
+        nonlocal committed
+        if (
+            '"check_result"' in sql
+            and sql.lstrip().startswith("SELECT")
+            and not committed
+        ):
+            _complete_check(db_path, check.pk)
+            committed = True
+        return execute(sql, params, many, context)
+
+    original_render = views.render
+
+    def render(*args, **kwargs):
+        assert not conn.in_atomic_block
+        with CaptureQueriesContext(conn) as queries:
+            response = original_render(*args, **kwargs)
+        assert len(queries) == 0
+        return response
+
+    monkeypatch.setattr(views, "render", render)
+    url = reverse("nyxboard:dashboard")
+    with conn.execute_wrapper(complete), CaptureQueriesContext(conn) as queries:
+        response = client.get(url)
+
+    assert committed
+    assert response.status_code == 200
+    service = response.context["services"][0]
+    current = service.healthcheck_set.all()[0]
+    assert current.status == "processing"
+    assert current.next_check_time == 9000
+    assert current.last_result.pk == sample.pk
+    assert b'execution-status="processing"' in response.content
+    assert b'service-status="passed"' in response.content
+    assert b'\n    status="passed"' in response.content
+    assert sum(query["sql"].lstrip().startswith("SELECT") for query in queries) == 3
+
+    fresh = client.get(url)
+    current = fresh.context["services"][0].healthcheck_set.all()[0]
+    assert current.status == "idle"
+    assert current.next_check_time == 9999999999
+    assert current.last_result.status == "error"
+    assert b'service-status="failed"' in fresh.content
 
 
 def test_detail_uses_one_snapshot_for_history_hold_and_status(

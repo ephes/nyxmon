@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dashboard
+
+- Load services, checks and recent results from one SQLite read snapshot
+  so cards show a consistent schedule and result history.
+
 ### Legacy developer commands
 
 - Return test, type-check and coverage failures through the CLI. Open only the

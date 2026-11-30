@@ -215,9 +215,9 @@ def _checks_with_recent_results(*, using=None):
     )
 
 
-def _services_with_recent_results():
-    return Service.objects.prefetch_related(
-        Prefetch("healthcheck_set", queryset=_checks_with_recent_results())
+def _services_with_recent_results(*, using=None):
+    return Service.objects.using(using).prefetch_related(
+        Prefetch("healthcheck_set", queryset=_checks_with_recent_results(using=using))
     )
 
 
@@ -231,7 +231,9 @@ def _project_service_statuses(services):
 @nyxboard_login_required
 def dashboard(request):
     """Display services and checks using bounded request-local evidence."""
-    services = _services_with_recent_results()
+    alias = Service.objects.db
+    with transaction.atomic(using=alias):
+        services = list(_services_with_recent_results(using=alias))
     _project_service_statuses(services)
 
     # Dictionary to map check IDs to their last result

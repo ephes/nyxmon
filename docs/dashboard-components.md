@@ -74,6 +74,14 @@ creating. Check forms return to check detail when editing, the originating
 service when creating there, or the check list for global creation. Back and
 Cancel share a Django-resolved destination, including invalid bound POSTs.
 
+## Dashboard evidence
+
+The dashboard loads services, checks and up to five recent results per check
+in one SQLite read snapshot on the database selected for the service read.
+The page renders after the read transaction closes. A collector completion
+committed during loading appears with its updated schedule on a subsequent
+read.
+
 ## Live check interaction
 
 Status, Run now and toggle fragments load the check, its service and up to

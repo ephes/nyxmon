@@ -81,7 +81,8 @@ def test_dashboard_queries_stay_constant_and_reuse_rendered_checks(
     with CaptureQueriesContext(connection) as many:
         response = client.get(reverse("nyxboard:dashboard"))
     assert response.status_code == 200
-    assert len(many) == len(single) == 4
+    assert sum(query["sql"].startswith("SELECT") for query in single) == 4
+    assert sum(query["sql"].startswith("SELECT") for query in many) == 4
 
     rendered_service = response.context["services"][0]
     with django_assert_num_queries(0):
