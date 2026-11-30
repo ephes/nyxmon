@@ -1047,8 +1047,8 @@ parallel with few merge conflicts.
   `Failed` counts as a failure everywhere). `NotifyRaised` is the
   `OverflowError` Python raises out of `_build_opsgate_ticket_payload` when
   `OPSGATE_TICKET_EXPIRES_SECONDS` pushes the expiry beyond `datetime`'s
-  range; the result handler treats it like any exception from
-  `add_check_result`.
+  range; the result handler keeps the committed sample receipt, leaves the
+  attempt pending and logs it separately from persistence errors (see 5.3).
 
 ### 4.3 Crate choices
 

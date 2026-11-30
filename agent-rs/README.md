@@ -483,8 +483,9 @@ Never add DDL to the Python agent; a new required column raises
 - Notifiers implement `nyxmon_notify::Notifier`
   (`notify_check_failed -> Result<Delivery, NotifyRaised>`); only
   `Delivery::Failed` is a delivery failure, and `NotifyRaised` stands for a
-  notifier exception, which the caller handles like any result-handling
-  error. Optional OpsGate expiry/payload errors now become a ticket-error notice
+  notifier exception. The result handler keeps the committed sample receipt,
+  leaves the attempt pending and logs
+  `notification delivery failed for persisted result check_id=<id>`. Optional OpsGate expiry/payload errors now become a ticket-error notice
   while Telegram delivery continues. Telegram is acknowledged only for a valid
   `ok: true` JSON envelope with a positive integer `result.message_id`; malformed
   replies return `Failed` under the existing retry policy. See the notification
