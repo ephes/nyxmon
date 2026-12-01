@@ -888,9 +888,10 @@ on authoritative observations without a schema change.
 
 Reclaim requires a positive batch size. Each transaction changes at most that
 many health-check rows across expired-claim release and legacy timestamp repair.
-Expired claims take priority; remaining slots stamp timestamp-less claims in ID
-order with a full lease from stamping time. Repair-only work continues on later
-collector iterations, releasing the writer lock between batches.
+Expired claims take priority. Remaining slots stamp claims with missing, zero,
+or negative timestamps in ID order with a full lease from stamping time.
+Repair-only work continues on later collector iterations, releasing the writer
+lock between batches.
 
 ## Bounded fleet execution and rechecks
 

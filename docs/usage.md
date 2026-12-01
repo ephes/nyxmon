@@ -327,8 +327,9 @@ Checks are claimed with a fifteen-minute processing lease. If a worker or execut
 disappears before storing a result, Nyxmon reclaims the check, records a
 `stale_processing_lease` result, and schedules it again. Configure the lease with
 `NYXMON_PROCESSING_LEASE_SECONDS`; keep it above the longest legitimate check
-runtime. A legacy processing row without a timestamp first receives a complete
-lease, preventing an immediate duplicate run while still guaranteeing recovery.
+runtime. A legacy processing row with a missing, zero, or negative claim
+timestamp receives a full lease when the collector stamps it, preventing an
+immediate duplicate run.
 
 The reclaimed result is stored so a check's history shows why it has a gap, but
 it never produces a per-check notification. It is marked as collector-internal:

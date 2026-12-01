@@ -851,15 +851,15 @@ are part of the contract.
   7. commit, return `true`.
 - **Stale reclaim** (`reclaim_stale_checks_async`): reject nonpositive batch
   sizes before SQL. Probe `status='processing' AND
-  (COALESCE(processing_started_at,0)=0 OR processing_started_at <=
+  (COALESCE(processing_started_at,0)<=0 OR processing_started_at <=
   now-lease)`; if none, return empty without writing. Otherwise, in one
   IMMEDIATE transaction: `UPDATE … SET status='idle', processing_started_at=0
   WHERE id IN (… processing_started_at > 0 AND <= :stale_before ORDER BY
   processing_started_at ASC, id ASC LIMIT :batch) RETURNING …`; then stamp
-  `processing_started_at=now` on at most `batch - released` timestamp-less
-  processing rows in ID order (legacy claims get a full lease from stamping
-  time). At most `batch` rows change per transaction. Empty reclaim output
-  ends the collector sweep; later iterations continue repairs. Returned rows
+  `processing_started_at=now` on at most `batch - released` processing rows
+  with missing or nonpositive timestamps in ID order (legacy claims get a full
+  lease from stamping time). At most `batch` rows change per transaction.
+  Empty reclaim output ends the collector sweep; later iterations continue repairs. Returned rows
   have `processing_started_at = 0`, hence `claim_started_at = 0`, so their
   later stale result completes only while the row remains idle with the same
   generation. A replacement retains its token through completion/reclaim.

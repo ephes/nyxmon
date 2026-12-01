@@ -138,7 +138,7 @@ pub(crate) fn reclaim_stale_checks(
         .query_row(
             "SELECT 1 FROM health_check
              WHERE status = 'processing'
-               AND (COALESCE(processing_started_at, 0) = 0
+               AND (COALESCE(processing_started_at, 0) <= 0
                     OR processing_started_at <= ?)
              LIMIT 1",
             [stale_before],
@@ -173,7 +173,7 @@ pub(crate) fn reclaim_stale_checks(
         "UPDATE health_check SET processing_started_at = ?
          WHERE id IN (
              SELECT id FROM health_check
-             WHERE status = 'processing' AND COALESCE(processing_started_at, 0) = 0
+             WHERE status = 'processing' AND COALESCE(processing_started_at, 0) <= 0
              ORDER BY id ASC LIMIT ?
          )",
         params![

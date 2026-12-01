@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### SQLite claim scheduling
+
+- Give legacy processing claims with negative timestamps the same recovery
+  lease as claims with zero or missing timestamps in both SQLite stores.
+
 ### Rust store
 
 - Match Python's `str(value or "")` conversion for legacy SQLite text fields,

@@ -361,20 +361,20 @@ class SqliteCheckRepository(CheckRepository):
             candidate = await db.execute_fetchall(
                 """SELECT 1 FROM health_check
                    WHERE status = 'processing'
-                     AND (COALESCE(processing_started_at, 0) = 0
+                     AND (COALESCE(processing_started_at, 0) <= 0
                           OR processing_started_at <= ?)
                    LIMIT 1""",
                 (stale_before,),
             )
             if not candidate:
                 return []
-            # Legacy or malformed claims without a timestamp receive a full lease
+            # Legacy claims without a positive timestamp receive a full lease
             # from first observation instead of being reclaimed immediately.
             await db.execute(
                 """UPDATE health_check
                    SET processing_started_at = ?
                    WHERE status = 'processing'
-                     AND COALESCE(processing_started_at, 0) = 0""",
+                     AND COALESCE(processing_started_at, 0) <= 0""",
                 (current_time,),
             )
             result = await db.execute(

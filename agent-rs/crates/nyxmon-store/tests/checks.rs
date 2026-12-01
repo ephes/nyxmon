@@ -104,6 +104,13 @@ async fn reclaims_only_expired_processing_leases() {
     db.insert(row(1).processing(now - 601));
     db.insert(row(2).processing(now - 10));
     db.insert(row(3).processing(0));
+    db.insert(row(4).processing(0));
+    db.raw()
+        .execute_batch(
+            "PRAGMA ignore_check_constraints = ON;
+             UPDATE health_check SET processing_started_at = -1 WHERE id = 4;",
+        )
+        .unwrap();
     let store = db.store();
 
     let reclaimed = store.reclaim_stale_checks(now, 300, 5).await.unwrap();
@@ -114,15 +121,16 @@ async fn reclaims_only_expired_processing_leases() {
     assert_eq!(reclaimed[0].claim_started_at, 0);
     assert_eq!(db.schedule(1), Some(("idle".to_owned(), 0, 0)));
     assert_eq!(db.schedule(2), Some(("processing".to_owned(), 0, now - 10)));
-    // A legacy claim without a timestamp gets a full lease from now on.
+    // Both legacy claims get a full lease from now on.
     assert_eq!(db.schedule(3), Some(("processing".to_owned(), 0, now)));
+    assert_eq!(db.schedule(4), Some(("processing".to_owned(), 0, now)));
     assert_eq!(
         ids(&store.reclaim_stale_checks(now + 299, 300, 5).await.unwrap()),
         [2]
     );
     assert_eq!(
         ids(&store.reclaim_stale_checks(now + 300, 300, 5).await.unwrap()),
-        [3]
+        [3, 4]
     );
 }
 

@@ -5,7 +5,6 @@ import aiosqlite
 import json
 import sqlite3
 import tempfile
-import time
 from pathlib import Path
 
 from anyio.from_thread import BlockingPortalProvider
@@ -147,8 +146,13 @@ class TestCheckDataRoundTrip:
         assert checks[0].data == {}
 
     @pytest.mark.anyio
-    async def test_reclaims_only_expired_processing_leases(self, check_repo):
-        now = int(time.time())
+    async def test_reclaims_only_expired_processing_leases(
+        self, check_repo, monkeypatch
+    ):
+        now = 10_000
+        monkeypatch.setattr(
+            "nyxmon.adapters.repositories.sqlite_repo.current_epoch", lambda: now
+        )
         stale = Check(
             check_id=1,
             service_id=1,
@@ -182,6 +186,18 @@ class TestCheckDataRoundTrip:
         await check_repo._add_async(stale)
         await check_repo._add_async(active)
         await check_repo._add_async(missing_timestamp)
+        await check_repo._add_async(
+            Check(
+                check_id=4,
+                service_id=1,
+                name="Negative timestamp",
+                check_type=CheckType.HTTP,
+                url="https://example.test/negative-timestamp",
+                status=CheckStatus.PROCESSING,
+                processing_started_at=-1,
+                data={},
+            )
+        )
 
         reclaimed = await check_repo.reclaim_stale_checks_async(300)
 
@@ -190,8 +206,19 @@ class TestCheckDataRoundTrip:
         assert checks[stale.check_id].status == CheckStatus.IDLE
         assert checks[stale.check_id].processing_started_at == 0
         assert checks[active.check_id].status == CheckStatus.PROCESSING
-        assert checks[missing_timestamp.check_id].status == CheckStatus.PROCESSING
-        assert checks[missing_timestamp.check_id].processing_started_at >= now
+        for check_id in (missing_timestamp.check_id, 4):
+            assert checks[check_id].status == CheckStatus.PROCESSING
+            assert checks[check_id].processing_started_at == now
+
+        now += 299
+        reclaimed = await check_repo.reclaim_stale_checks_async(300)
+        assert {check.check_id for check in reclaimed} == {active.check_id}
+        now += 1
+        reclaimed = await check_repo.reclaim_stale_checks_async(300)
+        assert {check.check_id for check in reclaimed} == {
+            missing_timestamp.check_id,
+            4,
+        }
 
     @pytest.mark.anyio
     async def test_claim_completion_and_expiry_lifecycle(self, check_repo, monkeypatch):

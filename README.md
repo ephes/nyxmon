@@ -279,8 +279,9 @@ runbook in `docs/configuration.md` for stop-timeout assumptions and crash recove
 The collector treats `processing` as a lease rather than a permanent state. A
 check still processing after `NYXMON_PROCESSING_LEASE_SECONDS` is released,
 records a `stale_processing_lease` result, and is scheduled again.
-Legacy processing rows without a claim timestamp receive one full lease from
-the time the collector stamps them before recovery, avoiding duplicate work.
+Legacy processing rows with missing, zero, or negative claim timestamps
+receive one full lease from the time the collector stamps them before recovery,
+avoiding duplicate work.
 Rust reclaim and legacy timestamp repair share a positive batch-size write cap
 per transaction. Expired claims take priority; repairs proceed in ID order with
 the remaining allowance and continue on later collector iterations.
