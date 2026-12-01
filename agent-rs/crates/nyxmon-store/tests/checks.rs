@@ -8,8 +8,7 @@ use nyxmon_core::PyJson;
 use nyxmon_core::model::{CHECK_STATUS_IDLE, CHECK_STATUS_PROCESSING, NotificationState};
 use nyxmon_store::data_is_undecodable;
 
-/// Claimed ids, sorted: `RETURNING` yields rows in SQLite's update order,
-/// which the Python tests do not pin either (they compare sets).
+/// Sorted IDs for assertions about batch membership.
 fn ids(checks: &[nyxmon_core::model::Check]) -> Vec<i64> {
     let mut ids: Vec<i64> = checks.iter().map(|check| check.check_id).collect();
     ids.sort_unstable();
@@ -51,7 +50,7 @@ async fn claim_returns_every_column_and_stamps_the_claim() {
 async fn due_check_claims_are_bounded_and_ordered() {
     let db = TestDb::new();
     for id in 1..=7 {
-        db.insert(row(id).next(100 - id));
+        db.insert(row(id).next(if id == 5 { 94 } else { 100 - id }));
     }
     // Not due, disabled, or already processing: never claimed.
     db.insert(row(8).next(10_001));
@@ -62,8 +61,30 @@ async fn due_check_claims_are_bounded_and_ordered() {
     let first = store.claim_due_checks(10_000, 5).await.unwrap();
     let second = store.claim_due_checks(10_000, 5).await.unwrap();
 
-    assert_eq!(ids(&first), [3, 4, 5, 6, 7]);
-    assert_eq!(ids(&second), [1, 2]);
+    assert_eq!(
+        first.iter().map(|check| check.check_id).collect::<Vec<_>>(),
+        [7, 5, 6, 4, 3]
+    );
+    assert_eq!(
+        second
+            .iter()
+            .map(|check| check.check_id)
+            .collect::<Vec<_>>(),
+        [2, 1]
+    );
+    let stored = store.list_checks().await.unwrap();
+    for claim in first.iter().chain(&second) {
+        let persisted = stored
+            .iter()
+            .find(|check| check.check_id == claim.check_id)
+            .unwrap();
+        assert_eq!(claim.status, CHECK_STATUS_PROCESSING);
+        assert_eq!(claim.status, persisted.status);
+        assert_eq!(claim.claim_started_at, 10_000);
+        assert_eq!(claim.claim_started_at, persisted.claim_started_at);
+        assert!(!claim.claim_generation.is_empty());
+        assert_eq!(claim.claim_generation, persisted.claim_generation);
+    }
     assert!(store.claim_due_checks(10_000, 5).await.unwrap().is_empty());
 }
 

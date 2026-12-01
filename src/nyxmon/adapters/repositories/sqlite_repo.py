@@ -349,6 +349,8 @@ class SqliteCheckRepository(CheckRepository):
             rows = await result.fetchall()
             await db.commit()
 
+            # RETURNING does not preserve the subquery's order.
+            rows = sorted(rows, key=lambda row: (row["next_check_time"], row["id"]))
             return [row_to_check(r) for r in rows]
 
     async def reclaim_stale_checks_async(self, lease_seconds: int) -> List[Check]:

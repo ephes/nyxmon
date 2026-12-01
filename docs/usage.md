@@ -340,6 +340,9 @@ results after a restart produces 36 history rows and one
 a single iteration (up to 20 bounded rounds) and reports the recorded results
 together.
 
+Due checks are handed to the collector in ascending scheduled time within each
+batch. Check ID breaks ties.
+
 Nyxmon cannot forcibly cancel an executor that remains hung outside its worker;
 use finite executor timeouts and keep the lease above the longest valid runtime.
 Nyxmon derives a conservative minimum from enabled checks' timeout and retry

@@ -814,7 +814,8 @@ are part of the contract.
   §5.8; stale reclaim still uses the uncapped `check_batch_size()`). Each
   returned row becomes a `Check` whose
   `claim_started_at = processing_started_at` for observation timing and a
-  fresh `claim_generation` for ownership.
+  fresh `claim_generation` for ownership. After commit, the store sorts the
+  returned checks by scheduled time and ID before handing them to the runner.
 - **Schedule on result** (`Check.schedule_next_check`): when the result
   arrives, `next_check_time = int(now) + check_interval`, `status='idle'`,
   `processing_started_at=0`; `claim_started_at` and `claim_generation` are kept.

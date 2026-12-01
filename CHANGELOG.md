@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Give legacy processing claims with negative timestamps the same recovery
   lease as claims with zero or missing timestamps in both SQLite stores.
+- Return due claims in scheduled time and check ID order in both SQLite stores.
 
 ### Rust store
 

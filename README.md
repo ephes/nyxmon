@@ -290,6 +290,9 @@ collector reports committed recovery results together in a single incident.
 It excludes samples superseded by a newer claim or check definition before
 publication. Recovery results never trigger a per-check notification.
 
+Each due batch is handed to the collector in ascending scheduled time, with
+check ID breaking ties.
+
 Nyxmon sends two kinds of alert. A per-check alert names one check and keys its
 OpsGate ticket on `nyxmon-check-<check_id>`. A collector incident describes the
 monitoring worker itself, is deduplicated across collector iterations and across

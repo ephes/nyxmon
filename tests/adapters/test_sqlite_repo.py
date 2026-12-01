@@ -587,8 +587,12 @@ class TestCheckDataRoundTrip:
         assert len(await store.results._list_async()) == 2
 
     @pytest.mark.anyio
-    async def test_due_check_claims_are_bounded(self, temp_db):
+    async def test_due_check_claims_are_bounded_and_ordered(self, temp_db, monkeypatch):
         store = SqliteStore(temp_db)
+        now = 10_000
+        monkeypatch.setattr(
+            "nyxmon.adapters.repositories.sqlite_repo.current_epoch", lambda: now
+        )
         for check_id in range(1, 8):
             await store.checks._add_async(
                 Check(
@@ -597,17 +601,25 @@ class TestCheckDataRoundTrip:
                     name=f"Batch {check_id}",
                     check_type=CheckType.HTTP,
                     url="https://example.test/batch",
-                    next_check_time=100 - check_id,
+                    next_check_time=94 if check_id == 5 else 100 - check_id,
                     data={},
                 )
             )
 
-        claimed = await store.checks.list_due_checks_async()
+        first = await store.checks.list_due_checks_async()
+        second = await store.checks.list_due_checks_async()
 
-        assert {check.check_id for check in claimed} == {7, 6, 5, 4, 3}
-        assert {
-            check.check_id for check in await store.checks.list_due_checks_async()
-        } == {2, 1}
+        assert [check.check_id for check in first] == [7, 5, 6, 4, 3]
+        assert [check.check_id for check in second] == [2, 1]
+        stored = {check.check_id: check for check in await store.checks.list_async()}
+        for claim in first + second:
+            assert (
+                claim.status == stored[claim.check_id].status == CheckStatus.PROCESSING
+            )
+            assert (
+                claim.claim_started_at == stored[claim.check_id].claim_started_at == now
+            )
+        assert await store.checks.list_due_checks_async() == []
 
     @pytest.mark.anyio
     async def test_stale_reclaims_are_oldest_first_and_bounded(

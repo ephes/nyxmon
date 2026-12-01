@@ -898,6 +898,8 @@ lock between batches.
 The Rust runner executes at most five checks at a time. Collector execution
 admission is `min(NYXMON_CHECK_BATCH_SIZE, 5)`; checks beyond that remain idle
 until later iterations, without consuming a lease while waiting for a slot.
+Each claimed batch is returned to the runner in ascending scheduled time, with
+check ID breaking ties.
 The existing largest-check lease estimate therefore still covers execution;
 there are no queued claimed waves to add to it. Stale recovery continues to
 use the configured batch size (1..100). Shutdown stops admitting tasks and

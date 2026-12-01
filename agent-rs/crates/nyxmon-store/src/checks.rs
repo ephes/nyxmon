@@ -92,7 +92,7 @@ pub(crate) fn claim_due_checks(
 ) -> Result<Vec<Check>, StoreError> {
     validate_batch_size(batch_size)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let claimed = {
+    let mut claimed = {
         let mut statement = transaction.prepare(&format!(
             "UPDATE health_check
                 SET status                = 'processing',
@@ -112,6 +112,8 @@ pub(crate) fn claim_due_checks(
         rows.collect::<rusqlite::Result<Vec<_>>>()?
     };
     transaction.commit()?;
+    // RETURNING does not preserve the subquery's order.
+    claimed.sort_unstable_by_key(|check| (check.next_check_time, check.check_id));
     Ok(claimed)
 }
 
