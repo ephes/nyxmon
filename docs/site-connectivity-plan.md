@@ -41,6 +41,12 @@ provider changes, kernel/MongoDB/Fractal storage work, OpsGate changes beyond
 a "no ticket" flag inside Nyxmon, live deployment, commits, ops-control
 changes (rollout steps are documented in section 13 instead).
 
+Since 2026-12-02 the outage of the Nyxmon host itself is covered outside this
+plan, without new Nyxmon code: a second Nyxmon instance on a host outside the
+home network (ops-control `nyxmon_staging`) checks the home Nyxmon over the
+tailnet and alerts through the same Telegram chat. This feature still does
+not depend on it.
+
 ## 3. Current architecture (what the design builds on)
 
 - `handlers.add_check_result` persists every sample and decides notification
