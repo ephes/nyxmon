@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at least twice the shortest check interval. The body is only a status word.
   Only the dashboard needs a rollout; the alarm takes effect once the external
   watcher checks this probe.
+- Production settings now refuse to start when the first path segment of
+  `DJANGO_ADMIN_URL` is `health`, which is reserved for probes. Change such a
+  value before deploying the dashboard; the deployed default `admin/` is
+  unaffected.
 
 ### Dashboard and browser test dependencies
 

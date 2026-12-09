@@ -1096,7 +1096,7 @@ this environment:
 | --- | --- |
 | `DJANGO_SECRET_KEY` | required |
 | `DJANGO_CACHE_LOCATION` | required; directory of the file cache |
-| `DJANGO_ADMIN_URL` | required, for example `admin/`; must not start with the reserved `health/` prefix |
+| `DJANGO_ADMIN_URL` | required, for example `admin/`; its first path segment must not be `health`, which is reserved for probes; production refuses to start otherwise |
 | `DJANGO_ALLOWED_HOSTS` | comma-separated host names; include the public host name and `127.0.0.1` for loopback probes |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | optional; not needed when the browser's origin equals the requested host. Default: only `https://nyxmon.home.xn--wersdrfer-47a.de`. List exact origins; avoid `https://*.<domain>` wildcards, which let every sibling subdomain pass the CSRF Origin check |
 | `DJANGO_SECURE_HSTS_SECONDS` | optional, default 180 days |
