@@ -112,6 +112,7 @@ CASES = {
     },
     "same_origin_login_post": login_post(f"https://{HOST}"),
     "sibling_subdomain_login_post": login_post("https://evil.xn--wersdrfer-47a.de"),
+    "freshness_probe": {"path": "/health/monitor/", "host": HOST, "headers": HTTPS},
     "untrusted_peer_claims_https": {
         "path": "/accounts/login/",
         "host": HOST,
@@ -236,3 +237,36 @@ def test_login_session_cookie_is_secure(client, settings, django_user_model):
 
     assert response.status_code == 302
     assert response.cookies["sessionid"]["secure"] is True
+
+
+def test_freshness_probe_bypasses_the_login_requirement(production):
+    # No checks exist in the throwaway database: the probe answers itself
+    # instead of redirecting the watcher to the login form.
+    assert production["freshness_probe"]["status"] == 503
+    assert production["freshness_probe"]["location"] is None
+
+
+@pytest.mark.parametrize("admin_url", ["health/", "health/monitor/", "health"])
+def test_admin_url_cannot_take_the_reserved_health_prefix(admin_url, tmp_path):
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("DJANGO_", "NYXBOARD_"))
+    }
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(DJANGO_DIR), env.get("PYTHONPATH", "")]
+    ).rstrip(os.pathsep)
+    env.update(
+        DJANGO_SECRET_KEY="test-only-production-settings",
+        DJANGO_CACHE_LOCATION=str(tmp_path / "cache"),
+        DJANGO_ADMIN_URL=admin_url,
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", "import config.settings.production"],
+        env=env,
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "reserved health/ prefix" in result.stderr

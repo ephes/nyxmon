@@ -15,6 +15,8 @@ loopback health probe sends ``X-Forwarded-Proto: https`` like the proxy does.
 """
 
 # Import the base settings
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa
 
 DEBUG = False
@@ -185,3 +187,9 @@ LOGGING = {
 
 # Custom Admin URL, use {% url 'admin:index' %}
 ADMIN_URL = env("DJANGO_ADMIN_URL")  # noqa
+# /health/ is reserved for unauthenticated probes such as /health/monitor/,
+# which is routed before the admin and would shadow admin pages below it.
+if ADMIN_URL.split("/", 1)[0] == "health":
+    raise ImproperlyConfigured(
+        "DJANGO_ADMIN_URL must not use the reserved health/ prefix"
+    )
