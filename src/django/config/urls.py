@@ -5,9 +5,10 @@ from django.urls import path, include
 from nyxboard.probes import monitor_freshness
 
 urlpatterns = [
-    path(settings.ADMIN_URL, admin.site.urls),
-    # Unauthenticated probe for external watchers; see nyxboard.probes.
+    # Unauthenticated probe for external watchers; see nyxboard.probes. Listed
+    # before the configurable admin prefix so that prefix cannot shadow it.
     path("health/monitor/", monitor_freshness, name="monitor_freshness"),
+    path(settings.ADMIN_URL, admin.site.urls),
     path("", include("nyxboard.urls", namespace="nyxboard")),
 ]
 

@@ -173,3 +173,10 @@ def test_head_is_allowed_and_writes_are_rejected(client, scheduled_check):
     assert head.content == b""
     assert post.status_code == 405
     assert post["Allow"] == "GET, HEAD"
+
+
+def test_probe_precedes_the_configurable_admin_prefix():
+    """``DJANGO_ADMIN_URL=health/`` must not shadow the probe."""
+    from config import urls
+
+    assert urls.urlpatterns[0].callback is probes.monitor_freshness

@@ -601,6 +601,11 @@ interval:
   schedule cannot read as stale. A short limit reports harmless delays such as
   a slow check batch or an agent restart; keep it well above the shortest
   interval.
+- Result cleanup must keep results at least as long as the effective limit:
+  with only a daily check, the default 24-hour `--retention-period` can delete
+  its last result before the next one is stored, and the probe then answers
+  `503 missing` for a running agent. Keep a short-interval check enabled or
+  raise the retention period.
 - First start: until the agent has stored the first result of an enabled
   check, the probe answers `503 missing`. A watcher should tolerate this
   window (for example through its own consecutive-failure count) or switch to

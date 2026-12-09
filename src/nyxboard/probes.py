@@ -21,7 +21,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from .models import HealthCheck, Result
+from .models import HealthCheck
 
 #: A result stamped this far ahead of the web app's clock is not trusted: the
 #: clock has stepped back and the result no longer proves a running monitor.
@@ -66,14 +66,13 @@ def monitor_freshness(request: HttpRequest) -> HttpResponse:
         implausibly far in the future; ``503 missing`` when no such check or
         result exists (including a first start before the first result).
     """
-    scheduled = HealthCheck.objects.filter(disabled=False, check_interval__gt=0)
-    shortest = scheduled.aggregate(shortest=Min("check_interval"))["shortest"]
-    if shortest is None:
-        return _probe_response("missing", 503)
-    latest = Result.objects.filter(health_check__in=scheduled).aggregate(
-        latest=Max("created_at")
-    )["latest"]
-    if latest is None:
+    # One statement, so the interval and the newest result come from the same
+    # SQLite snapshot of the enabled checks.
+    found = HealthCheck.objects.filter(disabled=False, check_interval__gt=0).aggregate(
+        shortest=Min("check_interval"), latest=Max("results__created_at")
+    )
+    shortest, latest = found["shortest"], found["latest"]
+    if shortest is None or latest is None:
         return _probe_response("missing", 503)
     age = current_time() - latest
     if -FUTURE_TOLERANCE <= age <= freshness_limit(shortest):
