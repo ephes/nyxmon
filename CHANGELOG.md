@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dashboard and browser test dependencies
+
+- Update the dashboard lock from Django 5.2.17 to 5.2.20 for the
+  [Django LTS security fixes](https://docs.djangoproject.com/en/5.2/releases/5.2.20/).
+  Only the dashboard needs a rollout for this change.
+
+- Update the browser test dependency `ws` from 8.22.0 to 8.23.1 to fix
+  [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+
 ### SQLite claim scheduling
 
 - Give legacy processing claims with negative timestamps the same recovery

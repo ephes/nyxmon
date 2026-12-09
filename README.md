@@ -399,6 +399,10 @@ on the database to monitor?
 
 ## Dependency security checks
 
+The dashboard uses Django 5.2.20 LTS from `uv.lock`. Apply the patch on the
+next dashboard rollout with `uv sync --frozen` and restart the dashboard.
+The browser test environment picks up the patched `ws` 8.23.1 with `npm ci`.
+
 The retained Python tooling requires dnspython >=2.9.0 to address
 CVE-2026-114605. Refresh Python environments with `uv sync --frozen`. Production
 monitoring uses the Rust agent; this Python dependency change does not change
