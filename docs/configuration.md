@@ -1000,11 +1000,18 @@ record types such as TXT. Comparison stops at the first matching expectation.
     "url": "example.com",
     "expected_ips": ["93.184.216.34"],
     "dns_server": "8.8.8.8",    # optional
+    # "dns_servers": ["192.0.2.53", "198.51.100.53"],  # optional instead of dns_server
     "source_ip": "192.0.2.10",   # optional, source address to bind
     "query_type": "A",            # optional, defaults to "A"
     "timeout": 5.0                 # optional, seconds
 }
 ```
+
+`dns_servers` is an ordered list of one to four IP address strings and cannot be
+combined with `dns_server`. The servers are asked in order; only a timeout or
+an unreachable server moves on to the next one, any answer (also a wrong one
+or NXDOMAIN) ends the check. A fallback answer carries a `warning`; see
+{doc}`dns-check-examples` → **Fallback DNS Servers**.
 
 DNS `timeout` accepts a finite JSON number greater than zero, up to 300
 seconds (default 5.0). Integers and floats are supported; strings, booleans,
@@ -1017,9 +1024,11 @@ connection or DNS resolution. Existing configurations using numeric strings,
 coerced booleans, or values beyond these bounds must be updated.
 
 The Rust agent retries over TCP when a DNS server returns a truncated UDP
-reply. If the TCP reply is also truncated, the agent discards that reply and
-tries any remaining configured nameservers. If none can answer, the check
-reports a resolver error.
+reply. If the TCP reply is also truncated, the agent discards that reply and,
+for a check through the system resolver, tries the remaining nameservers of
+`/etc/resolv.conf`. If none can answer, or the check queries a single server
+(`dns_server`, or one entry of `dns_servers`, where truncation is an answer
+and not a reason to fall back), the check reports a resolver error.
 
 See {doc}`dns-check-examples` for more configuration scenarios.
 

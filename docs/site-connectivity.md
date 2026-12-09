@@ -148,6 +148,7 @@ Classify by what the check's executor actually needs:
 | Target given as an IPv6 literal | `{"requires": ["ipv6"]}` |
 | IPv4-only host by name | `{"requires": ["dns", "ipv4"]}` |
 | DNS check with an explicit `dns_server` IP | the path of that server's address family, **not** `dns` |
+| DNS check with `dns_servers` | one any-of group of the listed servers' address families, e.g. `{"requires": [["ipv4", "ipv6"]]}` for an IPv4 and an IPv6 server, **not** `dns` |
 | DNS check through the system resolver | `"internet"` |
 | LAN-only target | leave unclassified |
 

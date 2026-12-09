@@ -14,6 +14,7 @@
 //! non-numeric fields. Python estimated zero retries and so budgeted no
 //! time for the default retry.
 
+use crate::config::dns::MAX_DNS_SERVERS;
 use crate::config::json_metrics::{
     DEFAULT_RETRIES, DEFAULT_RETRY_DELAY_SECONDS, JsonMetricsConfig,
 };
@@ -141,6 +142,15 @@ fn estimate(
             non_negative_number("connect_timeout", 10)
                 + non_negative_number("tls_handshake_timeout", 10)
                 + timeout
+        }
+        // A dns_servers check asks its servers one after another, each
+        // bounded by timeout.
+        "dns" => {
+            let count = data
+                .get("dns_servers")
+                .and_then(PyJson::as_list)
+                .map_or(0, <[PyJson]>::len);
+            timeout * count.clamp(1, MAX_DNS_SERVERS) as f64
         }
         _ => timeout,
     };

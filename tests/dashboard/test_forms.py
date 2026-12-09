@@ -418,6 +418,161 @@ class TestDnsHealthCheckForm:
         # Should still be DNS, not HTTP
         assert instance.check_type == CheckType.DNS
 
+    def _dns_form_data(self, service, **overrides):
+        data = {
+            "name": "Mail DNS",
+            "service": service.id,
+            "check_type": CheckType.DNS,
+            "url": "example.com",
+            "check_interval": 300,
+            "disabled": False,
+            "expected_ips": "192.0.2.10",
+            "query_type": "A",
+            "timeout": 5.0,
+        }
+        data.update(overrides)
+        return data
+
+    def test_fallback_dns_servers_are_stored_as_ordered_dns_servers(self, service):
+        form = DnsHealthCheckForm(
+            data=self._dns_form_data(
+                service,
+                dns_server="192.0.2.53",
+                fallback_dns_servers="198.51.100.53\n\n 2001:db8::53 ",
+            )
+        )
+        assert form.is_valid(), form.errors
+        instance = form.save()
+        assert instance.data == {
+            "expected_ips": ["192.0.2.10"],
+            "query_type": "A",
+            "timeout": 5.0,
+            "dns_servers": ["192.0.2.53", "198.51.100.53", "2001:db8::53"],
+        }
+
+    def test_fallback_dns_servers_need_a_primary_server(self, service):
+        form = DnsHealthCheckForm(
+            data=self._dns_form_data(service, fallback_dns_servers="198.51.100.53")
+        )
+        assert not form.is_valid()
+        assert "fallback_dns_servers" in form.errors
+
+    def test_fallback_dns_servers_reject_invalid_and_too_many(self, service):
+        invalid = DnsHealthCheckForm(
+            data=self._dns_form_data(
+                service, dns_server="192.0.2.53", fallback_dns_servers="ns2.example"
+            )
+        )
+        assert not invalid.is_valid()
+        assert "fallback_dns_servers" in invalid.errors
+
+        too_many = DnsHealthCheckForm(
+            data=self._dns_form_data(
+                service,
+                dns_server="192.0.2.53",
+                fallback_dns_servers="192.0.2.1\n192.0.2.2\n192.0.2.3\n192.0.2.4",
+            )
+        )
+        assert not too_many.is_valid()
+        assert "fallback_dns_servers" in too_many.errors
+
+    def test_editing_a_dns_servers_check_keeps_its_servers(self, service):
+        health_check = HealthCheck.objects.create(
+            name="Mail DNS",
+            service=service,
+            check_type=CheckType.DNS,
+            url="example.com",
+            check_interval=300,
+            data={
+                "expected_ips": ["192.0.2.10"],
+                "dns_servers": ["192.0.2.53", "198.51.100.53"],
+                "query_type": "A",
+                "timeout": 5.0,
+            },
+        )
+        form = DnsHealthCheckForm(instance=health_check)
+        assert form.fields["dns_server"].initial == "192.0.2.53"
+        assert form.fields["fallback_dns_servers"].initial == "198.51.100.53"
+
+        bound = DnsHealthCheckForm(
+            instance=health_check,
+            data=self._dns_form_data(
+                service,
+                dns_server="192.0.2.53",
+                fallback_dns_servers="198.51.100.53",
+            ),
+        )
+        assert bound.is_valid(), bound.errors
+        assert bound.save().data["dns_servers"] == ["192.0.2.53", "198.51.100.53"]
+
+    def test_a_scoped_ipv6_server_keeps_its_zone(self, service):
+        health_check = HealthCheck.objects.create(
+            name="LAN DNS",
+            service=service,
+            check_type=CheckType.DNS,
+            url="example.com",
+            check_interval=300,
+            data={
+                "expected_ips": ["192.0.2.10"],
+                "dns_servers": ["fe80::1%en0", "192.0.2.53"],
+            },
+        )
+        form = DnsHealthCheckForm(
+            instance=health_check,
+            data=self._dns_form_data(
+                service,
+                name="Renamed",
+                dns_server="fe80::1%en0",
+                fallback_dns_servers="192.0.2.53",
+            ),
+        )
+        assert form.is_valid(), form.errors
+        assert form.save().data["dns_servers"] == ["fe80::1%en0", "192.0.2.53"]
+
+        single = DnsHealthCheckForm(
+            data=self._dns_form_data(service, dns_server="fe80::1%en0")
+        )
+        assert single.is_valid(), single.errors
+        assert single.save().data["dns_server"] == "fe80::1%en0"
+
+        long_form = DnsHealthCheckForm(
+            data=self._dns_form_data(
+                service, dns_server="fe80:0000:0000:0000:0000:0000:0000:0001%en0"
+            )
+        )
+        assert long_form.is_valid(), long_form.errors
+        assert long_form.save().data["dns_server"] == "fe80::1%en0"
+
+    @pytest.mark.parametrize("field", ["dns_server", "fallback_dns_servers"])
+    @pytest.mark.parametrize(
+        "server", ["fe80::1%en0\x00", "fe80::1%en 0", "fe80::1%ü", "ns1.example"]
+    )
+    def test_dns_server_addresses_reject_invalid_text(self, service, field, server):
+        overrides = {field: server}
+        if field == "fallback_dns_servers":
+            overrides["dns_server"] = "192.0.2.53"
+        form = DnsHealthCheckForm(data=self._dns_form_data(service, **overrides))
+        assert not form.is_valid()
+        assert field in form.errors
+
+    def test_a_single_server_dns_servers_check_keeps_the_list_form(self, service):
+        health_check = HealthCheck.objects.create(
+            name="Mail DNS",
+            service=service,
+            check_type=CheckType.DNS,
+            url="example.com",
+            check_interval=300,
+            data={"expected_ips": ["192.0.2.10"], "dns_servers": ["192.0.2.53"]},
+        )
+        form = DnsHealthCheckForm(
+            instance=health_check,
+            data=self._dns_form_data(service, name="Renamed", dns_server="192.0.2.53"),
+        )
+        assert form.is_valid(), form.errors
+        data = form.save().data
+        assert data["dns_servers"] == ["192.0.2.53"]
+        assert "dns_server" not in data
+
 
 class TestSmtpHealthCheckForm:
     """Tests for SmtpHealthCheckForm."""

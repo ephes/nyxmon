@@ -134,6 +134,21 @@
     </div>
 
     <div class="form-field">
+      <label for="{{ form.fallback_dns_servers.id_for_label }}">{{ form.fallback_dns_servers.label }}</label>
+      {{ form.fallback_dns_servers }}
+      {% if form.fallback_dns_servers.help_text %}
+        <div class="help-text">{{ form.fallback_dns_servers.help_text }}</div>
+      {% endif %}
+      {% if form.fallback_dns_servers.errors %}
+        <div class="field-errors">
+          {% for error in form.fallback_dns_servers.errors %}
+            <div class="error">{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="form-field">
       <label for="{{ form.source_ip.id_for_label }}">{{ form.source_ip.label }}</label>
       {{ form.source_ip }}
       {% if form.source_ip.help_text %}

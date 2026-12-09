@@ -61,6 +61,44 @@ fn config_cases_match_python() {
 }
 
 #[test]
+fn dns_servers_cases_match_python() {
+    let fixture = load(include_str!("../../../../../fixtures/dns_fallback.json"));
+    let cases = fixture.list_field("config_cases");
+    assert!(cases.len() >= 20);
+    for case in cases {
+        let data = case.field("data");
+        let outcome = case.field("outcome");
+        let label = format!("{data:?}");
+        match DnsConfig::from_data(data) {
+            Ok(config) => {
+                let ok = outcome
+                    .get("ok")
+                    .unwrap_or_else(|| panic!("{label}: expected {outcome:?}"));
+                let expected = match ok.field("dns_servers") {
+                    PyJson::Null => None,
+                    list => Some(
+                        list.as_list()
+                            .unwrap()
+                            .iter()
+                            .map(|v| v.as_str().unwrap().to_owned())
+                            .collect::<Vec<_>>(),
+                    ),
+                };
+                assert_eq!(config.dns_servers, expected, "{label}");
+            }
+            Err(DnsConfigError::Value(message)) => {
+                assert_eq!(
+                    outcome.get("error").and_then(PyJson::as_str),
+                    Some(message.as_str()),
+                    "{label}"
+                );
+            }
+            Err(other) => panic!("{label}: unexpected {other:?}"),
+        }
+    }
+}
+
+#[test]
 fn text_helpers_match_python() {
     let fixture = load(include_str!("../../../../../fixtures/dns_text.json"));
     for case in fixture.list_field("normalize") {

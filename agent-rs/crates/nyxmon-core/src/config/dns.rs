@@ -1,7 +1,7 @@
 //! DNS check configuration (`domain/dns_config.py`): `DnsCheckConfig`
 //! `from_dict` + `validate`, `normalize_dns_value`, `expected_ip_error`, and
-//! the executor's `_check_ip_match`. Pinned by `config_dns.json` and
-//! `dns_text.json`.
+//! the executor's `_check_ip_match`. Pinned by `config_dns.json`,
+//! `dns_text.json` and the config cases of `dns_fallback.json`.
 
 use std::collections::HashSet;
 use std::net::IpAddr;
@@ -15,6 +15,9 @@ use crate::pyurl::{PyIpAddress, py_ip_address};
 
 /// `VALID_QUERY_TYPES`.
 pub const VALID_QUERY_TYPES: [&str; 8] = ["A", "AAAA", "MX", "TXT", "CNAME", "NS", "SOA", "PTR"];
+
+/// `MAX_DNS_SERVERS`: the most servers `dns_servers` may list.
+pub const MAX_DNS_SERVERS: usize = 4;
 
 /// A query type of `VALID_QUERY_TYPES`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,6 +91,9 @@ pub struct DnsConfig {
     /// `data.get("dns_server")` as given; a truthy value is a `str` or an
     /// integer `ipaddress.ip_address` accepts.
     pub dns_server: PyJson,
+    /// `data.get("dns_servers")`: the ordered servers to query instead of
+    /// `dns_server`, validated as IP address strings.
+    pub dns_servers: Option<Vec<String>>,
     /// `data.get("source_ip")` as given (same rules as `dns_server`).
     pub source_ip: PyJson,
     pub query_type: QueryType,
@@ -178,6 +184,8 @@ pub fn ip_address_of(value: &PyJson) -> Option<PyIpAddress> {
         Some(PyIpAddress { addr, scope: None })
     };
     match value {
+        // `ipaddress` rejects any `/` (also inside an IPv6 scope).
+        PyJson::Str(text) if text.contains('/') => None,
         PyJson::Str(text) => py_ip_address(text),
         PyJson::Bool(flag) => int_address(BigInt::from(u8::from(*flag))),
         PyJson::Int(number) => int_address(BigInt::from(*number)),
@@ -211,6 +219,7 @@ impl DnsConfig {
         let query_type_value = map.get("query_type").cloned().unwrap_or(PyJson::from("A"));
         let timeout_value = map.get("timeout").cloned().unwrap_or(PyJson::Float(5.0));
         let dns_server = map.get("dns_server").cloned().unwrap_or(PyJson::Null);
+        let dns_servers_value = map.get("dns_servers").cloned().unwrap_or(PyJson::Null);
         let source_ip = map.get("source_ip").cloned().unwrap_or(PyJson::Null);
 
         // validate()
@@ -255,14 +264,60 @@ impl DnsConfig {
                 )));
             }
         }
+        let dns_servers = match dns_servers_value {
+            PyJson::Null => None,
+            value => Some(validate_dns_servers(&value, &dns_server)?),
+        };
         Ok(DnsConfig {
             expected_ips,
             dns_server,
+            dns_servers,
             source_ip,
             query_type,
             timeout,
         })
     }
+}
+
+/// `DnsCheckConfig._validate_dns_servers`: a non-empty list of at most
+/// [`MAX_DNS_SERVERS`] IP address strings, and no `dns_server` beside it.
+fn validate_dns_servers(
+    value: &PyJson,
+    dns_server: &PyJson,
+) -> Result<Vec<String>, DnsConfigError> {
+    let servers: Vec<String> = match value.as_list() {
+        Some(items) if items.iter().all(|item| item.as_str().is_some()) => items
+            .iter()
+            .map(|item| item.as_str().unwrap_or_default().to_owned())
+            .collect(),
+        _ => {
+            return Err(DnsConfigError::value(
+                "dns_servers must be a list of IP address strings",
+            ));
+        }
+    };
+    if servers.is_empty() {
+        return Err(DnsConfigError::value("dns_servers cannot be empty"));
+    }
+    if servers.len() > MAX_DNS_SERVERS {
+        return Err(DnsConfigError::value(format!(
+            "dns_servers accepts at most {MAX_DNS_SERVERS} servers"
+        )));
+    }
+    if py_truthy(dns_server) {
+        return Err(DnsConfigError::value(
+            "Use either dns_server or dns_servers, not both",
+        ));
+    }
+    if let Some(server) = servers
+        .iter()
+        .find(|server| ip_address_of(&PyJson::from(server.as_str())).is_none())
+    {
+        return Err(DnsConfigError::value(format!(
+            "Invalid dns_servers entry: {server}. Must be a valid IP address."
+        )));
+    }
+    Ok(servers)
 }
 
 /// `str(ipaddress.ip_address(...))`: dotted quad; IPv6 hextets in lowercase

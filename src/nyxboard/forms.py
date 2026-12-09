@@ -14,7 +14,7 @@ import json
 
 from .models import Service, HealthCheck
 from nyxmon.domain import CheckType
-from nyxmon.domain.dns_config import expected_ip_error
+from nyxmon.domain.dns_config import MAX_DNS_SERVERS, expected_ip_error
 from nyxmon.domain.ping_config import PingCheckConfig, normalize_ping_target
 
 
@@ -1564,6 +1564,28 @@ class JsonMetricsHealthCheckForm(HealthCheckForm):
         return instance
 
 
+def clean_dns_server_address(value: str) -> str:
+    """Return the canonical text of a DNS server address, zone included.
+
+    Unlike ``GenericIPAddressField`` this keeps the ``%zone`` of a scoped
+    IPv6 address (``fe80::1%en0``), which a link-local server needs. Only
+    printable ASCII without whitespace is accepted, so no control character
+    reaches the agent's socket calls.
+
+    Raises:
+        forms.ValidationError: If ``value`` is not an IP address.
+    """
+    error = forms.ValidationError(f"Invalid IP address: {value}")
+    if not (value.isascii() and value.isprintable()) or any(
+        char.isspace() for char in value
+    ):
+        raise error
+    try:
+        return ipaddress.ip_address(value).compressed
+    except ValueError:
+        raise error from None
+
+
 class DnsHealthCheckForm(HealthCheckForm):
     """Form for DNS health checks.
 
@@ -1585,13 +1607,31 @@ class DnsHealthCheckForm(HealthCheckForm):
         help_text="Enter expected IP addresses, one per line (literal IPs only)",
     )
 
-    dns_server = forms.GenericIPAddressField(
+    dns_server = forms.CharField(
         required=False,
+        max_length=255,
         widget=forms.TextInput(
             attrs={"class": "form-control", "placeholder": "8.8.8.8"}
         ),
         label="DNS Server",
         help_text="DNS server to query (leave blank for system default)",
+    )
+
+    fallback_dns_servers = forms.CharField(
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 2,
+                "class": "form-control",
+                "placeholder": "192.0.2.53",
+            }
+        ),
+        label="Fallback DNS Servers",
+        help_text=(
+            "Asked in order only when the DNS server above times out or cannot "
+            "be reached; one IP address per line. A wrong answer or NXDOMAIN "
+            "stays an error. The result warns when a fallback answered."
+        ),
     )
 
     source_ip = forms.GenericIPAddressField(
@@ -1653,6 +1693,13 @@ class DnsHealthCheckForm(HealthCheckForm):
                 dns_config.get("expected_ips", [])
             )
             self.fields["dns_server"].initial = dns_config.get("dns_server")
+            dns_servers = dns_config.get("dns_servers")
+            if isinstance(dns_servers, list) and dns_servers:
+                self._uses_dns_servers = True
+                self.fields["dns_server"].initial = dns_servers[0]
+                self.fields["fallback_dns_servers"].initial = "\n".join(
+                    str(server) for server in dns_servers[1:]
+                )
             self.fields["source_ip"].initial = dns_config.get("source_ip")
             self.fields["query_type"].initial = dns_config.get("query_type", "A")
             self.fields["timeout"].initial = dns_config.get("timeout", 5.0)
@@ -1695,6 +1742,25 @@ class DnsHealthCheckForm(HealthCheckForm):
 
         return validated_ips
 
+    def clean_dns_server(self):
+        """Validate the DNS server like the agent does (``ipaddress``)."""
+        value = (self.cleaned_data.get("dns_server") or "").strip()
+        return clean_dns_server_address(value) if value else None
+
+    #: Whether the edited check stores its servers as ``dns_servers``; such a
+    #: check keeps the list form on save, even with a single server.
+    _uses_dns_servers = False
+
+    def clean_fallback_dns_servers(self):
+        """Parse the fallback DNS servers, one IP address per line."""
+        value = self.cleaned_data.get("fallback_dns_servers") or ""
+        servers = []
+        for line in value.split("\n"):
+            server = line.strip()
+            if server:
+                servers.append(clean_dns_server_address(server))
+        return servers
+
     def clean_query_type(self):
         """Validate query type is supported."""
         query_type = self.cleaned_data.get("query_type")
@@ -1716,6 +1782,18 @@ class DnsHealthCheckForm(HealthCheckForm):
                 if error is not None:
                     self.add_error("expected_ips", error)
                     break
+        fallbacks = cleaned_data.get("fallback_dns_servers")
+        if fallbacks:
+            if not cleaned_data.get("dns_server") and "dns_server" not in self.errors:
+                self.add_error(
+                    "fallback_dns_servers",
+                    "Fallback DNS servers need a DNS server to fall back from",
+                )
+            elif len(fallbacks) + 1 > MAX_DNS_SERVERS:
+                self.add_error(
+                    "fallback_dns_servers",
+                    f"At most {MAX_DNS_SERVERS - 1} fallback DNS servers",
+                )
         return cleaned_data
 
     def save(self, commit=True):
@@ -1732,8 +1810,14 @@ class DnsHealthCheckForm(HealthCheckForm):
             "timeout": self.cleaned_data["timeout"],
         }
 
-        # Add optional fields only if provided
-        if self.cleaned_data.get("dns_server"):
+        # Add optional fields only if provided. With fallbacks the servers are
+        # stored as the ordered dns_servers list instead of dns_server.
+        fallbacks = self.cleaned_data.get("fallback_dns_servers")
+        if self.cleaned_data.get("dns_server") and (
+            fallbacks or self._uses_dns_servers
+        ):
+            instance.data["dns_servers"] = [self.cleaned_data["dns_server"], *fallbacks]
+        elif self.cleaned_data.get("dns_server"):
             instance.data["dns_server"] = self.cleaned_data["dns_server"]
 
         if self.cleaned_data.get("source_ip"):

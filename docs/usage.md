@@ -164,6 +164,7 @@ The dashboard form fields map directly to the DNS check JSON structure:
 | Expected IPs (one per line) | `expected_ips` | `["192.168.1.1", "192.168.1.2"]` |
 | Query Type | `data.query_type` | `"A"` or `"AAAA"` |
 | DNS Server | `data.dns_server` | `"192.168.178.94"` |
+| Fallback DNS Servers (one per line) | `data.dns_servers` (DNS Server first) | `["192.0.2.53", "198.51.100.53"]` |
 | Source IP | `data.source_ip` | `"192.168.178.50"` |
 | Timeout | `data.timeout` | `5.0` |
 

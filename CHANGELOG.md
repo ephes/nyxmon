@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### DNS checks fall back to a second server
+
+- DNS checks accept `dns_servers`, an ordered list of up to four servers, in
+  place of `dns_server`. Only a timeout or an unreachable server moves on to
+  the next one; a wrong answer, NXDOMAIN or SERVFAIL stays an error without
+  asking the next server. A fallback answer reports the answering server in
+  `dns_server` with a `warning` and `server_failures`, and is logged. Checks
+  with `dns_server` or the system resolver behave as before. The Python and
+  Rust agents share the cases in `agent-rs/fixtures/dns_fallback.json`, the
+  dashboard form gains **Fallback DNS Servers**, and the processing lease
+  budgets one `timeout` per listed server.
+- Update `serde_json` in the Rust agent from 1.0.154 to 1.0.157.
+- The Rust agent now rejects a `dns_server` or `source_ip` containing `/` (such
+  as `fe80::1%eth0/64`) as a configuration error, like the Python agent.
+- The dashboard DNS form keeps the zone of a scoped IPv6 DNS server
+  (`fe80::1%en0`) instead of saving it without the interface.
+- Rollout: the dashboard (form, validation) with the next deploy; the Rust
+  agent only after its next release. Checks should switch to `dns_servers`
+  only once that agent runs, since older agents ignore the field and query
+  the system resolver.
+
 ### Monitor freshness probe
 
 - Add `GET /health/monitor/`, an unauthenticated probe that answers 200 while

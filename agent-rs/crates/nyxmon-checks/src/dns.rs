@@ -17,6 +17,11 @@
 //!   (`ignore_unexpected`/`ignore_errors`);
 //! - the answer follows CNAMEs in the answer section
 //!   (`resolve_chaining`); records are rendered as dnspython `to_text`.
+//!
+//! A `dns_servers` check queries its servers one after another, each as a
+//! `dns_server` check would; only a timeout or a server that cannot be
+//! reached at all (every attempt failed with a socket error) moves on to the
+//! next one (`DnsCheckExecutor.execute`).
 
 pub mod wire;
 
@@ -64,6 +69,10 @@ pub enum ResolveError {
     /// `dns.resolver.Timeout` (`LifetimeTimeout`).
     Timeout,
     NoAnswer,
+    /// `NoNameservers` where every attempt failed with a socket error or a
+    /// closed connection (`OSError`, `EOFError`): the server could not be
+    /// reached. Reported like [`ResolveError::Other`].
+    Unreachable(String),
     /// A `ValueError`: `configuration_error` with this message.
     Value(String),
     /// Any other exception: `unexpected_error` with `str(exc)`.
@@ -145,8 +154,12 @@ fn random_u64() -> u64 {
 enum AttemptError {
     /// `dns.exception.Timeout`: the nameserver is kept.
     Timeout,
-    /// `FormError`, `EOFError`, `OSError`: the nameserver is dropped.
+    /// `FormError` (and other malformed exchanges): the nameserver is
+    /// dropped.
     Drop(String),
+    /// `OSError`, `EOFError`: the nameserver is dropped; it could not be
+    /// reached.
+    Unreachable(String),
     /// `dns.message.Truncated` over UDP.
     Truncated,
     /// Any other exception: the nameserver is kept.
@@ -170,9 +183,9 @@ async fn nameserver_addr(text: &str, port: u16) -> Result<SocketAddr, AttemptErr
     }
     tokio::net::lookup_host((text, port))
         .await
-        .map_err(|err| AttemptError::Drop(err.to_string()))?
+        .map_err(|err| AttemptError::Unreachable(err.to_string()))?
         .next()
-        .ok_or_else(|| AttemptError::Drop(format!("cannot resolve {text}")))
+        .ok_or_else(|| AttemptError::Unreachable(format!("cannot resolve {text}")))
 }
 
 /// What the query needs to send and to recognise its response.
@@ -214,7 +227,7 @@ fn bind_addr(source: &Source, dest: &SocketAddr) -> Result<SocketAddr, AttemptEr
         Source::Addr(addr) => {
             if addr.is_ipv4() != dest.is_ipv4() {
                 // getaddrinfo of the source in the other family.
-                return Err(AttemptError::Drop(
+                return Err(AttemptError::Unreachable(
                     "[Errno -9] Address family for hostname not supported".to_owned(),
                 ));
             }
@@ -225,7 +238,7 @@ fn bind_addr(source: &Source, dest: &SocketAddr) -> Result<SocketAddr, AttemptEr
 }
 
 fn os_error(err: &std::io::Error) -> AttemptError {
-    AttemptError::Drop(pyos::os_error_str(err))
+    AttemptError::Unreachable(pyos::os_error_str(err))
 }
 
 /// `dns.asyncquery.udp(..., raise_on_truncation=True, ignore_errors=True,
@@ -340,7 +353,7 @@ async fn read_exactly(
             .await
             .map_err(|err| os_error(&err))?;
         if n == 0 {
-            return Err(AttemptError::Drop("EOF".to_owned()));
+            return Err(AttemptError::Unreachable("EOF".to_owned()));
         }
         filled += n;
     }
@@ -393,6 +406,8 @@ async fn resolve(
     }
     let mut current: VecDeque<Nameserver> = pool.iter().cloned().collect();
     let mut errors: Vec<String> = Vec::new();
+    // Whether every recorded error is an `OSError`/`EOFError`.
+    let mut only_unreachable = true;
     let mut backoff = 0.10;
     let mut retry_with_tcp = false;
     let mut nameserver: Option<Nameserver> = None;
@@ -405,12 +420,17 @@ async fn resolve(
         } else {
             if current.is_empty() {
                 if pool.is_empty() {
-                    return Err(ResolveError::Other(format!(
+                    let message = format!(
                         "All nameservers failed to answer the query {} IN {}: {}",
                         qname.to_text(),
                         config.query_type.as_str(),
                         errors.join("; ")
-                    )));
+                    );
+                    return Err(if only_unreachable && !errors.is_empty() {
+                        ResolveError::Unreachable(message)
+                    } else {
+                        ResolveError::Other(message)
+                    });
                 }
                 current = pool.iter().cloned().collect();
                 tokio::time::sleep(sleep_seconds(backoff)).await;
@@ -438,6 +458,9 @@ async fn resolve(
             Ok(response) => response,
             Err(err) => {
                 let server = format!("Server Do53:{}@{}", ns.text, settings.port);
+                if !matches!(err, AttemptError::Unreachable(_)) {
+                    only_unreachable = false;
+                }
                 match err {
                     AttemptError::Timeout => {
                         errors.push(format!("{server} answered The DNS operation timed out."));
@@ -445,7 +468,7 @@ async fn resolve(
                     AttemptError::Keep(message) => {
                         errors.push(format!("{server} answered {message}"))
                     }
-                    AttemptError::Drop(message) => {
+                    AttemptError::Drop(message) | AttemptError::Unreachable(message) => {
                         errors.push(format!("{server} answered {message}"));
                         pool.retain(|n| n.id != ns.id);
                     }
@@ -462,6 +485,8 @@ async fn resolve(
             }
         };
         let server = format!("Server Do53:{}@{}", ns.text, settings.port);
+        // The server answered: whatever follows is not an unreachable server.
+        only_unreachable = false;
         match response.rcode() {
             wire::RCODE_NOERROR => match wire::resolve_chaining(&response) {
                 Ok(Some(rdatas)) => {
@@ -513,18 +538,21 @@ fn rcode_text(rcode: u16) -> String {
     }
 }
 
-/// `DnspythonResolver.query`: `Resolver()`, the `dns_server` override, then
-/// `resolve`.
+/// `DnspythonResolver.query`: `Resolver()`, the `dns_server` override (or
+/// `server`, one entry of `dns_servers`), then `resolve`.
 ///
 /// # Errors
 /// See [`ResolveError`].
 pub async fn query(
     domain: &str,
     config: &DnsConfig,
+    server: Option<&str>,
     settings: &DnsSettings,
 ) -> Result<Answer, ResolveError> {
     let system = read_resolv_conf(settings)?;
-    let nameservers = if py_truthy(&config.dns_server) {
+    let nameservers = if let Some(server) = server {
+        vec![server.to_owned()]
+    } else if py_truthy(&config.dns_server) {
         match &config.dns_server {
             PyJson::Str(text) if py_ip_address(text).is_some() => vec![text.clone()],
             other => return Err(not_a_nameserver(&py_str(other))),
@@ -554,8 +582,93 @@ fn strings(values: &[String]) -> PyJson {
     PyJson::List(values.iter().map(|v| PyJson::from(v.as_str())).collect())
 }
 
+/// Resolves one query: the system resolver, or the fake of the parity
+/// tests.
+pub(crate) trait Resolve {
+    /// `DnspythonResolver.query` with `server` overriding the nameservers.
+    async fn resolve(
+        &self,
+        domain: &str,
+        config: &DnsConfig,
+        server: Option<&str>,
+    ) -> Result<Answer, ResolveError>;
+}
+
+struct SystemResolver<'a>(&'a DnsSettings);
+
+impl Resolve for SystemResolver<'_> {
+    async fn resolve(
+        &self,
+        domain: &str,
+        config: &DnsConfig,
+        server: Option<&str>,
+    ) -> Result<Answer, ResolveError> {
+        query(domain, config, server, self.0).await
+    }
+}
+
+/// How a server of `dns_servers` failed when the next one is asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Fallback {
+    Timeout,
+    Unreachable,
+}
+
+impl Fallback {
+    /// `fallback_reason`: only a timeout or an unreachable server moves on.
+    fn of(err: &ResolveError) -> Option<Fallback> {
+        match err {
+            ResolveError::Timeout => Some(Fallback::Timeout),
+            ResolveError::Unreachable(_) => Some(Fallback::Unreachable),
+            _ => None,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Fallback::Timeout => "timeout",
+            Fallback::Unreachable => "unreachable",
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Fallback::Timeout => "timed out",
+            Fallback::Unreachable => "unreachable",
+        }
+    }
+}
+
+/// `describe_failures`: `"192.0.2.1 timed out; 192.0.2.2 unreachable"`.
+fn describe_failures(failures: &[(String, Fallback)]) -> String {
+    failures
+        .iter()
+        .map(|(server, reason)| format!("{server} {}", reason.label()))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn failures_json(failures: &[(String, Fallback)]) -> PyJson {
+    PyJson::List(
+        failures
+            .iter()
+            .map(|(server, reason)| {
+                let mut entry = PyDict::new();
+                entry.insert("server".to_owned(), PyJson::from(server.as_str()));
+                entry.insert("error".to_owned(), PyJson::from(reason.as_str()));
+                PyJson::Dict(entry)
+            })
+            .collect(),
+    )
+}
+
 /// `DnsCheckExecutor.execute`.
 pub async fn execute(check: &Check, settings: &DnsSettings) -> CheckResult {
+    execute_with(check, &SystemResolver(settings)).await
+}
+
+/// `DnsCheckExecutor.execute` with `resolver`.
+pub(crate) async fn execute_with<R: Resolve>(check: &Check, resolver: &R) -> CheckResult {
     let start = Instant::now();
     let config = match DnsConfig::from_data(&check.data) {
         Ok(config) => config,
@@ -566,20 +679,99 @@ pub async fn execute(check: &Check, settings: &DnsSettings) -> CheckResult {
             return error_result(check, "unexpected_error", message);
         }
     };
+    let Some(servers) = &config.dns_servers else {
+        return match resolver.resolve(&check.url, &config, None).await {
+            Ok(answer) => compare(check, &config, None, &answer, start),
+            Err(err) => resolve_error_result(check, err),
+        };
+    };
+    let mut failures: Vec<(String, Fallback)> = Vec::new();
+    for server in servers {
+        let mut result = match resolver.resolve(&check.url, &config, Some(server)).await {
+            Ok(answer) => compare(check, &config, Some(server), &answer, start),
+            Err(err) => {
+                if let Some(reason) = Fallback::of(&err) {
+                    failures.push((server.clone(), reason));
+                    continue;
+                }
+                resolve_error_result(check, err)
+            }
+        };
+        // `_with_fallback_data`
+        result
+            .data
+            .insert("dns_server".to_owned(), PyJson::from(server.as_str()));
+        result
+            .data
+            .insert("dns_servers".to_owned(), strings(servers));
+        if !failures.is_empty() {
+            let warning = format!(
+                "Fell back to DNS server {server}: {}",
+                describe_failures(&failures)
+            );
+            tracing::warn!(
+                target: "nyxmon.adapters.runner.executors.dns_executor",
+                "DNS check {}: {warning}",
+                check.check_id
+            );
+            result
+                .data
+                .insert("server_failures".to_owned(), failures_json(&failures));
+            result
+                .data
+                .insert("warning".to_owned(), PyJson::from(warning));
+        }
+        return result;
+    }
+    let all_timeouts = failures
+        .iter()
+        .all(|(_, reason)| *reason == Fallback::Timeout);
+    let mut result = error_result(
+        check,
+        if all_timeouts {
+            "timeout"
+        } else {
+            "unreachable"
+        },
+        format!(
+            "No DNS server answered for {}: {}",
+            check.url,
+            describe_failures(&failures)
+        ),
+    );
+    result
+        .data
+        .insert("dns_servers".to_owned(), strings(servers));
+    result
+        .data
+        .insert("server_failures".to_owned(), failures_json(&failures));
+    result
+}
+
+/// `_classify_error` for a failed resolution.
+fn resolve_error_result(check: &Check, err: ResolveError) -> CheckResult {
     let url = &check.url;
-    let answer = match query(url, &config, settings).await {
-        Ok(answer) => answer,
-        Err(err) => {
-            let (error_type, message) = match err {
-                ResolveError::NxDomain => ("nxdomain", format!("Domain {url} does not exist")),
-                ResolveError::Timeout => ("timeout", format!("DNS query timed out for {url}")),
-                ResolveError::NoAnswer => ("no_answer", format!("No answer received for {url}")),
-                ResolveError::Value(message) => ("configuration_error", message),
-                ResolveError::Other(message) => ("unexpected_error", message),
-            };
-            return error_result(check, error_type, message);
+    let (error_type, message) = match err {
+        ResolveError::NxDomain => ("nxdomain", format!("Domain {url} does not exist")),
+        ResolveError::Timeout => ("timeout", format!("DNS query timed out for {url}")),
+        ResolveError::NoAnswer => ("no_answer", format!("No answer received for {url}")),
+        ResolveError::Value(message) => ("configuration_error", message),
+        ResolveError::Unreachable(message) | ResolveError::Other(message) => {
+            ("unexpected_error", message)
         }
     };
+    error_result(check, error_type, message)
+}
+
+/// The answer judged against `expected_ips`: the success or mismatch result.
+fn compare(
+    check: &Check,
+    config: &DnsConfig,
+    server: Option<&str>,
+    answer: &Answer,
+    start: Instant,
+) -> CheckResult {
+    let url = &check.url;
     let query_time_ms = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
     let qname = wire::name_from_text(url).expect("resolved names parse");
     let mut metadata: Vec<(&str, PyJson)> = vec![
@@ -595,7 +787,9 @@ pub async fn execute(check: &Check, settings: &DnsSettings) -> CheckResult {
         ("rrset", strings(&answer.records)),
         (
             "dns_server",
-            if py_truthy(&config.dns_server) {
+            if let Some(server) = server {
+                PyJson::from(server)
+            } else if py_truthy(&config.dns_server) {
                 config.dns_server.clone()
             } else {
                 PyJson::from("system")

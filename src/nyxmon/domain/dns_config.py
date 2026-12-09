@@ -11,6 +11,10 @@ VALID_QUERY_TYPES = {"A", "AAAA", "MX", "TXT", "CNAME", "NS", "SOA", "PTR"}
 #: Address family each address query type answers with.
 IP_QUERY_TYPE_VERSIONS = {"A": 4, "AAAA": 6}
 
+#: Most servers ``dns_servers`` may list. A check that falls back through all
+#: of them can take this many times its ``timeout``.
+MAX_DNS_SERVERS = 4
+
 
 def normalize_dns_value(value: str) -> str:
     """Return the canonical text of an IP address, or ``value`` unchanged.
@@ -58,6 +62,9 @@ class DnsCheckConfig:
         source_ip: Source IP address to bind for the query (not interface name)
         query_type: DNS record type (default: "A")
         timeout: Query timeout in seconds (default: 5.0)
+        dns_servers: Ordered DNS servers to query instead of ``dns_server``;
+            the next one is asked only when the previous one timed out or
+            could not be reached
     """
 
     expected_ips: List[str]
@@ -65,6 +72,8 @@ class DnsCheckConfig:
     source_ip: Optional[str] = None
     query_type: str = "A"
     timeout: float = 5.0
+    # Last, so positional construction of the older fields is unchanged.
+    dns_servers: Optional[List[str]] = None
 
     @classmethod
     def from_dict(cls, data: dict) -> "DnsCheckConfig":
@@ -95,6 +104,7 @@ class DnsCheckConfig:
         config = cls(
             expected_ips=expected_ips,
             dns_server=data.get("dns_server"),
+            dns_servers=data.get("dns_servers"),
             source_ip=data.get("source_ip"),
             query_type=data.get("query_type", "A"),
             timeout=data.get("timeout", 5.0),
@@ -117,6 +127,9 @@ class DnsCheckConfig:
 
         if self.dns_server is not None:
             result["dns_server"] = self.dns_server
+
+        if self.dns_servers is not None:
+            result["dns_servers"] = self.dns_servers
 
         if self.source_ip is not None:
             result["source_ip"] = self.source_ip
@@ -171,4 +184,33 @@ class DnsCheckConfig:
                     f"Invalid dns_server: {self.dns_server}. Must be a valid IP address."
                 ) from e
 
+        if self.dns_servers is not None:
+            self._validate_dns_servers(self.dns_servers)
+
         return True
+
+    def _validate_dns_servers(self, servers: object) -> None:
+        """Validate the ordered ``dns_servers`` list.
+
+        Raises:
+            ValueError: If ``servers`` is not a non-empty list of at most
+                ``MAX_DNS_SERVERS`` IP address strings, or ``dns_server`` is
+                set as well.
+        """
+        if not isinstance(servers, list) or not all(
+            isinstance(server, str) for server in servers
+        ):
+            raise ValueError("dns_servers must be a list of IP address strings")
+        if not servers:
+            raise ValueError("dns_servers cannot be empty")
+        if len(servers) > MAX_DNS_SERVERS:
+            raise ValueError(f"dns_servers accepts at most {MAX_DNS_SERVERS} servers")
+        if self.dns_server:
+            raise ValueError("Use either dns_server or dns_servers, not both")
+        for server in servers:
+            try:
+                ipaddress.ip_address(server)
+            except ValueError as e:
+                raise ValueError(
+                    f"Invalid dns_servers entry: {server}. Must be a valid IP address."
+                ) from e

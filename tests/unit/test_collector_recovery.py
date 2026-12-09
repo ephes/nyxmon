@@ -284,6 +284,29 @@ def test_runtime_estimate_extends_lease_for_retrying_imap() -> None:
     assert estimated_check_runtime_seconds(check) == 810
 
 
+@pytest.mark.parametrize(
+    ("data", "seconds"),
+    [
+        ({"timeout": 5}, 35),
+        ({"timeout": 5, "dns_servers": []}, 35),
+        ({"timeout": 5, "dns_servers": ["a", "b"]}, 40),
+        ({"timeout": 60, "dns_servers": ["a", "b", "c", "d", "e"]}, 270),
+        ({"dns_servers": "a"}, 40),
+    ],
+)
+def test_runtime_estimate_counts_every_listed_dns_server(data, seconds) -> None:
+    # Pinned in agent-rs alerting_tests.rs dns_estimate_counts_every_listed_server.
+    check = Check(
+        check_id=1,
+        service_id=1,
+        name="dns",
+        check_type=CheckType.DNS,
+        url="example.test",
+        data=data,
+    )
+    assert estimated_check_runtime_seconds(check) == seconds
+
+
 def test_runtime_estimate_supports_explicit_and_string_budgets(caplog) -> None:
     explicit = _stale_check(1)
     explicit.data = {"max_runtime_seconds": "42.5"}

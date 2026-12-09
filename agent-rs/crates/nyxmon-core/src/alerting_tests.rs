@@ -486,6 +486,20 @@ fn lease_estimate_matches_python() {
 }
 
 #[test]
+fn dns_estimate_counts_every_listed_server() {
+    let estimate =
+        |data: &str| estimated_check_runtime_seconds(9, "dns", &loads(data).expect("json"), None);
+    assert_eq!(estimate(r#"{"timeout": 5}"#), 35);
+    assert_eq!(estimate(r#"{"timeout": 5, "dns_servers": []}"#), 35);
+    assert_eq!(estimate(r#"{"timeout": 5, "dns_servers": ["a", "b"]}"#), 40);
+    assert_eq!(
+        estimate(r#"{"timeout": 60, "dns_servers": ["a", "b", "c", "d", "e"]}"#),
+        270
+    );
+    assert_eq!(estimate(r#"{"dns_servers": "a"}"#), 40);
+}
+
+#[test]
 fn json_metrics_estimate_counts_the_default_retry() {
     // Intentional difference: Python estimated zero retries for every type,
     // while the json-metrics config retries once after 2 s by default.

@@ -1,5 +1,7 @@
 """DNS check executor implementation."""
 
+import dataclasses
+import logging
 import time
 from dataclasses import dataclass
 from typing import Any, List, Protocol
@@ -15,6 +17,44 @@ from ....domain.dns_config import (
     DnsCheckConfig,
     normalize_dns_value,
 )
+
+logger = logging.getLogger(__name__)
+
+#: How a server of ``dns_servers`` failed when the next one is asked.
+FALLBACK_TIMEOUT = "timeout"
+FALLBACK_UNREACHABLE = "unreachable"
+_FALLBACK_LABELS = {
+    FALLBACK_TIMEOUT: "timed out",
+    FALLBACK_UNREACHABLE: "unreachable",
+}
+
+
+def fallback_reason(err: BaseException) -> str | None:
+    """Return why ``err`` lets a ``dns_servers`` check ask the next server.
+
+    Only a timeout or a failure to reach the server at all moves on: a
+    resolution that gave up because every attempt of the single nameserver
+    failed with a socket error (``OSError``) or a closed connection
+    (``EOFError``). An answer, even a wrong one, an NXDOMAIN or a SERVFAIL,
+    ends the check with that server's result.
+    """
+    if isinstance(err, dns.resolver.Timeout):
+        return FALLBACK_TIMEOUT
+    if isinstance(err, dns.resolver.NoNameservers):
+        errors = err.kwargs.get("errors") or []
+        if errors and all(
+            isinstance(entry[3], (OSError, EOFError)) for entry in errors
+        ):
+            return FALLBACK_UNREACHABLE
+    return None
+
+
+def describe_failures(failures: List[dict[str, str]]) -> str:
+    """Join ``server_failures`` entries as ``"192.0.2.1 timed out; ..."``."""
+    return "; ".join(
+        f"{failure['server']} {_FALLBACK_LABELS[failure['error']]}"
+        for failure in failures
+    )
 
 
 @dataclass
@@ -84,6 +124,14 @@ class DnspythonResolver:
         return DnsResolverResult(records=resolved_data, metadata=metadata)
 
 
+class _ServerFailed(Exception):
+    """A server of ``dns_servers`` timed out or could not be reached."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 class DnsCheckExecutor:
     """Executor for DNS checks.
 
@@ -100,7 +148,74 @@ class DnsCheckExecutor:
         try:
             config = DnsCheckConfig.from_dict(check.data)
             config.validate()
+        except ValueError as err:
+            return self._create_error_result(
+                check.check_id, "configuration_error", str(err)
+            )
+        except Exception as err:  # noqa: BLE001 - bubble unexpected errors to result
+            return self._create_error_result(
+                check.check_id, "unexpected_error", str(err)
+            )
 
+        if config.dns_servers is None:
+            return await self._query_and_compare(check, config, start_time)
+
+        failures: List[dict[str, str]] = []
+        for server in config.dns_servers:
+            server_config = dataclasses.replace(
+                config, dns_server=server, dns_servers=None
+            )
+            try:
+                result = await self._query_and_compare(
+                    check, server_config, start_time, fallback=True
+                )
+            except _ServerFailed as failed:
+                failures.append({"server": server, "error": failed.reason})
+                continue
+            return self._with_fallback_data(result, config, server, failures)
+
+        all_timeouts = all(failure["error"] == FALLBACK_TIMEOUT for failure in failures)
+        result = self._create_error_result(
+            check.check_id,
+            FALLBACK_TIMEOUT if all_timeouts else FALLBACK_UNREACHABLE,
+            f"No DNS server answered for {check.url}: {describe_failures(failures)}",
+        )
+        result.data["dns_servers"] = list(config.dns_servers)
+        result.data["server_failures"] = failures
+        return result
+
+    def _with_fallback_data(
+        self,
+        result: Result,
+        config: DnsCheckConfig,
+        server: str,
+        failures: List[dict[str, str]],
+    ) -> Result:
+        """Name the server that ended a ``dns_servers`` check, and warn when
+        earlier servers were skipped."""
+        result.data["dns_server"] = server
+        result.data["dns_servers"] = list(config.dns_servers or [])
+        if failures:
+            warning = f"Fell back to DNS server {server}: {describe_failures(failures)}"
+            result.data["server_failures"] = failures
+            result.data["warning"] = warning
+            logger.warning("DNS check %s: %s", result.check_id, warning)
+        return result
+
+    async def _query_and_compare(
+        self,
+        check: Check,
+        config: DnsCheckConfig,
+        start_time: float,
+        *,
+        fallback: bool = False,
+    ) -> Result:
+        """Query one server (or the system resolver) and judge the answer.
+
+        With ``fallback`` set, a timeout or an unreachable server raises
+        ``_ServerFailed`` so the caller can ask the next server.
+        """
+        try:
             resolver_result = await self._resolver.query(check.url, config)
             resolved_ips = resolver_result.records
             dns_metadata = resolver_result.metadata
@@ -127,36 +242,44 @@ class DnsCheckExecutor:
                 dns_metadata,
             )
 
-        except dns.resolver.NXDOMAIN:
+        except Exception as err:  # noqa: BLE001 - classified below
+            if fallback:
+                reason = fallback_reason(err)
+                if reason is not None:
+                    raise _ServerFailed(reason) from err
+            return self._classify_error(check, err)
+
+    def _classify_error(self, check: Check, err: Exception) -> Result:
+        """Turn a resolver exception into the matching error result."""
+        if isinstance(err, dns.resolver.NXDOMAIN):
             return self._create_error_result(
                 check.check_id,
                 "nxdomain",
                 f"Domain {check.url} does not exist",
             )
-        except dns.resolver.Timeout:
+        if isinstance(err, dns.resolver.Timeout):
             return self._create_error_result(
                 check.check_id,
                 "timeout",
                 f"DNS query timed out for {check.url}",
             )
-        except dns.resolver.NoAnswer:
+        if isinstance(err, dns.resolver.NoAnswer):
             return self._create_error_result(
                 check.check_id,
                 "no_answer",
                 f"No answer received for {check.url}",
             )
-        except ValueError as err:
+        if isinstance(err, ValueError):
             return self._create_error_result(
                 check.check_id,
                 "configuration_error",
                 str(err),
             )
-        except Exception as err:  # noqa: BLE001 - bubble unexpected errors to result
-            return self._create_error_result(
-                check.check_id,
-                "unexpected_error",
-                str(err),
-            )
+        return self._create_error_result(
+            check.check_id,
+            "unexpected_error",
+            str(err),
+        )
 
     def _check_ip_match(
         self,

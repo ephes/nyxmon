@@ -19,6 +19,7 @@ from .repositories.interface import (
     CollectorIncidentAlert,
 )
 from ..domain import Auto
+from ..domain.dns_config import MAX_DNS_SERVERS
 from ..domain.commands import (
     AddCheckResult,
     ExecuteChecks,
@@ -178,6 +179,12 @@ def estimated_check_runtime_seconds(
             + non_negative_number("tls_handshake_timeout", 10)
             + timeout
         )
+    elif check.check_type == "dns":
+        # A dns_servers check asks its servers one after another, each
+        # bounded by timeout.
+        servers = data.get("dns_servers")
+        count = len(servers) if isinstance(servers, list) else 0
+        per_attempt = timeout * min(max(count, 1), MAX_DNS_SERVERS)
     else:
         per_attempt = timeout
     return math.ceil((retries + 1) * per_attempt + retries * retry_delay + 30)

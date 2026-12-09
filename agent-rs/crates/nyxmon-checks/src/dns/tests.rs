@@ -696,3 +696,207 @@ async fn tcp_fallback_partial_frames_cancel_eof_deadline_and_recover() {
         }
     }
 }
+
+/// The fake resolver of `tests/unit/dns_fallback_support.py`: each server
+/// answers as the case's `servers` map says.
+struct FakeResolver {
+    servers: PyJson,
+    queried: Mutex<Vec<String>>,
+}
+
+impl Resolve for FakeResolver {
+    async fn resolve(
+        &self,
+        domain: &str,
+        config: &DnsConfig,
+        server: Option<&str>,
+    ) -> Result<Answer, ResolveError> {
+        let key = server
+            .map(str::to_owned)
+            .or_else(|| {
+                py_truthy(&config.dns_server)
+                    .then(|| config.dns_server.as_str().unwrap().to_owned())
+            })
+            .unwrap_or_else(|| "system".to_owned());
+        self.queried.lock().unwrap().push(key.clone());
+        let behaviour = self.servers.get(&key).expect("a scripted server");
+        let failed = |text: &str| {
+            format!(
+                "All nameservers failed to answer the query {domain}. IN {}: Server Do53:{key}@53 answered {text}",
+                config.query_type.as_str()
+            )
+        };
+        if let Some(records) = behaviour.get("answer") {
+            return Ok(Answer {
+                records: records
+                    .as_list()
+                    .unwrap()
+                    .iter()
+                    .map(|record| record.as_str().unwrap().to_owned())
+                    .collect(),
+            });
+        }
+        let flag = |name: &str| behaviour.get(name).is_some();
+        Err(if flag("timeout") {
+            ResolveError::Timeout
+        } else if flag("unreachable") {
+            ResolveError::Unreachable(failed("[Errno 61] Connection refused"))
+        } else if flag("servfail") {
+            ResolveError::Other(failed("SERVFAIL"))
+        } else if flag("nxdomain") {
+            ResolveError::NxDomain
+        } else if flag("no_answer") {
+            ResolveError::NoAnswer
+        } else {
+            panic!("unknown behaviour {behaviour:?}")
+        })
+    }
+}
+
+#[tokio::test]
+async fn fallback_cases_match_python() {
+    let fixture = loads(include_str!("../../../../fixtures/dns_fallback.json")).unwrap();
+    let cases = fixture.get("executor_cases").unwrap().as_list().unwrap();
+    assert!(cases.len() >= 15);
+    for case in cases {
+        let name = case.get("name").unwrap().as_str().unwrap();
+        let resolver = FakeResolver {
+            servers: case.get("servers").unwrap().clone(),
+            queried: Mutex::new(Vec::new()),
+        };
+        let url = case.get("url").unwrap().as_str().unwrap();
+        let probe = check(url, case.get("data").unwrap().clone());
+        let result = execute_with(&probe, &resolver).await;
+
+        let queried: Vec<PyJson> = resolver
+            .queried
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|server| PyJson::from(server.as_str()))
+            .collect();
+        assert_eq!(
+            &PyJson::List(queried),
+            case.get("queried").unwrap(),
+            "{name}"
+        );
+        let outcome = case.get("outcome").unwrap();
+        assert_eq!(
+            Some(result.status.as_str()),
+            outcome.get("status").and_then(PyJson::as_str),
+            "{name}: {result:?}"
+        );
+        let mut data = result.data.clone();
+        if let Some(ms) = data.get_mut("query_time_ms") {
+            assert!(ms.as_i64().is_some_and(|ms| ms >= 0));
+            *ms = PyJson::from("<ms>");
+        }
+        let keys: Vec<PyJson> = data.keys().map(|k| PyJson::from(k.as_str())).collect();
+        assert_eq!(&PyJson::List(keys), outcome.get("keys").unwrap(), "{name}");
+        assert_eq!(&PyJson::Dict(data), outcome.get("data").unwrap(), "{name}");
+    }
+}
+
+#[tokio::test]
+async fn a_silent_first_server_falls_back_to_the_second_over_the_wire() {
+    // ns1 drops the query (timeout), ns2 answers; both listen on the fake.
+    let server = FakeDns::start(vec![
+        Step::Drop,
+        Step::Reply {
+            templates: vec![a_response(0, [192, 0, 2, 1])],
+            other_id: false,
+        },
+    ])
+    .await;
+    let dir = tempdir();
+    let settings = DnsSettings {
+        resolv_conf: write(&dir, "nameserver 127.0.0.1\n"),
+        port: server.port,
+    };
+    let result = execute(
+        &check(
+            "a.test",
+            data(
+                r#"{"expected_ips": ["192.0.2.1"], "dns_servers": ["127.0.0.1", "127.0.0.1"], "timeout": 0.3}"#,
+            ),
+        ),
+        &settings,
+    )
+    .await;
+    assert_eq!(result.status.as_str(), "ok", "{result:?}");
+    assert_eq!(result.data["dns_server"].as_str(), Some("127.0.0.1"));
+    assert_eq!(
+        result.data["warning"].as_str(),
+        Some("Fell back to DNS server 127.0.0.1: 127.0.0.1 timed out")
+    );
+    assert_eq!(transports(&server), ["udp", "udp"]);
+}
+
+#[tokio::test]
+async fn an_unreachable_first_server_falls_back_over_the_wire() {
+    // An IPv6 server with an IPv4 source address cannot be reached (the
+    // bind fails like dnspython's getaddrinfo); the IPv4 server answers.
+    let server = FakeDns::start(vec![Step::Reply {
+        templates: vec![a_response(0, [192, 0, 2, 1])],
+        other_id: false,
+    }])
+    .await;
+    let dir = tempdir();
+    let settings = DnsSettings {
+        resolv_conf: write(&dir, "nameserver 127.0.0.1\n"),
+        port: server.port,
+    };
+    let result = execute(
+        &check(
+            "a.test",
+            data(
+                r#"{"expected_ips": ["192.0.2.1"], "dns_servers": ["::1", "127.0.0.1"], "source_ip": "127.0.0.1", "timeout": 2}"#,
+            ),
+        ),
+        &settings,
+    )
+    .await;
+    assert_eq!(result.status.as_str(), "ok", "{result:?}");
+    assert_eq!(result.data["dns_server"].as_str(), Some("127.0.0.1"));
+    assert_eq!(
+        result.data["server_failures"],
+        loads(r#"[{"server": "::1", "error": "unreachable"}]"#).unwrap()
+    );
+}
+
+#[tokio::test]
+async fn a_refused_query_does_not_fall_back() {
+    // ns1 answers REFUSED: an answer, so ns2 is not asked.
+    let mut refused = a_response(0, [192, 0, 2, 1]);
+    refused[2..4].copy_from_slice(&(wire::FLAG_QR | wire::FLAG_RD | 5).to_be_bytes());
+    let server = FakeDns::start(vec![
+        Step::Reply {
+            templates: vec![refused],
+            other_id: false,
+        },
+        Step::Reply {
+            templates: vec![a_response(0, [192, 0, 2, 1])],
+            other_id: false,
+        },
+    ])
+    .await;
+    let dir = tempdir();
+    let settings = DnsSettings {
+        resolv_conf: write(&dir, "nameserver 127.0.0.1\n"),
+        port: server.port,
+    };
+    let result = execute(
+        &check(
+            "a.test",
+            data(
+                r#"{"expected_ips": ["192.0.2.1"], "dns_servers": ["127.0.0.1", "127.0.0.1"], "timeout": 2}"#,
+            ),
+        ),
+        &settings,
+    )
+    .await;
+    assert_eq!(result.status.as_str(), "error", "{result:?}");
+    assert_eq!(result.data["error_type"].as_str(), Some("unexpected_error"));
+    assert!(result.data.get("warning").is_none());
+    assert_eq!(transports(&server), ["udp"]);
+}

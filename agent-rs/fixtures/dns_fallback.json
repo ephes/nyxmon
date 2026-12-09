@@ -1,0 +1,1363 @@
+{
+ "config_cases": [
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": null
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": null
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": []
+   },
+   "outcome": {
+    "error": "dns_servers cannot be empty"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": [
+      "192.0.2.53"
+     ]
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53",
+     "2001:db8::53",
+     "192.0.2.1"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53",
+      "2001:db8::53",
+      "192.0.2.1"
+     ]
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53",
+     "2001:db8::53",
+     "192.0.2.1",
+     "192.0.2.2"
+    ]
+   },
+   "outcome": {
+    "error": "dns_servers accepts at most 4 servers"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": "192.0.2.53"
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     5
+    ]
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     null
+    ]
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "not-an-ip"
+    ]
+   },
+   "outcome": {
+    "error": "Invalid dns_servers entry: not-an-ip. Must be a valid IP address."
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     " 192.0.2.1"
+    ]
+   },
+   "outcome": {
+    "error": "Invalid dns_servers entry:  192.0.2.1. Must be a valid IP address."
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "fe80::1%eth0"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": [
+      "fe80::1%eth0"
+     ]
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "192.0.2.53"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": [
+      "192.0.2.53",
+      "192.0.2.53"
+     ]
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": false
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": 0
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": {}
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": {
+     "a": "192.0.2.53"
+    }
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     true
+    ]
+   },
+   "outcome": {
+    "error": "dns_servers must be a list of IP address strings"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "192.0.2.53",
+    "dns_servers": [
+     "198.51.100.53"
+    ]
+   },
+   "outcome": {
+    "error": "Use either dns_server or dns_servers, not both"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "",
+    "dns_servers": [
+     "198.51.100.53"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": [
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": null,
+    "dns_servers": [
+     "198.51.100.53"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": [
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "bogus",
+    "dns_servers": [
+     "198.51.100.53"
+    ]
+   },
+   "outcome": {
+    "error": "Invalid dns_server: bogus. Must be a valid IP address."
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "192.0.2.53",
+    "dns_servers": []
+   },
+   "outcome": {
+    "error": "dns_servers cannot be empty"
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "fe80::1%eth0/64",
+     "198.51.100.53"
+    ]
+   },
+   "outcome": {
+    "error": "Invalid dns_servers entry: fe80::1%eth0/64. Must be a valid IP address."
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53/32"
+    ]
+   },
+   "outcome": {
+    "error": "Invalid dns_servers entry: 192.0.2.53/32. Must be a valid IP address."
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "fe80::1%eth0/64"
+   },
+   "outcome": {
+    "error": "Invalid dns_server: fe80::1%eth0/64. Must be a valid IP address."
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "source_ip": "fe80::1%eth0/64",
+    "dns_servers": [
+     "198.51.100.53"
+    ]
+   },
+   "outcome": {
+    "error": "Invalid source_ip: fe80::1%eth0/64. Must be a valid IP address."
+   }
+  },
+  {
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ]
+   },
+   "outcome": {
+    "ok": {
+     "dns_servers": null
+    }
+   }
+  }
+ ],
+ "executor_cases": [
+  {
+   "name": "ns1 times out, ns2 answers correctly",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    },
+    "198.51.100.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53"
+   ],
+   "outcome": {
+    "status": "ok",
+    "keys": [
+     "resolved_ips",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server",
+     "dns_servers",
+     "server_failures",
+     "warning"
+    ],
+    "data": {
+     "resolved_ips": [
+      "203.0.113.10"
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "mx.example.test. IN A"
+     ],
+     "rrset": [
+      "203.0.113.10"
+     ],
+     "dns_server": "198.51.100.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      }
+     ],
+     "warning": "Fell back to DNS server 198.51.100.53: 192.0.2.53 timed out"
+    }
+   }
+  },
+  {
+   "name": "ns1 answers wrongly, ns2 is not asked",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "answer": [
+      "203.0.113.99"
+     ]
+    },
+    "198.51.100.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "expected",
+     "actual",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server",
+     "dns_servers"
+    ],
+    "data": {
+     "error_type": "resolution_mismatch",
+     "expected": [
+      "203.0.113.10"
+     ],
+     "actual": [
+      "203.0.113.99"
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "mx.example.test. IN A"
+     ],
+     "rrset": [
+      "203.0.113.99"
+     ],
+     "dns_server": "192.0.2.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "name": "both servers time out",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    },
+    "198.51.100.53": {
+     "timeout": true
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg",
+     "dns_servers",
+     "server_failures"
+    ],
+    "data": {
+     "error_type": "timeout",
+     "error_msg": "No DNS server answered for mx.example.test: 192.0.2.53 timed out; 198.51.100.53 timed out",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      },
+      {
+       "server": "198.51.100.53",
+       "error": "timeout"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "ns1 answers correctly, ns2 is not asked",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    },
+    "198.51.100.53": {
+     "timeout": true
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "ok",
+    "keys": [
+     "resolved_ips",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server",
+     "dns_servers"
+    ],
+    "data": {
+     "resolved_ips": [
+      "203.0.113.10"
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "mx.example.test. IN A"
+     ],
+     "rrset": [
+      "203.0.113.10"
+     ],
+     "dns_server": "192.0.2.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ns1 unreachable, ns2 answers correctly",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "unreachable": true
+    },
+    "198.51.100.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53"
+   ],
+   "outcome": {
+    "status": "ok",
+    "keys": [
+     "resolved_ips",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server",
+     "dns_servers",
+     "server_failures",
+     "warning"
+    ],
+    "data": {
+     "resolved_ips": [
+      "203.0.113.10"
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "mx.example.test. IN A"
+     ],
+     "rrset": [
+      "203.0.113.10"
+     ],
+     "dns_server": "198.51.100.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "unreachable"
+      }
+     ],
+     "warning": "Fell back to DNS server 198.51.100.53: 192.0.2.53 unreachable"
+    }
+   }
+  },
+  {
+   "name": "ns1 times out, ns2 unreachable",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    },
+    "198.51.100.53": {
+     "unreachable": true
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg",
+     "dns_servers",
+     "server_failures"
+    ],
+    "data": {
+     "error_type": "unreachable",
+     "error_msg": "No DNS server answered for mx.example.test: 192.0.2.53 timed out; 198.51.100.53 unreachable",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      },
+      {
+       "server": "198.51.100.53",
+       "error": "unreachable"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "ns1 NXDOMAIN, ns2 is not asked",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "nxdomain": true
+    },
+    "198.51.100.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg",
+     "dns_server",
+     "dns_servers"
+    ],
+    "data": {
+     "error_type": "nxdomain",
+     "error_msg": "Domain mx.example.test does not exist",
+     "dns_server": "192.0.2.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ns1 SERVFAIL, ns2 is not asked",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "servfail": true
+    },
+    "198.51.100.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg",
+     "dns_server",
+     "dns_servers"
+    ],
+    "data": {
+     "error_type": "unexpected_error",
+     "error_msg": "All nameservers failed to answer the query mx.example.test. IN A: Server Do53:192.0.2.53@53 answered SERVFAIL",
+     "dns_server": "192.0.2.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ns1 no answer, ns2 is not asked",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "no_answer": true
+    },
+    "198.51.100.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg",
+     "dns_server",
+     "dns_servers"
+    ],
+    "data": {
+     "error_type": "no_answer",
+     "error_msg": "No answer received for mx.example.test",
+     "dns_server": "192.0.2.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ns1 times out, ns2 answers wrongly",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    },
+    "198.51.100.53": {
+     "answer": [
+      "203.0.113.99"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "expected",
+     "actual",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server",
+     "dns_servers",
+     "server_failures",
+     "warning"
+    ],
+    "data": {
+     "error_type": "resolution_mismatch",
+     "expected": [
+      "203.0.113.10"
+     ],
+     "actual": [
+      "203.0.113.99"
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "mx.example.test. IN A"
+     ],
+     "rrset": [
+      "203.0.113.99"
+     ],
+     "dns_server": "198.51.100.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      }
+     ],
+     "warning": "Fell back to DNS server 198.51.100.53: 192.0.2.53 timed out"
+    }
+   }
+  },
+  {
+   "name": "ns1 times out, ns2 NXDOMAIN",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    },
+    "198.51.100.53": {
+     "nxdomain": true
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg",
+     "dns_server",
+     "dns_servers",
+     "server_failures",
+     "warning"
+    ],
+    "data": {
+     "error_type": "nxdomain",
+     "error_msg": "Domain mx.example.test does not exist",
+     "dns_server": "198.51.100.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      }
+     ],
+     "warning": "Fell back to DNS server 198.51.100.53: 192.0.2.53 timed out"
+    }
+   }
+  },
+  {
+   "name": "three servers, the third answers",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53",
+     "2001:db8::53"
+    ],
+    "source_ip": "192.0.2.7"
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    },
+    "198.51.100.53": {
+     "unreachable": true
+    },
+    "2001:db8::53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53",
+    "2001:db8::53"
+   ],
+   "outcome": {
+    "status": "ok",
+    "keys": [
+     "resolved_ips",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server",
+     "source_address",
+     "dns_servers",
+     "server_failures",
+     "warning"
+    ],
+    "data": {
+     "resolved_ips": [
+      "203.0.113.10"
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "mx.example.test. IN A"
+     ],
+     "rrset": [
+      "203.0.113.10"
+     ],
+     "dns_server": "2001:db8::53",
+     "source_address": "192.0.2.7",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53",
+      "2001:db8::53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      },
+      {
+       "server": "198.51.100.53",
+       "error": "unreachable"
+      }
+     ],
+     "warning": "Fell back to DNS server 2001:db8::53: 192.0.2.53 timed out; 198.51.100.53 unreachable"
+    }
+   }
+  },
+  {
+   "name": "a single listed server times out",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_servers": [
+     "192.0.2.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg",
+     "dns_servers",
+     "server_failures"
+    ],
+    "data": {
+     "error_type": "timeout",
+     "error_msg": "No DNS server answered for mx.example.test: 192.0.2.53 timed out",
+     "dns_servers": [
+      "192.0.2.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "MX check falls back",
+   "url": "example.test",
+   "data": {
+    "expected_ips": [
+     "mail.example.test."
+    ],
+    "query_type": "MX",
+    "dns_servers": [
+     "192.0.2.53",
+     "198.51.100.53"
+    ]
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    },
+    "198.51.100.53": {
+     "answer": [
+      "mail.example.test."
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53",
+    "198.51.100.53"
+   ],
+   "outcome": {
+    "status": "ok",
+    "keys": [
+     "resolved_ips",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server",
+     "dns_servers",
+     "server_failures",
+     "warning"
+    ],
+    "data": {
+     "resolved_ips": [
+      "mail.example.test."
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "example.test. IN MX"
+     ],
+     "rrset": [
+      "mail.example.test."
+     ],
+     "dns_server": "198.51.100.53",
+     "dns_servers": [
+      "192.0.2.53",
+      "198.51.100.53"
+     ],
+     "server_failures": [
+      {
+       "server": "192.0.2.53",
+       "error": "timeout"
+      }
+     ],
+     "warning": "Fell back to DNS server 198.51.100.53: 192.0.2.53 timed out"
+    }
+   }
+  },
+  {
+   "name": "old dns_server config answers",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "192.0.2.53"
+   },
+   "servers": {
+    "192.0.2.53": {
+     "answer": [
+      "203.0.113.10"
+     ]
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "ok",
+    "keys": [
+     "resolved_ips",
+     "query_time_ms",
+     "response_code",
+     "questions",
+     "rrset",
+     "dns_server"
+    ],
+    "data": {
+     "resolved_ips": [
+      "203.0.113.10"
+     ],
+     "query_time_ms": "<ms>",
+     "response_code": "NOERROR",
+     "questions": [
+      "mx.example.test. IN A"
+     ],
+     "rrset": [
+      "203.0.113.10"
+     ],
+     "dns_server": "192.0.2.53"
+    }
+   }
+  },
+  {
+   "name": "old dns_server config times out",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "192.0.2.53"
+   },
+   "servers": {
+    "192.0.2.53": {
+     "timeout": true
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg"
+    ],
+    "data": {
+     "error_type": "timeout",
+     "error_msg": "DNS query timed out for mx.example.test"
+    }
+   }
+  },
+  {
+   "name": "old dns_server config unreachable",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "192.0.2.53"
+   },
+   "servers": {
+    "192.0.2.53": {
+     "unreachable": true
+    }
+   },
+   "queried": [
+    "192.0.2.53"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg"
+    ],
+    "data": {
+     "error_type": "unexpected_error",
+     "error_msg": "All nameservers failed to answer the query mx.example.test. IN A: Server Do53:192.0.2.53@53 answered [Errno 61] Connection refused"
+    }
+   }
+  },
+  {
+   "name": "old system resolver config times out",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ]
+   },
+   "servers": {
+    "system": {
+     "timeout": true
+    }
+   },
+   "queried": [
+    "system"
+   ],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg"
+    ],
+    "data": {
+     "error_type": "timeout",
+     "error_msg": "DNS query timed out for mx.example.test"
+    }
+   }
+  },
+  {
+   "name": "dns_server and dns_servers together",
+   "url": "mx.example.test",
+   "data": {
+    "expected_ips": [
+     "203.0.113.10"
+    ],
+    "dns_server": "192.0.2.53",
+    "dns_servers": [
+     "198.51.100.53"
+    ]
+   },
+   "servers": {},
+   "queried": [],
+   "outcome": {
+    "status": "error",
+    "keys": [
+     "error_type",
+     "error_msg"
+    ],
+    "data": {
+     "error_type": "configuration_error",
+     "error_msg": "Use either dns_server or dns_servers, not both"
+    }
+   }
+  }
+ ]
+}

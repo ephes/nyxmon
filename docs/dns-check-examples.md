@@ -10,6 +10,8 @@ DNS checks use the following structure in the `check.data` field:
 {
     "expected_ips": ["192.168.178.94"],  # Required: List of expected IP addresses
     "dns_server": "192.168.178.94",      # Optional: DNS server to query (uses system default if not specified)
+    # or, instead of dns_server:
+    # "dns_servers": ["192.0.2.53", "198.51.100.53"],  # Optional: ordered servers with fallback, see below
     "source_ip": "192.168.178.50",       # Optional: Source IP to bind for the query (not interface name)
     "query_type": "A",                    # Optional: Record type (default: "A")
     "timeout": 5.0                        # Optional: Query timeout in seconds (default: 5.0)
@@ -114,6 +116,54 @@ check = Check(
     interval=300
 )
 ```
+
+### Fallback DNS Servers
+
+List the servers in `dns_servers` to keep a check answering when its first
+server is down while another one still serves the zone, for example a primary
+`ns1` and a secondary `ns2` of an authoritative zone:
+
+```python
+check = Check(
+    check_id=6,
+    service_id=1,
+    name="MX of example.org via ns1, ns2 as fallback",
+    check_type=CheckType.DNS,
+    url="example.org",
+    data={
+        "expected_ips": ["mail.example.org."],
+        "query_type": "MX",
+        "dns_servers": ["192.0.2.53", "198.51.100.53"],
+        "timeout": 5.0,
+    },
+    check_interval=300,
+)
+```
+
+- The servers are asked in order, each with the full `timeout` (plus the
+  resolver's 0.1 s retry backoff before it gives up on a silent server, as
+  for a single `dns_server`). Only a timeout
+  or a server that cannot be reached at all (every attempt failed with a
+  socket error, such as a refused or unreachable connection) moves on to the
+  next server.
+- Any answer ends the check with that server's result: a wrong answer
+  (`resolution_mismatch`), NXDOMAIN, no answer, SERVFAIL or REFUSED is an
+  error, and the next server is **not** asked.
+- When a later server answers, the result names it in `dns_server` and carries
+  a `warning` and the skipped servers in `server_failures`; the agent logs the
+  warning as well. The status still follows the answer (OK for a matching
+  answer), so watch the warning, or keep a separate check on the first server
+  (such as the authoritative DNS check), to notice that it is down.
+- When no server answers, the check fails with `error_type` `timeout` (all
+  servers timed out) or `unreachable` (at least one could not be reached).
+- `dns_servers` is a non-empty list of at most four IP address strings and
+  cannot be combined with `dns_server`. A check with `dns_server` (or neither
+  field) behaves exactly as before.
+- A check may take up to `timeout` times the number of servers (plus about
+  0.1 s per silent server); the collector's processing lease budgets for that.
+
+In the dashboard form, enter the first server as **DNS Server** and the others
+as **Fallback DNS Servers**, one per line.
 
 ### Multiple Expected IPs
 
@@ -241,6 +291,39 @@ When resolved IPs don't match expected:
 }
 ```
 
+### Result with Fallback
+
+When `dns_servers` is set, every result also lists the configured servers, and
+the server that produced the result is `dns_server`. After a fallback:
+
+```python
+{
+    "resolved_ips": ["203.0.113.10"],
+    "query_time_ms": 5012,
+    "response_code": "NOERROR",
+    "questions": ["mx.example.org. IN A"],
+    "rrset": ["203.0.113.10"],
+    "dns_server": "198.51.100.53",
+    "dns_servers": ["192.0.2.53", "198.51.100.53"],
+    "server_failures": [{"server": "192.0.2.53", "error": "timeout"}],
+    "warning": "Fell back to DNS server 198.51.100.53: 192.0.2.53 timed out"
+}
+```
+
+When no server answers:
+
+```python
+{
+    "error_type": "timeout",  # "unreachable" when a server could not be reached
+    "error_msg": "No DNS server answered for mx.example.org: 192.0.2.53 timed out; 198.51.100.53 timed out",
+    "dns_servers": ["192.0.2.53", "198.51.100.53"],
+    "server_failures": [
+        {"server": "192.0.2.53", "error": "timeout"},
+        {"server": "198.51.100.53", "error": "timeout"}
+    ]
+}
+```
+
 ### Failure Result (DNS Error)
 
 When DNS query fails:
@@ -320,6 +403,7 @@ The following DNS record types are supported via the `query_type` field:
 - Check if the DNS server is reachable
 - Increase the timeout value
 - Verify firewall rules allow DNS (UDP/TCP port 53)
+- If another server serves the same zone, list both in `dns_servers`
 
 ### "Resolution mismatch"
 
