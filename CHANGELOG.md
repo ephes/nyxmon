@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Monitor freshness probe
+
+- Add `GET /health/monitor/`, an unauthenticated probe that answers 200 while
+  the newest result of an enabled, scheduled check is fresh and 503 when it is
+  stale or missing, so an external watcher can tell a stopped monitor from a
+  running web app. The window is `NYXBOARD_FRESHNESS_SECONDS` (default 900),
+  at least twice the shortest check interval. The body is only a status word.
+  Only the dashboard needs a rollout; the alarm takes effect once the external
+  watcher checks this probe.
+
 ### Dashboard and browser test dependencies
 
 - Update the dashboard lock from Django 5.2.17 to 5.2.20 for the

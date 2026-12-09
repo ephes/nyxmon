@@ -1,0 +1,81 @@
+"""Unauthenticated probes for watchers outside NyxBoard.
+
+A reachable dashboard says nothing about the monitor: the web app keeps
+answering when the agent that runs the checks has stopped. The freshness probe
+therefore measures the completion time (``Result.created_at``) of the newest
+result of any enabled check with a positive interval.
+
+The probe is deliberately outside ``nyxboard.urls`` and its login requirement:
+an external watcher cannot log in. Its response carries only a status word,
+never a check name, target or result content.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from django.conf import settings
+from django.db.models import Max, Min
+from django.http import HttpRequest, HttpResponse
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
+
+from .models import HealthCheck, Result
+
+#: A result stamped this far ahead of the web app's clock is not trusted: the
+#: clock has stepped back and the result no longer proves a running monitor.
+FUTURE_TOLERANCE = timedelta(seconds=60)
+
+
+def current_time() -> datetime:
+    """Return the probe's clock; tests replace it with a fixed instant."""
+    return timezone.now()
+
+
+def freshness_limit(shortest_interval: int) -> timedelta:
+    """Return the maximum age of the newest result that still counts as fresh.
+
+    Args:
+        shortest_interval: The shortest interval in seconds among the enabled
+            checks with a positive interval.
+
+    Returns:
+        ``NYXBOARD_FRESHNESS_SECONDS``, raised to twice the shortest interval
+        so a schedule slower than the configured window cannot read as stale.
+    """
+    return timedelta(
+        seconds=max(settings.NYXBOARD_FRESHNESS_SECONDS, 2 * shortest_interval)
+    )
+
+
+def _probe_response(status: str, code: int) -> HttpResponse:
+    return HttpResponse(f"{status}\n", status=code, content_type="text/plain")
+
+
+@never_cache
+@require_safe
+def monitor_freshness(request: HttpRequest) -> HttpResponse:
+    """Answer 200 while the monitor keeps storing results, otherwise 503.
+
+    A fresh error result is as good a sign of life as a fresh OK result.
+
+    Returns:
+        ``200 fresh`` when the newest result of an enabled, scheduled check is
+        within the freshness limit; ``503 stale`` when it is older or stamped
+        implausibly far in the future; ``503 missing`` when no such check or
+        result exists (including a first start before the first result).
+    """
+    scheduled = HealthCheck.objects.filter(disabled=False, check_interval__gt=0)
+    shortest = scheduled.aggregate(shortest=Min("check_interval"))["shortest"]
+    if shortest is None:
+        return _probe_response("missing", 503)
+    latest = Result.objects.filter(health_check__in=scheduled).aggregate(
+        latest=Max("created_at")
+    )["latest"]
+    if latest is None:
+        return _probe_response("missing", 503)
+    age = current_time() - latest
+    if -FUTURE_TOLERANCE <= age <= freshness_limit(shortest):
+        return _probe_response("fresh", 200)
+    return _probe_response("stale", 503)

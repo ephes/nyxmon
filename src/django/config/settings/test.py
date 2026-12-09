@@ -47,6 +47,8 @@ CACHES = {
 NYXBOARD_REQUIRE_LOGIN = False
 # Throttle regression tests opt in with explicit limits and isolated caches.
 NYXBOARD_LOGIN_FAILURE_LIMIT = 0
+# Pin the freshness window so an exported value cannot change probe tests.
+NYXBOARD_FRESHNESS_SECONDS = 900
 TEST_RUNNER = "django.test.runner.DiscoverRunner"
 
 

@@ -188,11 +188,16 @@ NYXBOARD_LOGIN_FAILURE_WINDOW_SECONDS = env.int(
 )
 NYXBOARD_LOGIN_PROXY_HOPS = env.int("NYXBOARD_LOGIN_PROXY_HOPS", default=0)
 
+# Seconds the newest result of an enabled, scheduled check may age before
+# /health/monitor/ answers 503; raised to twice the shortest check interval.
+NYXBOARD_FRESHNESS_SECONDS = env.int("NYXBOARD_FRESHNESS_SECONDS", default=900)
+
 for _name, _minimum in (
     ("NYXBOARD_LOGIN_FAILURE_LIMIT", 0),
     ("NYXBOARD_LOGIN_ADDRESS_FAILURE_LIMIT", 1),
     ("NYXBOARD_LOGIN_FAILURE_WINDOW_SECONDS", 1),
     ("NYXBOARD_LOGIN_PROXY_HOPS", 0),
+    ("NYXBOARD_FRESHNESS_SECONDS", 60),
 ):
     if globals()[_name] < _minimum:
         raise ImproperlyConfigured(f"{_name} must be at least {_minimum}")

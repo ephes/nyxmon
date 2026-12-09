@@ -46,6 +46,9 @@ plan, without new Nyxmon code: a second Nyxmon instance on a host outside the
 home network (ops-control `nyxmon_staging`) checks the home Nyxmon over the
 tailnet and alerts through the same Telegram chat. This feature still does
 not depend on it.
+A reachable dashboard does not prove a running agent, so the watcher should
+fetch the freshness probe `/health/monitor/` (configuration.md, "Monitor
+freshness probe"), which answers 503 once results stop arriving.
 
 ## 3. Current architecture (what the design builds on)
 

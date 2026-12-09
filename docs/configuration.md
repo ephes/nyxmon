@@ -458,6 +458,8 @@ Django configuration is managed through environment variables in the `src/django
 - `NYXBOARD_LOGIN_PROXY_HOPS`: Trusted proxy count (default 0)
 - `NYXBOARD_REQUIRE_LOGIN`: Require a logged-in Django user for every
   NyxBoard view (default `false`). See below.
+- `NYXBOARD_FRESHNESS_SECONDS`: Maximum age of the newest result before
+  `/health/monitor/` answers 503 (default 900, at least 60). See below.
 
 #### Production HSTS
 
@@ -576,6 +578,40 @@ errors, invalid UTF-8 and duplicate object members return the fixed 400
 themes and unsupported values return 400 (`Theme must be light or dark`).
 Dark mode is stored in the session; light mode removes the preference and does
 not create a session for a new visitor. Other session values are preserved.
+
+#### Monitor freshness probe
+
+The web app keeps answering while the agent that runs the checks is stopped,
+so a watcher that only fetches the dashboard does not notice a dead monitor.
+`GET /health/monitor/` (also `HEAD`) measures the completion time
+(`Result.created_at`) of the newest result of any enabled check with a positive
+interval:
+
+| Response | Meaning |
+| --- | --- |
+| `200 fresh` | the newest result is at most the freshness limit old |
+| `503 stale` | it is older, or stamped more than 60 seconds ahead of the web app's clock |
+| `503 missing` | no enabled, scheduled check exists, or none has a stored result yet |
+
+- The status reflects whether results are still being stored, not whether the
+  monitored services are healthy: a fresh error result answers 200 like a
+  fresh OK result.
+- The freshness limit is `NYXBOARD_FRESHNESS_SECONDS` (default 900 seconds),
+  raised to twice the shortest interval of the enabled checks so a slow
+  schedule cannot read as stale. A short limit reports harmless delays such as
+  a slow check batch or an agent restart; keep it well above the shortest
+  interval.
+- First start: until the agent has stored the first result of an enabled
+  check, the probe answers `503 missing`. A watcher should tolerate this
+  window (for example through its own consecutive-failure count) or switch to
+  the probe only after the first results exist. Disabling every check also
+  answers `503 missing`.
+- The body is only the status word. It contains no check name, target or
+  result content. The response is `no-store`.
+- The probe does not require a login, even with `NYXBOARD_REQUIRE_LOGIN=true`:
+  a watcher cannot log in. The reverse proxy still controls who reaches it.
+  In production a loopback probe needs the `X-Forwarded-Proto: https` header
+  described under [Production settings](#production-settings).
 
 ## Check Types
 

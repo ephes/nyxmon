@@ -2,8 +2,12 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
 
+from nyxboard.probes import monitor_freshness
+
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
+    # Unauthenticated probe for external watchers; see nyxboard.probes.
+    path("health/monitor/", monitor_freshness, name="monitor_freshness"),
     path("", include("nyxboard.urls", namespace="nyxboard")),
 ]
 
