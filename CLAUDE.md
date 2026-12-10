@@ -28,8 +28,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Production Deployment
 - Build and publish package: `uv build && uv publish`
-- Deployment lives outside this repository: the ops-library `nyxmon_deploy`
-  role, run from ops-control (`just deploy` wraps that playbook)
+- Deployment lives outside this repository: the ops-deploy service
+  `services/nyxmon` (pyinfra), run from ops-control with
+  `just deploy-one nyxmon`; this repository has no deploy, push or remove
+  recipes (`just deploy-help` prints the pointer, `just logs` is read-only)
 - Granian serves `config.wsgi_proxy:application` on loopback behind Traefik
 - SQLite database, no PostgreSQL
 

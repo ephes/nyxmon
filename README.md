@@ -96,8 +96,8 @@ changes or deletes rows.
 
 ### Starting the monitoring agent and Django dashboard
 
-At the moment, there's only the development version of the monitoring agent and a
-Django dashboard. You can start both of them using `honcho`:
+For local development you can start the Python monitoring agent (`start-agent`)
+and the Django dashboard together using `honcho`:
 
 ```shell
 uvx honcho start
@@ -105,6 +105,7 @@ uvx honcho start
 
 This will start the monitoring agent and the Django dashboard in separate processes.
 You can add services and health checks through the Django dashboard.
+Production runs the Rust agent instead (see [Deployment](#deployment)).
 
 ### Creating development data
 
@@ -145,10 +146,12 @@ To publish a previously built pair, pass both printed paths explicitly:
 uv publish PATH_TO_WHEEL PATH_TO_SDIST
 ```
 
-### The start-agent command
+### The start-agent command (local development only)
 
-The monitoring agent registers an entrypoint named `start-agent` in the
-`pyproject.toml` file.
+The Python monitoring agent registers an entrypoint named `start-agent` in the
+`pyproject.toml` file. It is for local development only: production retired the
+Python agent on 2026-10-25 and runs the Rust agent `nyxmon-agent`
+([agent-rs/README.md](agent-rs/README.md)).
 
 ```shell
 uv run start-agent --db /path/to/database.sqlite
@@ -394,6 +397,14 @@ bus = bootstrap(notifier=my_notifier)
 
 ## Deployment
 
+This repository contains no deployment recipes. NyxMon is deployed from
+ops-control with `just deploy-one nyxmon`, which runs the ops-deploy service
+`services/nyxmon` (pyinfra): it syncs the Django dashboard (`nyxmon` unit,
+Granian behind Traefik) and installs the pinned Rust agent release
+(`nyxmon-monitor` unit). `just deploy-help` here prints the same pointer, and
+`just logs [SERVICE] [HOST] [N]` follows a unit's journal read-only through
+ops-control.
+
 The choice of sqlite as a database backend was deliberate. How to monitor a database going down, when you depend
 on the database to monitor?
 
@@ -477,8 +488,7 @@ discarded and cannot change alert state or send a notification. Only the matchin
 old claim is released; an operator's schedule or newer claim is preserved.
 Probes run outside database write transactions. Edits after publication do not
 revoke an already committed notification intent. This ships in Rust agent
-`agent-rs-v0.1.3`; production adopts it with the owner-managed ops-control pin
-and rollout.
+`agent-rs-v0.1.3`; production runs a later release.
 
 The warning digest selects each enabled check's latest result by timestamp,
 then ID for ties, matching the dashboard. A later-inserted backdated warning
@@ -512,10 +522,11 @@ load the check and its five latest results in one SQLite read snapshot after any
 mutation, then render outside the transaction. Login windows start after writer
 admission, so database lock waits cannot create already-expired reservations.
 
-### Pending Rust agent startup and ownership update
+### Rust agent startup and ownership
 
-Before adopting this branch's Rust agent, run Django migrations through
-`0015_healthcheck_claim_generation` (the older agent may keep running meanwhile). Existing processing rows receive
+Since `agent-rs-v0.1.6` the Rust agent requires Django migrations through
+`0015_healthcheck_claim_generation`; the deploy runs them before it starts the
+new agent. Existing processing rows receive
 distinct tokens; every new claim gets a fresh random 128-bit generation, so
 clock repetition/rollback cannot revive an old completion or release. Check and
 result IDs must match before persistence. The retired Python agent is unchanged.
@@ -531,9 +542,9 @@ actor keeps its lock until SQLite closes even if an embedded caller times out.
 See [Rust agent contracts](agent-rs/README.md) for migration and shutdown details.
 
 
-### Shared system resolver capacity (pending Rust rollout)
+### Shared system resolver capacity
 
-HTTP and site DNS/scoped-IP probes now share mail resolution’s 16-job
+Since `agent-rs-v0.1.6`, HTTP and site DNS/scoped-IP probes share mail resolution’s 16-job
 process-wide cap. Jobs queued/running in the blocking pool retain admission
 until the underlying system/NSS call ends, even after caller timeout or
 cancellation. Admission remains inside each caller’s deadline; capacity returns
@@ -544,9 +555,9 @@ resolution and scoped DNS-check nameserver addresses still resolve outside this
 cap.
 
 
-### Nonblocking agent diagnostics (pending Rust rollout)
+### Nonblocking agent diagnostics
 
-Rust agent stderr now uses one dedicated writer with a nonblocking queue of 128
+Since `agent-rs-v0.1.6`, Rust agent stderr uses one dedicated writer with a nonblocking queue of 128
 records (at most 8193 bytes each). If the writer thread cannot start, the agent
 and `run-check` exit with status 1. A full queue drops new records and increments
 `nyxmon_agent::logging::dropped_log_records()`. Checks, deadlines and signal
@@ -554,4 +565,4 @@ handling continue while the stderr consumer is blocked. Exit closes the queue to
 new records and allows up to 250 ms to drain and flush it, even when full. The
 binary never joins the writer. `nyxmon_agent::logging::log_flush_failed()` reports
 a terminal stderr flush error. Overload or blocked shutdown can lose logs,
-including the payload-free panic diagnostic. See the [stderr delivery contract](agent-rs/README.md#nonblocking-stderr-delivery-pending-rust-rollout).
+including the payload-free panic diagnostic. See the [stderr delivery contract](agent-rs/README.md#nonblocking-stderr-delivery).

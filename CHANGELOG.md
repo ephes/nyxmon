@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deploy recipes removed, operator docs point at ops-deploy
+
+- The justfile no longer deploys: `deploy`, `remove`, `push`, `dev`,
+  `restart`, `status`, `bootstrap-ops` and the Ansible variables are gone.
+  They called playbooks that no longer exist in ops-control, and `push`
+  rsynced with `--delete` into `/opt/apps/nyxmon/site/`, which is not the live
+  layout. `just deploy-help` now points at ops-control
+  (`just deploy-one nyxmon`), and `just logs [SERVICE] [HOST] [N]` follows a
+  unit's journal read-only through ops-control's `just logs`. No recipe here
+  changes a host.
+- CLAUDE.md, AGENTS.md, the README, `agent-rs/README.md` and the Sphinx docs
+  name the ops-deploy service `services/nyxmon` instead of the archived
+  ops-library `nyxmon_deploy` role. The README marks `start-agent` as local
+  development only, and its "pending Rust rollout" sections describe current
+  behavior (shipped since `agent-rs-v0.1.6`; production runs 0.1.8).
+- `docs/configuration.md` no longer calls JSON assertions planned: they exist
+  as the `json-metrics` check type. Its systemd example runs the Rust agent.
+
 ### DNS checks fall back to a second server
 
 - DNS checks accept `dns_servers`, an ordered list of up to four servers, in

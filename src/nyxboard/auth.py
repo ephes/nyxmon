@@ -1,8 +1,9 @@
 """Optional login requirement for the NyxBoard views.
 
 NyxBoard has historically relied entirely on the reverse proxy for access
-control: the ops-library Traefik configuration routes LAN/Tailscale clients
-straight through and puts HTTP basic auth in front of public clients. The
+control: the Traefik route of the ops-deploy ``services/nyxmon`` deploy
+sends LAN/Tailscale clients straight through and puts HTTP basic auth in front
+of public clients. The
 ``NYXBOARD_REQUIRE_LOGIN`` setting adds an application-level layer on top of
 that. It defaults to ``False`` so existing deployments keep their behaviour
 until the owner turns it on.

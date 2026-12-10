@@ -364,7 +364,7 @@ restart.
 When upgrading an existing installation, run `python manage.py migrate` so
 migrations `0011_checknotificationstate`,
 `0012_notification_reminder_timestamps` and `0013_site_connectivity_state` own
-those tables. The Ansible deployment role runs Django migrations automatically.
+those tables. The ops-deploy `services/nyxmon` deploy runs Django migrations automatically.
 The worker applies the same schema upgrade idempotently on start, so either
 order is safe.
 
@@ -472,7 +472,7 @@ include-subdomains and preload settings are unchanged.
 #### Optional NyxBoard Login
 
 NyxBoard has no login of its own by default; access control is left to the
-reverse proxy. The ops-library deployment puts NyxBoard behind a Traefik dual
+reverse proxy. The ops-deploy `services/nyxmon` deployment puts NyxBoard behind a Traefik dual
 router: LAN and Tailscale clients reach it directly, public clients must pass
 HTTP basic auth. Setting `NYXBOARD_REQUIRE_LOGIN=true` adds an application
 login *inside* that layer. It does not replace the Traefik router, and the
@@ -503,8 +503,9 @@ To enable it:
    settings module and environment, or `just manage createsuperuser` in
    development.
 2. Add `NYXBOARD_REQUIRE_LOGIN=true` to the web service's environment, for
-   example the `nyxmon.env` file the ops-library role renders, or the `.env`
-   file next to `src/django` for a local run.
+   example the site `.env` file the ops-deploy `services/nyxmon` deploy
+   renders from its `NyxmonConfig` (`require_login`), or the `.env` file next to
+   `src/django` for a local run.
 3. Restart the web service.
 
 To turn it off again, remove the variable (or set it to `false`) and restart.
@@ -670,8 +671,10 @@ headers; the body is never downloaded, so pointing a check at a large resource
 Redirects are still followed by httpx, which reads the (usually tiny) bodies
 of redirect responses.
 
-Additional response validation such as JSON assertions and response-body
-matching is planned.
+Assertions on JSON response values are available as the `json-metrics` check
+type, which evaluates threshold rules against a JSON endpoint (see
+*JSON Metrics Checks* below and {doc}`json-metrics-check-examples`). HTTP checks, and `json-http`
+checks, which use the same executor, do not match response bodies.
 
 ### TCP Checks
 
@@ -1060,7 +1063,10 @@ unit with `ProtectSystem=strict` must list that directory in `ReadWritePaths=`.
 
 ### systemd (Linux)
 
-NyxMon uses systemd for service management on Linux:
+NyxMon uses systemd for service management on Linux. In production the
+ops-deploy `services/nyxmon` deploy renders two units: `nyxmon` (the dashboard
+under Granian) and `nyxmon-monitor` (the pinned Rust agent release). A minimal
+agent unit looks like this:
 
 ```ini
 [Unit]
@@ -1068,11 +1074,11 @@ Description=NyxMon Monitoring Agent
 After=network.target
 
 [Service]
-Type=simple
+Type=exec
 User=nyxmon
 WorkingDirectory=/home/nyxmon
 EnvironmentFile=/home/nyxmon/site/.env
-ExecStart=/usr/local/bin/start-agent --db /var/lib/nyxmon/db.sqlite3 --enable-telegram --log-level WARNING
+ExecStart=/opt/nyxmon-agent/<version>/nyxmon-agent --db /var/lib/nyxmon/db.sqlite3 --enable-telegram
 Restart=always
 
 [Install]
@@ -1080,7 +1086,8 @@ WantedBy=multi-user.target
 ```
 
 Keep Telegram credentials in a root- or service-readable environment file,
-not inline in the unit. NyxMon also raises the `httpx` and `httpcore` logger
+not inline in the unit. The Python agent (`start-agent`, local development
+only) also raises the `httpx` and `httpcore` logger
 thresholds to `WARNING`: their INFO request lines include Telegram's bot token
 in the API URL path and must not be retained by journald.
 
@@ -1234,8 +1241,8 @@ The Rust supervisor allows up to 60 seconds to drain the collector from the stop
 request. The observer and results cleaner share a separate one-second limit
 within that window.
 
-The ops-library `roles/nyxmon_deploy/templates/nyxmon-monitor.service.j2` template
-has no explicit `TimeoutStopSec`. Assume systemd's usual 90-second manager default;
+The ops-deploy `services/nyxmon` template `nyxmon-monitor.service.j2` has no
+explicit `TimeoutStopSec`. Assume systemd's usual 90-second manager default;
 host overrides have not been inspected. Keep the grace period plus the 15
 seconds for recording finished results well below the unit's effective stop
 timeout, allowing time for component cleanup. The default is five seconds and the setting is capped at thirty seconds.
@@ -1450,7 +1457,7 @@ processing enabled checks remain due even if their schedule is in the future.
 
 ### Rust claim generations and shutdown drain
 
-For this pending Rust agent update, run Django migrations through
+Since `agent-rs-v0.1.6`, run Django migrations through
 `0015_healthcheck_claim_generation`, then install/start the updated binary. An
 older agent may keep running during the migration (as the ops deploy does).
 Processing rows get distinct initial UUID tokens; idle rows get an empty token.
@@ -1471,7 +1478,7 @@ in the service stop allowance.
 Stderr records escape controls, retain printable Unicode and are capped at 8192
 bytes plus newline with `[truncated]` on oversized records.
 
-### HTTP execution and cookie limits (pending Rust rollout)
+### HTTP execution and cookie limits
 
 Plain HTTP and JSON-HTTP retries share one monotonic execution allowance: the
 existing runtime estimate, including `max_runtime_seconds`, capped at 3600

@@ -1,7 +1,7 @@
 """Pin the security contract of config.settings.production.
 
-The module is loaded in a fresh process with the environment the ops-library
-``nyxmon_deploy`` role renders, then exercised through the real
+The module is loaded in a fresh process with the environment the ops-deploy
+``services/nyxmon`` deploy renders, then exercised through the real
 ``config.wsgi_proxy`` entrypoint the way the reverse proxy and loopback health
 probes reach it.
 """

@@ -3,8 +3,9 @@
 A Rust port of the nyxmon monitoring agent (`start-agent`). The contract is
 [`PLAN.md`](PLAN.md). **Production (macmini) runs this agent since
 2026-10-16** (release `agent-rs-v0.1.0`, slice S16; later releases are
-pinned in ops-control): the ops-library `nyxmon_deploy` role installs a pinned release
-binary and runs it (PLAN.md 8). rsync and git deploys still ship `src/`
+pinned in ops-control): the ops-deploy service `services/nyxmon`, run from
+ops-control, installs a pinned release binary and runs it (PLAN.md 8 describes
+the original Ansible role it replaced). rsync and git deploys still ship `src/`
 only; `agent-rs/` reaches the host only as a release.
 
 The Python fallback was retired on 2026-10-25: the deployment can no longer
@@ -1063,7 +1064,7 @@ severity and explicit field truncation markers. See `docs/configuration.md` for
 accounting and the serialized envelope guarantee.
 
 
-### Nonblocking stderr delivery (pending Rust rollout)
+### Nonblocking stderr delivery
 
 One dedicated standard thread owns stderr writes outside Tokio and its blocking
 pool. If the thread cannot start, the agent and `run-check` exit with status 1

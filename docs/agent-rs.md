@@ -189,12 +189,12 @@ committed results together in one batch alert.
 ### Deployment and rollback
 
 The `nyxmon-monitor` unit runs the pinned `nyxmon-agent` release
-(`/opt/nyxmon-agent/<version>/nyxmon-agent`); the ops-library `nyxmon_deploy`
-role and its pyinfra port install, validate (`--version`, `--check-schema`)
-and select it. Rollback is pinning the previous Rust release again (the
+(`/opt/nyxmon-agent/<version>/nyxmon-agent`); the ops-deploy service
+`services/nyxmon`, run from ops-control, installs, validates (`--version`,
+`--check-schema`) and selects it. Rollback is pinning the previous Rust release again (the
 previously selected version stays installed) and deploying, or a revert
-from git history. Until 2026-10-25 the role could also switch back to the
-Python agent (`nyxmon_agent_impl: python`); that fallback is retired.
+from git history. Until 2026-10-25 the deployment (then the ops-library
+Ansible role) could also switch back to the Python agent (`nyxmon_agent_impl: python`); that fallback is retired.
 
 The cutover on 2026-10-16 was verified as in PLAN.md 9.3: every enabled check
 had a new result within its interval, the status distribution matched the

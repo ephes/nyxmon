@@ -162,7 +162,7 @@ ADMIN_URL = "admin/"
 # NYXBOARD AUTHENTICATION
 # ------------------------------------------------------------------------------
 # Opt-in application-level login for every NyxBoard view. Off by default: the
-# reverse proxy (the ops-library Traefik dual router) stays the outer layer and
+# reverse proxy (the Traefik dual router of ops-deploy services/nyxmon) stays the outer layer and
 # existing deployments behave exactly as before until this is enabled.
 NYXBOARD_REQUIRE_LOGIN = env.bool("NYXBOARD_REQUIRE_LOGIN", default=False)
 LOGIN_URL = "nyxboard:login"

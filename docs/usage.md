@@ -676,9 +676,10 @@ uv publish --token pypi-your-token
 
 ### Deployment
 
-This repository does not contain deployment playbooks. The supported
-deployment is the `nyxmon_deploy` role in ops-library, driven from ops-control
-(`just deploy` here is a shortcut for that playbook). It runs Granian with
-`config.wsgi_proxy:application` on loopback behind Traefik.
+This repository contains no deployment recipes. The supported deployment is
+the ops-deploy service `services/nyxmon` (pyinfra), run from ops-control with
+`just deploy-one nyxmon` (`just deploy-help` here prints that pointer). It runs
+Granian with `config.wsgi_proxy:application` on loopback behind Traefik and the
+pinned Rust agent release as the `nyxmon-monitor` unit.
 
 See {doc}`configuration` for deployment configuration details.

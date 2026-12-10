@@ -1,19 +1,8 @@
 # Justfile for nyxmon project development
 
 # ========= Config (override via .envrc or environment) =========
-# Path to your local ops-control clone
+# Path to your local ops-control clone (deploys and host access live there)
 OPS_CONTROL := env_var_or_default("OPS_CONTROL", "/Users/jochen/projects/ops-control")
-
-# Remote host and SSH user from ops-control inventory
-HOST := env_var_or_default("HOST", "macmini")
-USER := env_var_or_default("USER", "root")
-
-# Limit (inventory hostnames) used by site.yml
-LIMIT := env_var_or_default("LIMIT", "macmini,localhost")
-
-# Optional: which Ansible to call (venv etc.)
-ANSIBLE_PLAYBOOK := env_var_or_default("ANSIBLE_PLAYBOOK", "ansible-playbook")
-ANSIBLE := env_var_or_default("ANSIBLE", "ansible")
 
 # Default recipe - show available commands
 default:
@@ -160,93 +149,22 @@ docs-check:
 docs-watch:
     uv run sphinx-autobuild docs docs/_build/html
 
-# ========= ops-control Deployment Commands =========
+# ========= Production (read-only; deploys run from ops-control) =========
+# Deployment lives in ops-control (pyinfra, ops-deploy `services/nyxmon`).
+# No recipe here deploys, restarts or removes anything on a host.
 
-# Deploy: run Ansible from laptop, syncing current working tree
-deploy:
-    #!/usr/bin/env bash
-    cd {{OPS_CONTROL}} && \
-    SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt \
-    {{ANSIBLE_PLAYBOOK}} \
-      -i inventories/prod/hosts.yml \
-      playbooks/deploy-nyxmon.yml
+# Follow a unit's journal on a host, read-only via ops-control `just logs` (Ctrl-C stops)
+logs SERVICE="nyxmon" HOST="macmini" LINES="100":
+    cd {{quote(OPS_CONTROL)}} && just logs {{quote(SERVICE)}} {{quote(HOST)}} {{quote(LINES)}}
 
-# Remove: completely remove Nyxmon from the target host
-remove:
-    #!/usr/bin/env bash
-    echo "⚠️  WARNING: This will completely remove Nyxmon from {{HOST}}"
-    echo "This includes all monitoring data, database, users, and configuration!"
-    echo ""
-    read -p "Are you ABSOLUTELY sure? Type 'REMOVE' to confirm: " confirm
-    if [ "$confirm" = "REMOVE" ]; then
-        cd {{OPS_CONTROL}} && \
-        SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt \
-        {{ANSIBLE_PLAYBOOK}} \
-          -i inventories/prod/hosts.yml \
-          playbooks/remove-nyxmon.yml \
-          -l {{HOST}} \
-          -e nyxmon_confirm_removal=true
-    else
-        echo "Removal cancelled"
-    fi
-
-# Optional: push code only (no playbook), handy for quick file transfers
-push:
-    rsync -az --delete \
-      --exclude ".git" --exclude "__pycache__" --exclude "*.pyc" \
-      --exclude ".venv" --exclude "venv" --exclude "db.sqlite3*" \
-      --exclude "cache" --exclude "staticfiles" \
-      src/django/ {{USER}}@{{HOST}}:/opt/apps/nyxmon/site/
-    rsync -az --delete \
-      --exclude "__pycache__" --exclude "*.pyc" \
-      src/nyxboard/ {{USER}}@{{HOST}}:/opt/apps/nyxmon/site/nyxboard/
-
-# Dev loop convenience: deploy and follow logs
-dev:
-    just deploy
-    just logs-follow
-
-# Show recent service logs (without follow)
-logs LINES="100":
-    cd {{OPS_CONTROL}} && \
-    {{ANSIBLE}} -i inventories/prod/hosts.yml {{HOST}} \
-      -m shell -a "journalctl -u nyxmon -n {{LINES}} -o short-iso"
-
-# Follow service logs in real-time (requires SSH)
-logs-follow:
-    ssh {{USER}}@{{HOST}} "journalctl -u nyxmon -f -o short-iso"
-
-# Restart nyxmon service via systemd
-restart:
-    cd {{OPS_CONTROL}} && \
-    {{ANSIBLE}} -i inventories/prod/hosts.yml {{HOST}} \
-      -m systemd -a "name=nyxmon state=restarted" --become
-
-# Show service status
-status:
-    cd {{OPS_CONTROL}} && \
-    {{ANSIBLE}} -i inventories/prod/hosts.yml {{HOST}} \
-      -m shell -a "systemctl status nyxmon --no-pager || true"
-
-# Bootstrap: Install Ansible collections for ops-control (run once)
-bootstrap-ops:
-    cd {{OPS_CONTROL}} && \
-      ansible-galaxy collection install -r collections/requirements.yml -p ./collections
-
-# Help for deployment
+# Where deploys, restarts and removals live
 deploy-help:
-    @echo "ops-control Deployment Commands:"
+    @echo "NyxMon is deployed from ops-control, not from this repository:"
     @echo ""
-    @echo "  just deploy         # Deploy to macmini using ops-control (recommended)"
-    @echo "  just push           # Quick rsync without full deployment"
-    @echo "  just logs [N]       # Show last N lines of service logs (default: 100)"
-    @echo "  just logs-follow    # Follow service logs in real-time"
-    @echo "  just restart        # Restart the nyxmon service"
-    @echo "  just status         # Check service status"
-    @echo "  just dev            # Deploy and follow logs (dev workflow)"
-    @echo "  just bootstrap-ops  # Install Ansible collections (first time only)"
+    @echo "  cd {{OPS_CONTROL}} && just deploy-one nyxmon"
     @echo ""
-    @echo "Configuration:"
-    @echo "  Edit .envrc to change deployment settings"
-    @echo "  Current target: {{HOST}} ({{USER}}@{{HOST}})"
-    @echo "  ops-control path: {{OPS_CONTROL}}"
+    @echo "ops-control (pyinfra) runs the ops-deploy service services/nyxmon;"
+    @echo "see docs/PYINFRA.md there for dry runs, backups and removal."
+    @echo ""
+    @echo "Read-only from this repository:"
+    @echo "  just logs [SERVICE] [HOST] [N]  # follow nyxmon (or nyxmon-monitor) on macmini"
