@@ -53,6 +53,11 @@
     --badge-recovering-bg: rgba(250, 204, 21, 0.1);
     --badge-unknown-bg: rgba(209, 213, 219, 0.1);
     --badge-processing-bg: rgba(37, 99, 235, 0.15);
+
+    /* Warning notices */
+    --notice-warning-bg: #fff3cd;
+    --notice-warning-border: #ffc107;
+    --notice-warning-text: #856404;
 }
 
 /* Dark theme variables */
@@ -102,6 +107,11 @@ body.dark-theme,
     --badge-recovering-bg: rgba(250, 204, 21, 0.15);
     --badge-unknown-bg: rgba(209, 213, 219, 0.15);
     --badge-processing-bg: rgba(37, 99, 235, 0.15);
+
+    /* Warning notices */
+    --notice-warning-bg: rgba(251, 191, 36, 0.12);
+    --notice-warning-border: #fbbf24;
+    --notice-warning-text: #fde68a;
 }
 
 /* Base Styles */
@@ -1092,6 +1102,24 @@ progress-ring {
     box-shadow: 0 1px 3px var(--color-shadow);
     border: 1px solid var(--color-border);
     color: var(--color-text);
+}
+
+/* Warning notice (form warnings, site connectivity banners) */
+.notice-warning {
+    background-color: var(--notice-warning-bg);
+    border: 1px solid var(--notice-warning-border);
+    border-radius: 4px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    color: var(--notice-warning-text);
+}
+
+.notice-warning .help-text {
+    color: var(--notice-warning-text);
+}
+
+.notice-warning .help-text + .help-text {
+    margin-top: 0.5rem;
 }
 
 /* Warning Message */

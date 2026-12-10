@@ -1,0 +1,5 @@
+<div class="dropdown-menu">
+    {% for item in items %}
+    <a href="{{ item.url }}" data-check-type="{{ item.type }}">{{ item.icon }} {{ item.label }}</a>
+    {% endfor %}
+</div>

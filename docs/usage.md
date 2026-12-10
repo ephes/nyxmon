@@ -125,12 +125,18 @@ The NyxBoard web UI provides an intuitive way to create and manage health checks
 
 #### Check Type Selection
 
-When creating a new check, click any "Add Check" or "Create Health Check" button to reveal a dropdown menu with available check types:
+When creating a new check, click any "Add Check", "Add Health Check", "New Health Check" or "Create Health Check" button (dashboard, health check list, service detail) to reveal a dropdown menu with every available check type:
 
 - **🌐 HTTP Check** - Monitor web endpoint availability
-- **📋 JSON HTTP Check** - Monitor JSON API endpoints
-- **🔍 DNS Check** - Monitor DNS resolution and validate IPs
+- **📋 JSON-HTTP Check** - Monitor JSON API endpoints
+- **🔌 TCP Check** - Monitor that a TCP port accepts connections (optionally with TLS)
 - **📡 Ping Check** - Monitor host reachability via ICMP echo (uses the system `ping` binary; see the Ping Checks section in {doc}`configuration`)
+- **🔍 DNS Check** - Monitor DNS resolution and validate IPs
+- **📧 SMTP Check** - Monitor a mail server's SMTP endpoint
+- **📬 IMAP Check** - Monitor a mail server's IMAP endpoint
+- **📈 JSON Metrics Check** - Evaluate thresholds on metrics from a JSON endpoint
+
+All menus are rendered from the model's check type list (`HealthCheck.CHECK_TYPE_CHOICES`), so a new check type appears in every menu once it has an icon in `nyxboard/templatetags/check_menus.py`.
 
 Select the check type to open the appropriate form.
 

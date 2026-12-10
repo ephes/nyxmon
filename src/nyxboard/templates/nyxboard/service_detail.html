@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load check_menus %}
 
 {% block title %}Service Details - Nyxmon Dashboard{% endblock %}
 
@@ -28,29 +29,7 @@
     <h3>Health Checks</h3>
     <details class="dropdown">
         <summary class="btn btn-primary">Add Health Check</summary>
-        <div class="dropdown-menu">
-            <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=http">
-                🌐 HTTP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=json-http">
-                📋 JSON HTTP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=json-metrics">
-                📈 JSON Metrics Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=tcp">
-                🔌 TCP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=dns">
-                🔍 DNS Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=smtp">
-                📧 SMTP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=imap">
-                📬 IMAP Check
-            </a>
-        </div>
+        {% check_type_menu service_id=service.id %}
     </details>
 </div>
 
@@ -87,29 +66,7 @@
         <p>No health checks for this service. Start by adding a new health check.</p>
         <details class="dropdown">
             <summary class="btn btn-primary">Add Health Check</summary>
-            <div class="dropdown-menu">
-                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=http">
-                    🌐 HTTP Check
-                </a>
-                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=json-http">
-                    📋 JSON HTTP Check
-                </a>
-                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=json-metrics">
-                    📈 JSON Metrics Check
-                </a>
-                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=tcp">
-                    🔌 TCP Check
-                </a>
-                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=dns">
-                    🔍 DNS Check
-                </a>
-                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=smtp">
-                    📧 SMTP Check
-                </a>
-                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=imap">
-                    📬 IMAP Check
-                </a>
-            </div>
+            {% check_type_menu service_id=service.id %}
         </details>
     </div>
 {% endif %}

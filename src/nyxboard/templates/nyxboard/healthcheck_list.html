@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load check_menus %}
 
 {% block title %}Health Checks - Nyxmon Dashboard{% endblock %}
 
@@ -11,29 +12,7 @@
     <h2>Health Checks</h2>
     <details class="dropdown">
         <summary class="btn btn-primary">New Health Check</summary>
-        <div class="dropdown-menu">
-            <a href="{% url 'nyxboard:healthcheck_create' %}?type=http">
-                🌐 HTTP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create' %}?type=json-http">
-                📋 JSON HTTP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create' %}?type=json-metrics">
-                📈 JSON Metrics Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create' %}?type=tcp">
-                🔌 TCP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create' %}?type=dns">
-                🔍 DNS Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create' %}?type=smtp">
-                📧 SMTP Check
-            </a>
-            <a href="{% url 'nyxboard:healthcheck_create' %}?type=imap">
-                📬 IMAP Check
-            </a>
-        </div>
+        {% check_type_menu %}
     </details>
 </div>
 
@@ -75,29 +54,7 @@
         <div class="empty-action">
             <details class="dropdown">
                 <summary class="btn btn-primary">Create Health Check</summary>
-                <div class="dropdown-menu">
-                    <a href="{% url 'nyxboard:healthcheck_create' %}?type=http">
-                        🌐 HTTP Check
-                    </a>
-                    <a href="{% url 'nyxboard:healthcheck_create' %}?type=json-http">
-                        📋 JSON HTTP Check
-                    </a>
-                    <a href="{% url 'nyxboard:healthcheck_create' %}?type=json-metrics">
-                        📈 JSON Metrics Check
-                    </a>
-                    <a href="{% url 'nyxboard:healthcheck_create' %}?type=tcp">
-                        🔌 TCP Check
-                    </a>
-                    <a href="{% url 'nyxboard:healthcheck_create' %}?type=dns">
-                        🔍 DNS Check
-                    </a>
-                    <a href="{% url 'nyxboard:healthcheck_create' %}?type=smtp">
-                        📧 SMTP Check
-                    </a>
-                    <a href="{% url 'nyxboard:healthcheck_create' %}?type=imap">
-                        📬 IMAP Check
-                    </a>
-                </div>
+                {% check_type_menu %}
             </details>
         </div>
     </div>

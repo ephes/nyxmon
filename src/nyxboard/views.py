@@ -276,6 +276,7 @@ def dashboard(request):
 
     context = {
         "services": services,
+        "has_checks": any(service.healthcheck_set.all() for service in services),
         "status_choices": StatusChoices,
         "theme": request.session.get("theme", "light"),
         "check_results_json": json.dumps(check_results_json),

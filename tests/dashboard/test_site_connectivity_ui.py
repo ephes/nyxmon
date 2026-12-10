@@ -124,9 +124,9 @@ class TestDashboardBanner:
         }
         assert banner_context["invalid_evidence"] is True
         content = response.content.decode()
-        banner = content.split('class="site-connectivity-banner"', 1)[1].split(
-            '<div class="dashboard-header">', 1
-        )[0]
+        banner = content.split('class="site-connectivity-banner notice-warning"', 1)[
+            1
+        ].split('<div class="dashboard-header">', 1)[0]
         assert len(banner) < 600
         assert "Site connectivity evidence unavailable" in banner
         assert "malformed path evidence" in banner

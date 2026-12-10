@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load check_menus %}
 {% load static %}
 
 {% block title %}Nyxmon Dashboard{% endblock %}
@@ -8,8 +9,8 @@
 
 {% block content %}
 {% if site_connectivity %}
-<div class="site-connectivity-banner" role="status" style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 1rem; margin-bottom: 1rem;">
-    <div class="help-text" style="color: #856404;">
+<div class="site-connectivity-banner notice-warning" role="status">
+    <div class="help-text">
         {% if site_connectivity.invalid_evidence %}
             <strong>Site connectivity evidence unavailable.</strong>
             The stored incident contains malformed path evidence.
@@ -102,26 +103,7 @@
                         </h4>
                         <details class="dropdown">
                             <summary class="btn btn-success btn-sm">Add Check</summary>
-                            <div class="dropdown-menu">
-                                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=http">
-                                    🌐 HTTP Check
-                                </a>
-                                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=json-http">
-                                    📋 JSON HTTP Check
-                                </a>
-                                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=json-metrics">
-                                    📈 JSON Metrics Check
-                                </a>
-                                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=tcp">
-                                    🔌 TCP Check
-                                </a>
-                                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=ping">
-                                    📡 Ping Check
-                                </a>
-                                <a href="{% url 'nyxboard:healthcheck_create_for_service' service_id=service.id %}?type=dns">
-                                    🔍 DNS Check
-                                </a>
-                            </div>
+                            {% check_type_menu service_id=service.id %}
                         </details>
                     </div>
                     
@@ -132,36 +114,18 @@
                     </ul>
                 </service-card>
             {% endif %}
-        {% empty %}
+        {% endfor %}
+        {% if not has_checks %}
             <div class="no-checks-message">
                 <p>No health checks available. Please add health checks to monitor.</p>
                 <div class="empty-action">
                     <details class="dropdown">
                         <summary class="btn btn-primary">Add Health Check</summary>
-                        <div class="dropdown-menu">
-                            <a href="{% url 'nyxboard:healthcheck_create' %}?type=http">
-                                🌐 HTTP Check
-                            </a>
-                            <a href="{% url 'nyxboard:healthcheck_create' %}?type=json-http">
-                                📋 JSON HTTP Check
-                            </a>
-                            <a href="{% url 'nyxboard:healthcheck_create' %}?type=json-metrics">
-                                📈 JSON Metrics Check
-                            </a>
-                            <a href="{% url 'nyxboard:healthcheck_create' %}?type=tcp">
-                                🔌 TCP Check
-                            </a>
-                            <a href="{% url 'nyxboard:healthcheck_create' %}?type=ping">
-                                📡 Ping Check
-                            </a>
-                            <a href="{% url 'nyxboard:healthcheck_create' %}?type=dns">
-                                🔍 DNS Check
-                            </a>
-                        </div>
+                        {% check_type_menu %}
                     </details>
                 </div>
             </div>
-        {% endfor %}
+        {% endif %}
     </div>
 {% else %}
     <div class="no-services-message">

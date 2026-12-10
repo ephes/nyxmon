@@ -53,7 +53,8 @@
                 <span class="check-detail-label">Interval:</span>
                 <span class="check-detail-value">
                     {{ check.check_interval }}s
-                    {% if check.check_interval == 60 %}(1 min)
+                    {% if check.check_interval == 30 %}(30 secs)
+                    {% elif check.check_interval == 60 %}(1 min)
                     {% elif check.check_interval == 300 %}(5 mins)
                     {% elif check.check_interval == 900 %}(15 mins)
                     {% elif check.check_interval == 1800 %}(30 mins)

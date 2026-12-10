@@ -65,6 +65,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dashboard
 
+- Every "add check" menu (dashboard, health check list, service detail) now
+  offers all eight check types. The dashboard menus lacked SMTP and IMAP, the
+  list and service detail menus lacked Ping; all six menus are now rendered
+  from `HealthCheck.CHECK_TYPE_CHOICES` by one template tag, and a regression
+  test checks each of them.
+- The dashboard shows its "No health checks available" menu again when
+  services exist but none has a check (the branch was unreachable before).
+- Warning boxes (form warnings, deprecated check type, site connectivity
+  banners) use a `.notice-warning` class with theme variables instead of
+  inline light-theme colours, so they stay readable in the dark theme.
+- Health check cards label the 30-second interval like the other intervals.
+- Remove three unreferenced May 2025 prototype files (`check_states_*.html`)
+  from the repository root.
 - Load services, checks and recent results from one SQLite read snapshot
   on the dashboard, service list and service detail, so displayed statuses
   reflect the same check and result data.
