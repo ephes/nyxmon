@@ -51,3 +51,27 @@ it('does nothing without a status line', () => {
   expect(watchStatusLine(document)).toBeNull();
   expect(() => refreshStatusLine(document)).not.toThrow();
 });
+
+it('does not react to its own count updates', async () => {
+  render([[1, 'failed']]);
+  const { MutationObserver: Native } = window;
+  let callbacks = 0;
+  window.MutationObserver = class extends Native {
+    constructor(callback) {
+      // Stop forwarding after a few rounds so a feedback loop fails instead of hanging.
+      super(records => { callbacks += 1; if (callbacks <= 10) callback(records); });
+    }
+  };
+  let observer;
+  try {
+    observer = watchStatusLine(document);
+    document.getElementById('check-1').setAttribute('status', 'passed');
+    for (let tick = 0; tick < 5; tick++) await new Promise(resolve => setTimeout(resolve, 0));
+    expect(counts()).toMatchObject({ failed: '0', passed: '1' });
+    // One callback for the card, at most one for the count writes, then quiet.
+    expect(callbacks).toBeLessThanOrEqual(2);
+  } finally {
+    observer?.disconnect();
+    window.MutationObserver = Native;
+  }
+});

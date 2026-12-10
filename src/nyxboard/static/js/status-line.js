@@ -21,7 +21,9 @@ export function refreshStatusLine(doc = document) {
   }
   for (const item of line.querySelectorAll('[data-status-count]')) {
     const count = item.querySelector('.status-line-count');
-    if (count) count.textContent = String(counts[item.dataset.statusCount] || 0);
+    const text = String(counts[item.dataset.statusCount] || 0);
+    // Writing equal text would still replace the node and wake the observer.
+    if (count && count.textContent !== text) count.textContent = text;
   }
 }
 
@@ -31,8 +33,12 @@ export function refreshStatusLine(doc = document) {
  * @returns {MutationObserver|null} the observer, or null without a status line
  */
 export function watchStatusLine(doc = document) {
-  if (!doc.querySelector('.status-line')) return null;
-  const observer = new doc.defaultView.MutationObserver(() => refreshStatusLine(doc));
+  const line = doc.querySelector('.status-line');
+  if (!line) return null;
+  // Our own count updates happen inside the status line; ignore them.
+  const observer = new doc.defaultView.MutationObserver(records => {
+    if (records.some(record => !line.contains(record.target))) refreshStatusLine(doc);
+  });
   observer.observe(doc.body, {
     subtree: true, childList: true, attributes: true, attributeFilter: ['status', 'disabled'],
   });
