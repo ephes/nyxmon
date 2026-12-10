@@ -75,6 +75,10 @@
         <dd>{{ failure_count }}</dd>
         <dt>Last alert attempt</dt>
         <dd>{% if last_alert %}{{ last_alert }}{% else %}None in this incident{% endif %}</dd>
+        {% if last_immediate_alert %}
+        <dt>Last immediate alert attempt</dt>
+        <dd>{{ last_immediate_alert }}</dd>
+        {% endif %}
     </dl>
 
     <div class="health-check-actions detail-actions">

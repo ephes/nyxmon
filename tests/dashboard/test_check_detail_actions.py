@@ -66,16 +66,16 @@ def test_failure_facts_from_notification_state(client, check):
     assert b"check-config-secret" not in response.content
 
 
-def test_last_alert_attempt_includes_immediate_alerts(client, check):
+def test_immediate_alert_stamp_is_shown_separately(client, check):
+    # A maintenance-suppressed sample clears the incident but keeps the
+    # immediate-alert cooldown stamp; both are shown as stored.
     CheckNotificationState.objects.create(
-        health_check=check,
-        first_failure_at=FIRST_FAILURE,
-        last_notified_at=FIRST_FAILURE,
-        last_immediate_at=LAST_ALERT,
+        health_check=check, last_immediate_at=LAST_ALERT
     )
     shown = facts(client.get(detail_url(check)))
-    assert shown["Last alert attempt"] == "Dec 10, 07:40 UTC"
-    assert shown["Consecutive failures"] == "0"
+    assert shown["Failing since"] == "Not failing"
+    assert shown["Last alert attempt"] == "None in this incident"
+    assert shown["Last immediate alert attempt"] == "Dec 10, 07:40 UTC"
 
 
 def test_failure_facts_before_the_first_alert(client, check):
@@ -94,6 +94,7 @@ def test_failure_facts_without_state_row(client, check):
     assert shown["Failing since"] == "Not failing"
     assert shown["Consecutive failures"] == "0"
     assert shown["Last alert attempt"] == "None in this incident"
+    assert "Last immediate alert attempt" not in shown
 
 
 # --------------------------------------------------------------------------

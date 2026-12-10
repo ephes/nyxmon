@@ -45,14 +45,20 @@ detail page mark disabled checks with a "Disabled" badge.
 The check detail page lists the check interval, whether the check is disabled
 and the next scheduled check time (UTC). From the agent's notification state it
 adds "Failing since" (first failing or warning sample of the current incident),
-"Consecutive failures" and "Last alert attempt": the later of the
-reminder-cadence stamp `last_notified_at` and the immediate-alert stamp
-`last_immediate_at`, both written when the agent decides to alert and before
-delivery, so a failed send still counts; warnings that go to the weekly digest
-set neither. For an incident that was already open when the notification state
-was introduced (migration 0012), the reminder stamp is the upgrade time, not a
-real alert. An OK sample resets all of these, and a check that never failed
-shows "Not failing", 0 and "None in this incident". Each result shows its
+"Consecutive failures" and "Last alert attempt" (`first_failure_at`,
+`failure_count` and `last_notified_at` of the agent's notification state). The
+alert stamp is written when the agent decides to alert, before delivery, so a
+failed send still counts; warnings that go to the weekly digest set
+"Failing since" but neither count a failure nor alert. Checks whose results
+ask for immediate notification alert on their own cooldown stamp
+`last_immediate_at`, shown as "Last immediate alert attempt" when set; it is
+not tied to the incident fields (an OK sample resets it, a
+maintenance-suppressed sample keeps it), so it can predate the current
+incident. An OK sample resets the incident fields, and a check that never
+failed shows "Not failing", 0 and "None in this incident". Migration 0012
+backfilled `first_failure_at`, and `last_notified_at` for checks that had
+already alerted, with the migration time for incidents open at the upgrade;
+such an incident shows that time instead of the real start or alert. Each result shows its
 stored data as indented JSON, ten per page, newest first; "Older results" pages
 back with `?before=<result id>` in the same order as the status calculation
 (newest timestamp, then highest id). An unknown `before` value, or one that
