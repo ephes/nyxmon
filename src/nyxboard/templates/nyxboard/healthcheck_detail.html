@@ -32,6 +32,7 @@
     <div class="service-id health-check-id">
         {{ health_check.name }}
         <span class="health-check-status status-{{ status }}">{{ status|title }}</span>
+        {% if health_check.disabled %}<span class="disabled-badge">Disabled</span>{% endif %}
     </div>
     
     <a href="{% url 'nyxboard:service_detail' service_id=health_check.service.id %}" class="service-link">
@@ -54,6 +55,15 @@
             {% endif %}
         </div>
     </div>
+
+    <dl class="health-check-facts">
+        <dt>Check interval</dt>
+        <dd>{{ health_check.check_interval }}s</dd>
+        <dt>Disabled</dt>
+        <dd>{{ health_check.disabled|yesno:"Yes,No" }}</dd>
+        <dt>Next check</dt>
+        <dd>{% if next_check %}{{ next_check }}{% else %}Not scheduled{% endif %}</dd>
+    </dl>
     
     <div class="health-check-actions">
         <a href="{% url 'nyxboard:healthcheck_update' check_id=health_check.id %}" class="btn btn-success">Edit Health Check</a>
@@ -81,7 +91,7 @@
                 <div class="list-content result-content">
                     <div class="result-date">{{ result.created_at }}</div>
                     <h4>Result Data:</h4>
-                    <div class="list-data result-data">{{ result.data }}</div>
+                    <pre class="list-data result-data">{{ result.data_json }}</pre>
                 </div>
             </li>
         {% endfor %}

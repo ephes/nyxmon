@@ -27,6 +27,25 @@ then newest id when timestamps tie. Service summaries and check cards share
 these samples and the statuses computed for that response. Loading additional
 checks does not add a result query for every card or repeated status label.
 
+The status line above the service cards counts enabled checks per status
+(failed, warning and passed always, recovering and unknown when present) and
+disabled checks separately. Each count links to the health check list filtered
+to exactly those checks.
+
+### Finding checks
+
+The health check list takes two GET filters: `?status=` with `failed`,
+`warning`, `recovering`, `passed` or `unknown`, and `?disabled=1` (only
+disabled) or `?disabled=0` (only enabled). They combine, and unknown values are
+ignored. The filters use the five results the list already loads per check, so
+they add no database query. The list, the service detail page and the check
+detail page mark disabled checks with a "Disabled" badge.
+
+The check detail page lists the check interval, whether the check is disabled
+and the next scheduled check time (UTC). Each recent result shows its stored
+data as indented JSON. The page never shows the check configuration itself,
+which can hold password references for IMAP and SMTP checks.
+
 ### Dashboard actions
 
 **Run now** changes only the next scheduled time. It does not reset or take over

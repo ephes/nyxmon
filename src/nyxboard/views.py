@@ -282,6 +282,7 @@ def dashboard(request):
         "check_results_json": json.dumps(check_results_json),
         "check_results": check_results_json,
         "site_connectivity": site_connectivity_banner(),
+        "status_line": _status_line(services),
     }
 
     return render(request, "nyxboard/dashboard.html", context)
@@ -424,14 +425,96 @@ def service_delete(request, service_id):
 
 
 # HealthCheck CRUD views
+#: Status values the health check list accepts in ``?status=``.
+LIST_STATUS_FILTERS = (
+    StatusChoices.FAILED,
+    StatusChoices.WARNING,
+    StatusChoices.RECOVERING,
+    StatusChoices.PASSED,
+    StatusChoices.UNKNOWN,
+)
+
+#: ``?disabled=`` values: ``1`` keeps only disabled checks, ``0`` only enabled.
+LIST_DISABLED_FILTERS = {"1": True, "0": False}
+
+#: Status line buckets on the dashboard, in display order.
+STATUS_LINE_BUCKETS = (
+    StatusChoices.FAILED,
+    StatusChoices.WARNING,
+    StatusChoices.RECOVERING,
+    StatusChoices.PASSED,
+    StatusChoices.UNKNOWN,
+)
+
+
+def _status_line(services):
+    """Count enabled checks per status and disabled checks for the dashboard.
+
+    Uses the statuses :func:`_project_service_statuses` already computed, so
+    it issues no query. Disabled checks are counted on their own, because a
+    stale red sample of a switched-off check is not a current problem.
+
+    Returns:
+        A dict with ``buckets`` (``status`` and ``count`` for every entry of
+        :data:`STATUS_LINE_BUCKETS`) and ``disabled`` (the disabled count).
+    """
+    counts = dict.fromkeys(STATUS_LINE_BUCKETS, 0)
+    disabled = 0
+    for service in services:
+        for check in service.healthcheck_set.all():
+            if check.disabled:
+                disabled += 1
+            else:
+                counts[check.get_status()] += 1
+    return {
+        "buckets": [
+            {"status": status, "count": count} for status, count in counts.items()
+        ],
+        "disabled": disabled,
+    }
+
+
+def _result_data_json(data):
+    """Return a stored result payload as indented JSON for the detail page.
+
+    Only ``Result.data`` goes through here, never ``HealthCheck.data``: the
+    check configuration may carry password references.
+    """
+    return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, default=str)
+
+
 @nyxboard_login_required
 def healthcheck_list(request):
+    """Display health checks, optionally filtered by status and disabled flag.
+
+    ``?status=`` takes one of :data:`LIST_STATUS_FILTERS` and ``?disabled=``
+    ``1`` or ``0``; any other value is ignored. Filtering runs in Python over
+    the prefetched recent results, so it adds no query.
     """
-    Display a list of all health checks.
-    """
-    health_checks = _checks_with_recent_results().select_related("service")
+    status_filter = request.GET.get("status")
+    if status_filter not in LIST_STATUS_FILTERS:
+        status_filter = None
+    disabled_filter = LIST_DISABLED_FILTERS.get(request.GET.get("disabled", ""))
+    health_checks = list(_checks_with_recent_results().select_related("service"))
+    for check in health_checks:
+        check.dashboard_status = check.get_status()
+    if status_filter is not None:
+        health_checks = [
+            check for check in health_checks if check.dashboard_status == status_filter
+        ]
+    if disabled_filter is not None:
+        health_checks = [
+            check for check in health_checks if check.disabled == disabled_filter
+        ]
     return render(
-        request, "nyxboard/healthcheck_list.html", {"health_checks": health_checks}
+        request,
+        "nyxboard/healthcheck_list.html",
+        {
+            "health_checks": health_checks,
+            "status_filter": status_filter,
+            "disabled_filter": disabled_filter,
+            "filtered": status_filter is not None or disabled_filter is not None,
+        },
     )
 
 
@@ -460,6 +543,7 @@ def healthcheck_detail(request, check_id):
     status = health_check.get_status()
     for result in results:
         result.site_connectivity_badge = _site_connectivity_badge(result)
+        result.data_json = _result_data_json(result.data)
 
     # ``held_since`` alone does not mean the alert is held: it stays non-zero
     # after the hold budget is exhausted and after a stale-snapshot bypass, and
@@ -476,6 +560,7 @@ def healthcheck_detail(request, check_id):
             "results": results,
             "held_since": _format_epoch(held_since),
             "alert_held": alert_held,
+            "next_check": _format_epoch(health_check.next_check_time),
         },
     )
 

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dashboard: readable results, disabled badges, filters and a status line
+
+- The check detail page shows each result's data as indented JSON instead of
+  the Python representation, plus the check interval, the disabled flag and
+  the next check time. Only result data is formatted; the check configuration
+  (which can hold password references) is still never shown.
+- The health check list, the service detail page and the check detail page
+  show a "Disabled" badge. The list accepts `?status=<status>` and
+  `?disabled=1|0`, filtered from the already loaded recent results without an
+  extra query.
+- The dashboard has a status line with the number of failed, warning and
+  passed enabled checks (recovering and unknown when present) and of disabled
+  checks, each linked to the matching list filter. The duplicated "Services
+  Overview" heading is now "Dashboard" with a "Services" section.
+- `docs/site-connectivity-plan.md` no longer says the feature is unapproved and
+  undeployed: it is implemented and off by default.
+
 ### Deploy recipes removed, operator docs point at ops-deploy
 
 - The justfile no longer deploys: `deploy`, `remove`, `push`, `dev`,

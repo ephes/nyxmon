@@ -16,6 +16,16 @@
     </details>
 </div>
 
+<nav class="list-filters" aria-label="Filter health checks">
+    <a href="{% url 'nyxboard:healthcheck_list' %}" class="filter-link{% if not filtered %} active{% endif %}"{% if not filtered %} aria-current="page"{% endif %}>All</a>
+    <a href="{% url 'nyxboard:healthcheck_list' %}?status=failed" class="filter-link{% if status_filter == 'failed' and disabled_filter is None %} active{% endif %}">Failed</a>
+    <a href="{% url 'nyxboard:healthcheck_list' %}?status=warning" class="filter-link{% if status_filter == 'warning' and disabled_filter is None %} active{% endif %}">Warning</a>
+    <a href="{% url 'nyxboard:healthcheck_list' %}?disabled=1" class="filter-link{% if disabled_filter and status_filter is None %} active{% endif %}">Disabled</a>
+    {% if filtered %}
+        <span class="filter-summary">Showing {{ health_checks|length }} check{{ health_checks|length|pluralize }}{% if status_filter %} with status {{ status_filter }}{% endif %}{% if disabled_filter is True %}, disabled only{% elif disabled_filter is False %}, enabled only{% endif %}.</span>
+    {% endif %}
+</nav>
+
 {% if health_checks %}
     <ul class="healthcheck-list">
         {% for check in health_checks %}
@@ -24,6 +34,7 @@
                 <div class="list-header health-check-header">
                     <div class="list-name health-check-name">{{ check.name }}</div>
                     <div class="health-check-status status-{{ check_status }}">{{ check_status|title }}</div>
+                    {% if check.disabled %}<span class="disabled-badge">Disabled</span>{% endif %}
                 </div>
                 <div class="list-content health-check-content">
                     <a href="{% url 'nyxboard:service_detail' service_id=check.service.id %}" class="service-link">
@@ -48,6 +59,10 @@
             {% endwith %}
         {% endfor %}
     </ul>
+{% elif filtered %}
+    <div class="empty-message">
+        <p>No health checks match this filter. <a href="{% url 'nyxboard:healthcheck_list' %}">Show all health checks</a>.</p>
+    </div>
 {% else %}
     <div class="empty-message">
         <p>No health checks available. Start by creating a new health check.</p>

@@ -45,18 +45,31 @@
 {% endif %}
 
 <div class="dashboard-header">
-    <h2>Services Overview</h2>
+    <h2>Dashboard</h2>
     <div class="dashboard-actions">
         <a href="{% url 'nyxboard:service_list' %}" class="dashboard-btn service-btn">Manage Services</a>
         <a href="{% url 'nyxboard:healthcheck_list' %}" class="dashboard-btn check-btn">Manage Health Checks</a>
     </div>
 </div>
 
+{% if has_checks %}
+<nav class="status-line" aria-label="Health check status summary">
+    {% for bucket in status_line.buckets %}
+        {% if bucket.count or bucket.status == 'failed' or bucket.status == 'warning' or bucket.status == 'passed' %}
+        <a href="{% url 'nyxboard:healthcheck_list' %}?status={{ bucket.status }}&amp;disabled=0" class="status-line-item status-{{ bucket.status }}">{{ bucket.count }} {{ bucket.status|title }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if status_line.disabled %}
+        <a href="{% url 'nyxboard:healthcheck_list' %}?disabled=1" class="status-line-item status-line-disabled">{{ status_line.disabled }} Disabled</a>
+    {% endif %}
+</nav>
+{% endif %}
+
 {% if services %}
     <!-- Service Cards Overview -->
     <div class="services-overview">
         <div class="section-header">
-            <h3>Services Overview</h3>
+            <h3>Services</h3>
             <a href="{% url 'nyxboard:service_create' %}" class="btn btn-primary btn-sm">Add Service</a>
         </div>
         <ul class="services-grid">

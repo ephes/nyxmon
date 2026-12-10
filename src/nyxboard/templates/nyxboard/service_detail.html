@@ -41,6 +41,7 @@
                 <div class="list-header health-check-header">
                     <div class="list-name health-check-name">{{ check.name }} ({{ check.get_check_type_display }})</div>
                     <div class="health-check-status status-{{ check_status }}">{{ check_status|title }}</div>
+                    {% if check.disabled %}<span class="disabled-badge">Disabled</span>{% endif %}
                 </div>
                 <div class="list-content health-check-content">
                     <div class="list-data health-check-url">

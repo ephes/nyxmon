@@ -1,9 +1,11 @@
 # Site connectivity detection - implementation plan
 
-Status: v8, submitted for owner approval (2026-09-06). Nothing in this
-document is deployed. Seven independent review rounds were run; every
-finding was accepted and folded in. See section 17 for the history and the
-stop rationale.
+Status: implemented, off by default (`NYXMON_SITE_CONNECTIVITY_MODE=off`).
+This is the v8 plan of 2026-09-06; the operator guide is
+[site-connectivity.md](site-connectivity.md). Whether a production host runs
+it in `observe` or `enforce` mode is not recorded here. Seven independent
+review rounds were run on the plan; every finding was accepted and folded in.
+See section 17 for the history and the stop rationale.
 
 ## 1. Problem
 
