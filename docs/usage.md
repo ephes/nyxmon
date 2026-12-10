@@ -48,8 +48,9 @@ adds "Failing since" (first failing or warning sample of the current incident),
 "Consecutive failures" and "Last alert attempt" (`first_failure_at`,
 `failure_count` and `last_notified_at` of the agent's notification state). The
 alert stamp is written when the agent decides to alert, before delivery, so a
-failed send still counts; warnings that go to the weekly digest set
-"Failing since" but neither count a failure nor alert. Checks whose results
+failed send still counts. Which samples count as failures and which alert
+follows the agent's notification policy (`docs/configuration.md`); the page
+only shows what the agent stored. Checks whose results
 ask for immediate notification alert on their own cooldown stamp
 `last_immediate_at`, shown as "Last immediate alert attempt" when set; it is
 not tied to the incident fields (an OK sample resets it, a
