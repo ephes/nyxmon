@@ -18,6 +18,12 @@
 </div>
 {% endif %}
 
+{% if conflict %}
+<div class="detail-conflict notice-warning" role="alert">
+    <div class="help-text">{{ conflict }}</div>
+</div>
+{% endif %}
+
 {% if alert_held %}
 <div class="site-connectivity-held notice-warning" role="status">
     <div class="help-text">The latest sample was held by site connectivity{% if held_since %}; the hold budget started {{ held_since }}{% endif %}. Failing samples are still recorded. Once the connectivity path is released, or the maximum hold expires, the check notifies according to its own threshold and reminder policy.</div>
@@ -63,16 +69,35 @@
         <dd>{{ health_check.disabled|yesno:"Yes,No" }}</dd>
         <dt>Next check</dt>
         <dd>{% if next_check %}{{ next_check }}{% else %}Not scheduled{% endif %}</dd>
+        <dt>Failing since</dt>
+        <dd>{% if failing_since %}{{ failing_since }}{% else %}Not failing{% endif %}</dd>
+        <dt>Consecutive failures</dt>
+        <dd>{{ failure_count }}</dd>
+        <dt>Last alert</dt>
+        <dd>{% if last_alert %}{{ last_alert }}{% else %}None in this incident{% endif %}</dd>
     </dl>
-    
-    <div class="health-check-actions">
+
+    <div class="health-check-actions detail-actions">
+        {% if not health_check.disabled %}
+        <form method="post" action="{% url 'nyxboard:healthcheck_trigger' check_id=health_check.id %}" class="detail-action-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-primary">Run now</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'nyxboard:healthcheck_toggle_disabled' check_id=health_check.id %}" class="detail-action-form">
+            {% csrf_token %}
+            <input type="hidden" name="definition_revision" value="{{ definition_revision }}">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-secondary">{% if health_check.disabled %}Enable{% else %}Disable{% endif %}</button>
+        </form>
         <a href="{% url 'nyxboard:healthcheck_update' check_id=health_check.id %}" class="btn btn-success">Edit Health Check</a>
         <a href="{% url 'nyxboard:healthcheck_delete' check_id=health_check.id %}" class="btn btn-danger">Delete Health Check</a>
     </div>
 </div>
 
 <div class="section-header">
-    <h3>Recent Results</h3>
+    <h3>{% if paged %}Older Results{% else %}Recent Results{% endif %}</h3>
 </div>
 
 {% if results %}
@@ -96,13 +121,24 @@
             </li>
         {% endfor %}
     </ul>
+{% elif paged %}
+    <div class="empty-message">
+        <p>No older results.</p>
+    </div>
 {% else %}
     <div class="empty-message">
         <p>No results available for this health check yet.</p>
     </div>
 {% endif %}
 
-<div style="margin-top: 2rem;">
+{% if paged or older_before %}
+<nav class="result-pagination" aria-label="Result pages">
+    {% if paged %}<a href="{% url 'nyxboard:healthcheck_detail' check_id=health_check.id %}" class="btn btn-secondary">Newest results</a>{% endif %}
+    {% if older_before %}<a href="{% url 'nyxboard:healthcheck_detail' check_id=health_check.id %}?before={{ older_before }}" class="btn btn-secondary">Older results</a>{% endif %}
+</nav>
+{% endif %}
+
+<div class="detail-footer">
     <a href="{% url 'nyxboard:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
 </div>
 {% endblock %}

@@ -1323,6 +1323,22 @@ health-check, service-card {
     margin: 0;
 }
 
+/* Run now / enable / disable forms next to the edit links on the detail page. */
+.detail-action-form {
+    display: inline;
+}
+
+/* Paging through older results and the footer link on the detail page. */
+.result-pagination {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.detail-footer {
+    margin-top: 2rem;
+}
+
 /* Result payloads on the check detail page are indented JSON. */
 pre.result-data {
     max-height: 20rem;

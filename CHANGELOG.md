@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dashboard: failure state, actions and older results on the check detail page
+
+- The check detail page shows "Failing since", "Consecutive failures" and
+  "Last alert" from the check's notification state, next to the existing
+  hold-budget notice.
+- "Run now" and "Enable"/"Disable" work from the detail page as plain forms.
+  A non-htmx POST with a `next` field redirects back (relative same-site
+  targets only, otherwise to the detail page); a stale `definition_revision`
+  re-renders the detail page with 409 and a conflict notice. The dashboard
+  cards' htmx responses are unchanged.
+- "Older results" pages through results ten at a time with
+  `?before=<result id>`, in the dashboard's recent-result order; the status
+  still comes from the newest results.
+- The page's inline footer style moved into `theme.css`.
+
 ### Dashboard: readable results, disabled badges, filters and a status line
 
 - The check detail page shows each result's data as indented JSON instead of

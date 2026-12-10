@@ -91,6 +91,9 @@ def test_detail_renders_result_data_as_indented_json(client, service):
         "Check interval": "300s",
         "Disabled": "No",
         "Next check": "Dec 10, 09:30 UTC",
+        "Failing since": "Not failing",
+        "Consecutive failures": "0",
+        "Last alert": "None in this incident",
     }
     assert not soup.select(".disabled-badge")
 
@@ -107,7 +110,7 @@ def test_detail_marks_disabled_unscheduled_check(client, service):
         "Disabled"
     )
     facts = [dd.get_text() for dd in soup.select(".health-check-facts dd")]
-    assert facts[1:] == ["Yes", "Not scheduled"]
+    assert facts[1:3] == ["Yes", "Not scheduled"]
 
 
 @pytest.mark.parametrize("route", ["healthcheck_list", "service_detail"])

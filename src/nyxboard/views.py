@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.utils.crypto import constant_time_compare
-from django.db.models import Case, F, PositiveIntegerField, Prefetch, When
+from django.db.models import Case, F, PositiveIntegerField, Prefetch, Q, When
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.urls import reverse
@@ -529,28 +529,86 @@ def healthcheck_list(request):
     )
 
 
-@nyxboard_login_required
-def healthcheck_detail(request, check_id):
+#: Results shown per page on the check detail page.
+DETAIL_RESULT_PAGE = 10
+
+
+def _detail_before(health_check, raw, *, using):
+    """Return ``(created_at, id)`` of the ``?before=`` anchor, or ``None``.
+
+    Only a result of this check is a valid anchor; anything else (no value,
+    not a number, another check's result, a deleted result) shows the newest
+    page instead.
     """
-    Display details of a specific health check.
+    try:
+        before_id = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return (
+        health_check.results.using(using)
+        .filter(id=before_id)
+        .values_list("created_at", "id")
+        .first()
+    )
+
+
+def _failure_facts(state):
+    """Return the failure facts shown on the detail page.
+
+    ``state`` is the ``(failure_count, first_failure_at, last_notified_at)``
+    triple of the check's notification state row, or ``None`` when the check
+    has never failed and has no row. An OK sample resets all three to zero; a
+    warning sample sets ``first_failure_at`` without counting a failure.
+    """
+    failure_count, first_failure_at, last_notified_at = state or (0, 0, 0)
+    return {
+        "failing_since": _format_epoch(first_failure_at),
+        "failure_count": failure_count,
+        "last_alert": _format_epoch(last_notified_at),
+    }
+
+
+def _render_healthcheck_detail(request, check_id, *, conflict=None):
+    """Render the detail page, newest results or the page before ``?before=``.
+
+    The check, its result page, the newest results for the status, and the
+    notification state are read in one transaction, so the page shows one
+    snapshot. Only ``Result.data`` is rendered; ``HealthCheck.data`` may carry
+    password references and never reaches the template.
     """
     alias = HealthCheck.objects.db
     with transaction.atomic(using=alias):
         health_check = get_object_or_404(
             HealthCheck.objects.using(alias).select_related("service"), id=check_id
         )
-        results = list(
-            health_check.results.using(alias).order_by(*RECENT_RESULT_ORDERING)[:10]
+        ordered = health_check.results.using(alias).order_by(*RECENT_RESULT_ORDERING)
+        before = _detail_before(health_check, request.GET.get("before"), using=alias)
+        page = ordered
+        if before is not None:
+            created_at, result_id = before
+            page = ordered.filter(
+                Q(created_at__lt=created_at)
+                | Q(created_at=created_at, id__lt=result_id)
+            )
+        results = list(page[: DETAIL_RESULT_PAGE + 1])
+        newest = (
+            results[:STATUS_RESULT_LIMIT]
+            if before is None
+            else list(ordered[:STATUS_RESULT_LIMIT])
         )
         # Checks that have never failed may have no notification state row.
-        held_since = (
+        state = (
             CheckNotificationState.objects.using(alias)
             .filter(health_check_id=check_id)
-            .values_list("held_since", flat=True)
+            .values_list(
+                "held_since", "failure_count", "first_failure_at", "last_notified_at"
+            )
             .first()
         )
 
-    health_check.recent_results = results[:STATUS_RESULT_LIMIT]
+    has_older = len(results) > DETAIL_RESULT_PAGE
+    results = results[:DETAIL_RESULT_PAGE]
+    health_check.recent_results = newest
     status = health_check.get_status()
     for result in results:
         result.site_connectivity_badge = _site_connectivity_badge(result)
@@ -560,7 +618,7 @@ def healthcheck_detail(request, check_id):
     # after the hold budget is exhausted and after a stale-snapshot bypass, and
     # it is deliberately carried through a maintenance-suppressed sample. Only
     # the newest stored sample knows whether its own notification was deferred.
-    alert_held = bool(results) and results[0].site_connectivity_badge == "held"
+    alert_held = bool(newest) and _site_connectivity_badge(newest[0]) == "held"
 
     return render(
         request,
@@ -569,11 +627,27 @@ def healthcheck_detail(request, check_id):
             "health_check": health_check,
             "status": status,
             "results": results,
-            "held_since": _format_epoch(held_since),
+            "paged": before is not None,
+            "older_before": results[-1].id if has_older else None,
+            "held_since": _format_epoch(state[0] if state else 0),
+            **_failure_facts(state[1:] if state else None),
             "alert_held": alert_held,
             "next_check": _format_epoch(health_check.next_check_time),
+            "definition_revision": check_definition_revision(health_check),
+            "conflict": conflict,
         },
+        status=409 if conflict else 200,
     )
+
+
+@nyxboard_login_required
+def healthcheck_detail(request, check_id):
+    """Display a health check, its failure state and a page of its results.
+
+    ``?before=<result id>`` pages to the results older than that result, in
+    :data:`RECENT_RESULT_ORDERING`.
+    """
+    return _render_healthcheck_detail(request, check_id)
 
 
 @nyxboard_login_required
@@ -811,6 +885,26 @@ def healthcheck_update_status(request, check_id):
     return _card_response(request, check_id)
 
 
+def _page_action_redirect(request, check_id):
+    """Return the redirect for a plain form POST from a page, or ``None``.
+
+    The card's htmx requests get the card partial back. A plain form POST
+    (no ``HX-Request`` header) that names a ``next`` target is answered with
+    a redirect instead: to ``next`` when it is a relative path on this site,
+    otherwise to the check's detail page. Absolute URLs, scheme-relative
+    ``//host`` targets and anything else off-site are never followed.
+    A POST without ``next`` keeps the card response, as before.
+    """
+    if request.headers.get("HX-Request") == "true" or "next" not in request.POST:
+        return None
+    target = request.POST["next"]
+    if target.startswith("/") and url_has_allowed_host_and_scheme(
+        target, allowed_hosts=set(), require_https=request.is_secure()
+    ):
+        return redirect(target)
+    return redirect("nyxboard:healthcheck_detail", check_id=check_id)
+
+
 @nyxboard_login_required
 def healthcheck_trigger(request, check_id):
     if request.method != "POST":
@@ -818,7 +912,7 @@ def healthcheck_trigger(request, check_id):
     health_check = get_object_or_404(HealthCheck, pk=check_id)
     # Scheduling must not overwrite an active lease or configuration.
     HealthCheck.objects.filter(pk=health_check.pk).update(next_check_time=int(time()))
-    return _card_response(request, check_id)
+    return _page_action_redirect(request, check_id) or _card_response(request, check_id)
 
 
 @nyxboard_login_required
@@ -827,7 +921,13 @@ def healthcheck_toggle_disabled(request, check_id):
         return redirect("nyxboard:dashboard")
     health_check = get_object_or_404(HealthCheck, pk=check_id)
     changed = _quick_toggle(health_check, request.POST.get("definition_revision"))
-    return _card_response(request, check_id, conflict=not changed)
+    page_redirect = _page_action_redirect(request, check_id)
+    if page_redirect is None:
+        return _card_response(request, check_id, conflict=not changed)
+    if not changed:
+        # A stale definition is refused; show the current page with 409.
+        return _render_healthcheck_detail(request, check_id, conflict=EDIT_CONFLICT)
+    return page_redirect
 
 
 THEME_BODY_LIMIT = 4096
