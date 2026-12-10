@@ -79,8 +79,10 @@ Telegram notifications read:
   start timestamps (outside positive UTC epochs through `9999-12-31`, or not
   convertible by the runtime) also show `since unknown` and log a warning with
   the check id for repair. The remaining warnings still send; the command never
-  changes notification cadence state. Errors always alert at once. Warnings do
-  not count towards an error's first-alert threshold in this mode. An unknown value logs one warning
+  changes notification cadence state. Errors still alert per their own
+  first-alert threshold (`NYXMON_NOTIFY_CONSECUTIVE_FAILURES` or the check's
+  override); warnings do not count towards it in this mode, so with the default
+  of two the first error after a run of digest warnings does not alert yet. An unknown value logs one warning
   and means `individual`, so a typo cannot silence an alert. A warning-only
   problem can stay unseen until the next digest, so give anything urgent a
   `critical` severity. The Rust agent reads this setting from release 0.1.2.

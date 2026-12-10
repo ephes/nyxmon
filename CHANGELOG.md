@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `?before=<result id>`, in the dashboard's recent-result order; the status
   still comes from the newest results.
 - The page's inline footer style moved into `theme.css`.
+- `docs/configuration.md` no longer claims that errors always alert at once
+  in warning digest mode: they keep their first-alert threshold.
 
 ### Dashboard: readable results, disabled badges, filters and a status line
 
