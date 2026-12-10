@@ -14,6 +14,8 @@ Usage:
 
     # Delete all legacy checks (with confirmation)
     python manage.py find_legacy_checks --delete
+
+Append --service-id ID to limit any of these operations to one service.
 """
 
 import json

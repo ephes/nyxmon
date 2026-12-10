@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Legacy check cleanup per service
+
 - `find_legacy_checks --service-id ID` lists, disables or deletes legacy checks
   for one service. Cleanup skips checks moved after inventory.
 
