@@ -510,7 +510,7 @@ To enable it:
    ops-control passes to ops-deploy `services/nyxmon` and deploy
    (`just deploy-one nyxmon`); the deploy renders the site `.env` from that
    configuration, so a hand edit of the `.env` is undone by the next deploy.
-   For a local run, use the `.env` file next to `src/django`.
+   For a local run, use `src/django/.env`.
 3. Restart the web service (the deploy does this itself).
 
 To turn it off again, set it to `false` the same way (or remove the variable
