@@ -85,6 +85,8 @@ class Command(BaseCommand):
         service_id = options["service_id"]
         scope = ""
         if service_id is not None:
+            # Validate and inventory on one alias, so both see the same service.
+            checks = checks.using(checks.db)
             if not Service.objects.using(checks.db).filter(pk=service_id).exists():
                 raise CommandError(f"Unknown service ID {service_id}.")
             checks = checks.filter(service_id=service_id)

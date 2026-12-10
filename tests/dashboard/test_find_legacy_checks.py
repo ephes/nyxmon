@@ -1,6 +1,7 @@
 from io import StringIO
 
 import pytest
+from django.test.utils import CaptureQueriesContext
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import DatabaseError, connection, transaction
@@ -323,9 +324,17 @@ def test_scoped_cleanup_inventories_only_selected_service(monkeypatch, action):
     if action != "list":
         output = MovingOutput()
     flags = [] if action == "list" else [f"--{action}"]
-    call_command(
-        "find_legacy_checks", "--service-id", str(selected.pk), *flags, stdout=output
-    )
+    with CaptureQueriesContext(connection) as queries:
+        call_command(
+            "find_legacy_checks",
+            "--service-id",
+            str(selected.pk),
+            *flags,
+            stdout=output,
+        )
+    # Every write, the SQLite writer reservation included, stays inside the service.
+    updates = [q["sql"] for q in queries if q["sql"].startswith("UPDATE")]
+    assert all('"service_id" =' in sql for sql in updates), updates
     inventory = output.getvalue()
     assert f"ID: {outsider.pk}," not in inventory
     assert f"ID: {target.pk}," in inventory
