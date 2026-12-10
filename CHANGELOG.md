@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `find_legacy_checks --service-id ID` lists, disables or deletes legacy checks
+  for one service. Cleanup skips checks moved after inventory.
+
 ### Dashboard: failure state, actions and older results on the check detail page
 
 - The check detail page shows "Failing since", "Consecutive failures" and

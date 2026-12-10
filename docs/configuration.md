@@ -1536,6 +1536,21 @@ inside its write transaction. Edited, repaired or deleted entries are skipped;
 new entries require another invocation. Runtime-only agent changes do not
 invalidate confirmation. Deleted counts count checks, excluding cascaded results.
 
+For a staged cleanup, preview one service by its database ID (here, 42), then
+disable its legacy checks. To remove them later, inventory the same ID again
+and confirm the deletion:
+
+```shell
+uv run src/django/manage.py find_legacy_checks --service-id 42
+uv run src/django/manage.py find_legacy_checks --service-id 42 --disable
+uv run src/django/manage.py find_legacy_checks --service-id 42 --delete
+```
+
+A check moved to another service after inventory is counted as skipped. An
+unknown service ID exits with an error. An existing service with no legacy
+checks reports an empty inventory and exits successfully. Omit the filter to
+inventory all services.
+
 Inventory reads definition/service metadata in keyset batches of 100 up to the
 initial highest legacy ID, closing each query before display. An anonymous
 on-disk receipt retains only IDs and opaque revisions until confirmation;

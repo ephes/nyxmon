@@ -25,7 +25,7 @@ from django.db import DatabaseError, connections, router, transaction
 from django.db.models import F
 
 from nyxboard.forms import DEFINITION_FIELDS, check_definition_revision
-from nyxboard.models import HealthCheck
+from nyxboard.models import HealthCheck, Service
 from nyxmon.adapters.notification import (
     UNTRUSTED_VALUE_MAX_CHARS,
     sanitize_untrusted_text,
@@ -52,6 +52,11 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
+        parser.add_argument(
+            "--service-id",
+            type=int,
+            help="Limit inventory and cleanup to this service ID",
+        )
         group = parser.add_mutually_exclusive_group()
         group.add_argument(
             "--disable",
@@ -65,7 +70,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        candidates = HealthCheck.objects.exclude(check_type__in=SUPPORTED_CHECK_TYPES)
+        checks = HealthCheck.objects.all()
         write_db = None
         if options["delete"] or options["disable"]:
             write_db = connections[router.db_for_write(HealthCheck)]
@@ -74,10 +79,18 @@ class Command(BaseCommand):
                     "Legacy cleanup requires autocommit on the write database. "
                     "Run --disable or --delete outside any transaction."
                 )
-            candidates = candidates.using(write_db.alias)
+            checks = checks.using(write_db.alias)
+        service_id = options["service_id"]
+        scope = ""
+        if service_id is not None:
+            if not Service.objects.using(checks.db).filter(pk=service_id).exists():
+                raise CommandError(f"Unknown service ID {service_id}.")
+            checks = checks.filter(service_id=service_id)
+            scope = f" for service ID {service_id}"
+        candidates = checks.exclude(check_type__in=SUPPORTED_CHECK_TYPES)
         horizon = candidates.order_by("-pk").values_list("pk", flat=True).first()
         if horizon is None:
-            self._report_no_candidates()
+            self._report_no_candidates(scope)
             return
         # Anonymous disk-backed receipt stores only IDs and opaque revisions;
         # no full fleet or credentials remain in application memory.
@@ -114,16 +127,16 @@ class Command(BaseCommand):
                     )
                 cursor = batch[-1].pk
             if not count:
-                self._report_no_candidates()
+                self._report_no_candidates(scope)
                 return
             self.stdout.write(
                 self.style.WARNING(
-                    f"Found {count} check(s) with legacy/unsupported types."
+                    f"Found {count} check(s) with legacy/unsupported types{scope}."
                 )
             )
             if options["delete"]:
                 confirm = input(
-                    f"\nAre you sure you want to DELETE {count} legacy check(s)? "
+                    f"\nAre you sure you want to DELETE {count} legacy check(s){scope}? "
                     "This cannot be undone. [y/N]: "
                 )
                 if confirm.lower() != "y":
@@ -134,8 +147,9 @@ class Command(BaseCommand):
                     f"\n{enabled} of these checks are currently ENABLED and will "
                     "cause ERROR results when the agent runs."
                 )
+                selector = f"--service-id {service_id} " if scope else ""
                 self.stdout.write(
-                    "Run with --disable to disable them, or --delete to remove them."
+                    f"Run with {selector}--disable to disable them, or {selector}--delete to remove them."
                 )
                 return
             receipt.seek(0)
@@ -148,7 +162,7 @@ class Command(BaseCommand):
                 while lines := list(islice(receipt, batch_size)):
                     revisions = dict(json.loads(line) for line in lines)
                     changed, stale, disabled = self._mutate_batch(
-                        revisions, options["delete"], write_db.alias
+                        revisions, options["delete"], checks
                     )
                     completed += changed
                     skipped += stale
@@ -172,16 +186,21 @@ class Command(BaseCommand):
                 )
             )
 
-    def _report_no_candidates(self):
+    def _report_no_candidates(self, scope):
+        if scope:
+            self.stdout.write(
+                self.style.SUCCESS(f"No legacy check types found{scope}.")
+            )
+            return
         self.stdout.write(
             self.style.SUCCESS(
                 "No legacy check types found. All checks are using supported types."
             )
         )
 
-    def _mutate_batch(self, revisions, delete, using):
+    def _mutate_batch(self, revisions, delete, checks):
         changed = already = 0
-        checks = HealthCheck.objects.using(using)
+        using = checks.db
         with transaction.atomic(using=using, durable=True):
             batch = checks.filter(pk__in=revisions)
             if connections[using].vendor == "sqlite":

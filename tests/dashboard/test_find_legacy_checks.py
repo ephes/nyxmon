@@ -168,12 +168,12 @@ def test_cleanup_uses_bounded_queries_and_reports_partial_progress(monkeypatch, 
     calls = 0
     max_params = 0
 
-    def mutate(self, revisions, delete, using):
+    def mutate(self, revisions, delete, checks):
         nonlocal calls
         calls += 1
         if calls == 3:
             raise DatabaseError("synthetic later batch failure")
-        return original(self, revisions, delete, using)
+        return original(self, revisions, delete, checks)
 
     def bounded(execute, sql, params, many, context):
         nonlocal max_params
@@ -297,3 +297,67 @@ def test_postgresql_cleanup_updates_only_the_check_it_disables():
             cursor.execute("DROP TRIGGER audit_legacy_update ON health_check")
             cursor.execute("DROP FUNCTION pg_temp.audit_legacy_update()")
             cursor.execute("DROP TABLE legacy_update_audit")
+
+
+@pytest.mark.parametrize("action", ["list", "disable", "delete"])
+def test_scoped_cleanup_inventories_only_selected_service(monkeypatch, action):
+    selected = Service.objects.create(name="same name")
+    other = Service.objects.create(name="same name")
+    target = legacy(selected)
+    moved = legacy(selected)
+    outsider = legacy(other)
+    output = StringIO()
+    prompts = []
+
+    class MovingOutput(StringIO):
+        def write(self, text):
+            if "Found 2 check(s)" in text:
+                HealthCheck.objects.filter(pk=moved.pk).update(service=other)
+            return super().write(text)
+
+    def confirm(prompt):
+        prompts.append(prompt)
+        return "y"
+
+    monkeypatch.setattr("builtins.input", confirm)
+    if action != "list":
+        output = MovingOutput()
+    flags = [] if action == "list" else [f"--{action}"]
+    call_command(
+        "find_legacy_checks", "--service-id", str(selected.pk), *flags, stdout=output
+    )
+    inventory = output.getvalue()
+    assert f"ID: {outsider.pk}," not in inventory
+    assert f"ID: {target.pk}," in inventory
+    assert f"ID: {moved.pk}," in inventory
+    assert "Found 2 check(s)" in inventory
+    if action == "delete":
+        assert len(prompts) == 1
+        assert f"DELETE 2 legacy check(s) for service ID {selected.pk}?" in prompts[0]
+        assert not HealthCheck.objects.filter(pk=target.pk).exists()
+    else:
+        assert not prompts
+        target.refresh_from_db()
+        assert target.disabled == (action == "disable")
+    if action != "list":
+        assert "completed=1, skipped=1, already_disabled=0, remaining=0" in inventory
+    for check in (moved, outsider):
+        check.refresh_from_db()
+        assert not check.disabled
+
+
+def test_empty_service_and_unknown_id_have_distinct_outcomes():
+    empty = Service.objects.create(name="empty")
+    other = Service.objects.create(name="other")
+    legacy(other)
+    output = StringIO()
+    call_command("find_legacy_checks", service_id=empty.pk, delete=True, stdout=output)
+    assert (
+        output.getvalue().strip()
+        == f"No legacy check types found for service ID {empty.pk}."
+    )
+    with pytest.raises(CommandError, match="Unknown service ID"):
+        call_command("find_legacy_checks", service_id=other.pk + 1, delete=True)
+    output = StringIO()
+    call_command("find_legacy_checks", stdout=output)
+    assert "Found 1 check(s)" in output.getvalue()
