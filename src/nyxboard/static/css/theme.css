@@ -1350,19 +1350,23 @@ pre.result-data {
     text-decoration: none;
 }
 
-/* Status line items take their colors from the .status-* classes. */
+/* Status line items keep the border and tint of their .status-* class, but
+   use the body text color: the status colors are too light for small text. */
+.status-line-item {
+    color: var(--color-text);
+}
+
 .filter-link {
     border: 1px solid var(--color-border);
     color: var(--color-text);
 }
 
 .filter-link.active {
-    border-color: var(--color-btn-primary-bg);
-    color: var(--color-btn-primary-bg);
+    border: 2px solid var(--color-btn-primary-bg);
+    text-decoration: underline;
 }
 
 .status-line-disabled {
-    color: var(--color-text-secondary);
     border: 1px dashed var(--color-text-secondary);
 }
 

@@ -1,5 +1,6 @@
 """Readable result data, disabled badges, list filters and the status line."""
 
+import json
 from datetime import datetime, timezone
 
 import pytest
@@ -173,7 +174,9 @@ def test_dashboard_status_line_counts_enabled_checks(client, fleet):
     assert items == {
         "1 Failed": f"{base}?status=failed&disabled=0",
         "1 Warning": f"{base}?status=warning&disabled=0",
+        "0 Recovering": f"{base}?status=recovering&disabled=0",
         "1 Passed": f"{base}?status=passed&disabled=0",
+        "0 Unknown": f"{base}?status=unknown&disabled=0",
         "2 Disabled": f"{base}?disabled=1",
     }
     # Every link lists exactly the checks it counted.
@@ -192,8 +195,31 @@ def test_dashboard_has_one_services_overview_heading(client, fleet):
     ]
 
 
-def test_dashboard_without_checks_has_no_status_line(client, service):
+def test_dashboard_without_checks_shows_zero_counts(client, service):
     soup = BeautifulSoup(
         client.get(reverse("nyxboard:dashboard")).content, "html.parser"
     )
-    assert soup.select_one(".status-line") is None
+    counts = [
+        item.select_one(".status-line-count").get_text()
+        for item in soup.select(".status-line .status-line-item")
+    ]
+    assert counts == ["0"] * 6
+
+
+def test_detail_keeps_lone_surrogates_escaped(client, service):
+    check = make_check(service, "api")
+    Result.objects.create(
+        health_check=check,
+        status=ResultStatus.OK,
+        data={"text": "Grüße \ud800 end", "\udfff": 1},
+    )
+
+    response = client.get(
+        reverse("nyxboard:healthcheck_detail", kwargs={"check_id": check.id})
+    )
+
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    payload = soup.select_one("pre.result-data").get_text()
+    assert payload == '{\n  "text": "Grüße \\ud800 end",\n  "\\udfff": 1\n}'
+    assert json.loads(payload) == {"text": "Grüße \ud800 end", "\udfff": 1}

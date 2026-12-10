@@ -28,9 +28,10 @@ these samples and the statuses computed for that response. Loading additional
 checks does not add a result query for every card or repeated status label.
 
 The status line above the service cards counts enabled checks per status
-(failed, warning and passed always, recovering and unknown when present) and
-disabled checks separately. Each count links to the health check list filtered
-to exactly those checks.
+(failed, warning, recovering, passed, unknown) and disabled checks separately,
+zeros included. Each count links to the health check list filtered to exactly
+those checks. The counts follow the cards as they refresh, run or get toggled,
+without a page reload.
 
 ### Finding checks
 

@@ -52,18 +52,12 @@
     </div>
 </div>
 
-{% if has_checks %}
-<nav class="status-line" aria-label="Health check status summary">
+<nav class="status-line" aria-label="Health check counts">
     {% for bucket in status_line.buckets %}
-        {% if bucket.count or bucket.status == 'failed' or bucket.status == 'warning' or bucket.status == 'passed' %}
-        <a href="{% url 'nyxboard:healthcheck_list' %}?status={{ bucket.status }}&amp;disabled=0" class="status-line-item status-{{ bucket.status }}">{{ bucket.count }} {{ bucket.status|title }}</a>
-        {% endif %}
+        <a href="{% url 'nyxboard:healthcheck_list' %}?status={{ bucket.status }}&amp;disabled=0" class="status-line-item status-{{ bucket.status }}" data-status-count="{{ bucket.status }}"><span class="status-line-count">{{ bucket.count }}</span> {{ bucket.status|title }}</a>
     {% endfor %}
-    {% if status_line.disabled %}
-        <a href="{% url 'nyxboard:healthcheck_list' %}?disabled=1" class="status-line-item status-line-disabled">{{ status_line.disabled }} Disabled</a>
-    {% endif %}
+    <a href="{% url 'nyxboard:healthcheck_list' %}?disabled=1" class="status-line-item status-line-disabled" data-status-count="disabled"><span class="status-line-count">{{ status_line.disabled }}</span> Disabled</a>
 </nav>
-{% endif %}
 
 {% if services %}
     <!-- Service Cards Overview -->

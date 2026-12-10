@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 import json
+import re
 from datetime import datetime, timezone
 from time import time
 
@@ -437,6 +438,9 @@ LIST_STATUS_FILTERS = (
 #: ``?disabled=`` values: ``1`` keeps only disabled checks, ``0`` only enabled.
 LIST_DISABLED_FILTERS = {"1": True, "0": False}
 
+#: A UTF-16 surrogate code point; in a decoded ``str`` it is always unpaired.
+LONE_SURROGATE = re.compile(r"[\ud800-\udfff]")
+
 #: Status line buckets on the dashboard, in display order.
 STATUS_LINE_BUCKETS = (
     StatusChoices.FAILED,
@@ -453,6 +457,8 @@ def _status_line(services):
     Uses the statuses :func:`_project_service_statuses` already computed, so
     it issues no query. Disabled checks are counted on their own, because a
     stale red sample of a switched-off check is not a current problem.
+    ``static/js/status-line.js`` applies the same rule to the cards after they
+    are replaced in place.
 
     Returns:
         A dict with ``buckets`` (``status`` and ``count`` for every entry of
@@ -478,9 +484,14 @@ def _result_data_json(data):
     """Return a stored result payload as indented JSON for the detail page.
 
     Only ``Result.data`` goes through here, never ``HealthCheck.data``: the
-    check configuration may carry password references.
+    check configuration may carry password references. Non-ASCII text stays
+    readable; lone surrogates (valid as ``\\ud800`` escapes in stored JSON,
+    but not encodable as UTF-8) stay escaped so the page can be served.
+    Numbers that decoded to infinity or NaN are shown as ``Infinity`` and
+    ``NaN``, the decoded value, rather than replaced.
     """
-    return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, default=str)
+    text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, default=str)
+    return LONE_SURROGATE.sub(lambda match: f"\\u{ord(match.group()):04x}", text)
 
 
 @nyxboard_login_required

@@ -11,15 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The check detail page shows each result's data as indented JSON instead of
   the Python representation, plus the check interval, the disabled flag and
-  the next check time. Only result data is formatted; the check configuration
+  the next check time. Lone surrogates stay escaped, so such a payload no
+  longer breaks the page. Only result data is formatted; the check configuration
   (which can hold password references) is still never shown.
 - The health check list, the service detail page and the check detail page
   show a "Disabled" badge. The list accepts `?status=<status>` and
   `?disabled=1|0`, filtered from the already loaded recent results without an
   extra query.
-- The dashboard has a status line with the number of failed, warning and
-  passed enabled checks (recovering and unknown when present) and of disabled
-  checks, each linked to the matching list filter. The duplicated "Services
+- The dashboard has a status line with the number of enabled checks per
+  status and of disabled checks, each linked to the matching list filter. It
+  follows the cards when they refresh or are toggled in place
+  (`static/js/status-line.js`). The duplicated "Services
   Overview" heading is now "Dashboard" with a "Services" section.
 - `docs/site-connectivity-plan.md` no longer says the feature is unapproved and
   undeployed: it is implemented and off by default.

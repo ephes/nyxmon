@@ -4,6 +4,7 @@
  */
 
 import './card-interactions.js';
+import { watchStatusLine } from './status-line.js';
 
 // Import web components
 import './components/progress-ring.js';
@@ -16,6 +17,7 @@ import './components/service-card.js';
  */
 function initDashboard() {
   console.log('Nyxmon Dashboard initialized');
+  watchStatusLine(document);
   
   // Listen for HTMX events
   document.body.addEventListener('htmx:afterSwap', function(evt) {
