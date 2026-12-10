@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The check detail page shows "Failing since", "Consecutive failures" and
   "Last alert attempt" from the check's notification state, next to the
-  existing hold-budget notice. The last attempt is stamped before delivery,
-  so a failed send counts too.
+  existing hold-budget notice. The last attempt is the later of the
+  reminder and the immediate-alert stamp, written before delivery, so a
+  failed send counts too.
 - "Run now" and "Enable"/"Disable" work from the detail page as plain forms.
   A non-htmx POST with a `next` field redirects back (relative same-site
   targets only, otherwise to the detail page); a stale `definition_revision`

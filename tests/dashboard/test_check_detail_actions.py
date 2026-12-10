@@ -66,6 +66,18 @@ def test_failure_facts_from_notification_state(client, check):
     assert b"check-config-secret" not in response.content
 
 
+def test_last_alert_attempt_includes_immediate_alerts(client, check):
+    CheckNotificationState.objects.create(
+        health_check=check,
+        first_failure_at=FIRST_FAILURE,
+        last_notified_at=FIRST_FAILURE,
+        last_immediate_at=LAST_ALERT,
+    )
+    shown = facts(client.get(detail_url(check)))
+    assert shown["Last alert attempt"] == "Dec 10, 07:40 UTC"
+    assert shown["Consecutive failures"] == "0"
+
+
 def test_failure_facts_before_the_first_alert(client, check):
     # A warning incident sets first_failure_at without counting failures.
     CheckNotificationState.objects.create(

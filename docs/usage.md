@@ -45,11 +45,14 @@ detail page mark disabled checks with a "Disabled" badge.
 The check detail page lists the check interval, whether the check is disabled
 and the next scheduled check time (UTC). From the agent's notification state it
 adds "Failing since" (first failing or warning sample of the current incident),
-"Consecutive failures" and "Last alert attempt" (when the agent last decided
-to alert for the current incident; it is stamped before delivery, so a failed
-send still counts, and warnings that go to the weekly digest never set it); an
-OK sample resets all three, and a check that never failed shows "Not failing",
-0 and "None in this incident". Each result shows its
+"Consecutive failures" and "Last alert attempt": the later of the
+reminder-cadence stamp `last_notified_at` and the immediate-alert stamp
+`last_immediate_at`, both written when the agent decides to alert and before
+delivery, so a failed send still counts; warnings that go to the weekly digest
+set neither. For an incident that was already open when the notification state
+was introduced (migration 0012), the reminder stamp is the upgrade time, not a
+real alert. An OK sample resets all of these, and a check that never failed
+shows "Not failing", 0 and "None in this incident". Each result shows its
 stored data as indented JSON, ten per page, newest first; "Older results" pages
 back with `?before=<result id>` in the same order as the status calculation
 (newest timestamp, then highest id). An unknown `before` value, or one that

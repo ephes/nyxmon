@@ -556,16 +556,27 @@ def _detail_before(health_check, raw, *, using):
 def _failure_facts(state):
     """Return the failure facts shown on the detail page.
 
-    ``state`` is the ``(failure_count, first_failure_at, last_notified_at)``
-    triple of the check's notification state row, or ``None`` when the check
-    has never failed and has no row. An OK sample resets all three to zero; a
-    warning sample sets ``first_failure_at`` without counting a failure.
+    ``state`` is the ``(failure_count, first_failure_at, last_notified_at,
+    last_immediate_at)`` tuple of the check's notification state row, or
+    ``None`` when the check has never failed and has no row. An OK sample
+    resets all of them to zero; a warning sample that goes to the digest sets
+    ``first_failure_at`` without counting a failure or alerting.
+
+    The last alert attempt is the later of the reminder-cadence stamp
+    (``last_notified_at``) and the immediate-alert stamp
+    (``last_immediate_at``). Both are written when the agent decides to
+    alert, before delivery, so a failed send counts too.
     """
-    failure_count, first_failure_at, last_notified_at = state or (0, 0, 0)
+    failure_count, first_failure_at, last_notified_at, last_immediate_at = state or (
+        0,
+        0,
+        0,
+        0,
+    )
     return {
         "failing_since": _format_epoch(first_failure_at),
         "failure_count": failure_count,
-        "last_alert": _format_epoch(last_notified_at),
+        "last_alert": _format_epoch(max(last_notified_at, last_immediate_at)),
     }
 
 
@@ -610,7 +621,11 @@ def _render_healthcheck_detail(request, check_id, *, conflict=None, page_path=No
             CheckNotificationState.objects.using(alias)
             .filter(health_check_id=check_id)
             .values_list(
-                "held_since", "failure_count", "first_failure_at", "last_notified_at"
+                "held_since",
+                "failure_count",
+                "first_failure_at",
+                "last_notified_at",
+                "last_immediate_at",
             )
             .first()
         )
