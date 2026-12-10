@@ -1319,6 +1319,12 @@ timestamp warning fails.
 Warning digests include a complete prefix of warnings and the exact omitted count
 within 3,800 characters, including Markdown escapes and the overflow summary.
 
+To look up a check omitted from the digest, run
+`uv run src/django/manage.py send_warning_digest --list` on the Nyxmon host.
+It prints every open warning locally, one check name and UTC start date per line
+(`since unknown` when unavailable). Use `--dry-run` for the size-limited
+digest preview. Both modes run without contacting Telegram.
+
 The active Django `send_warning_digest` command uses the Python Telegram helper.
 It reports success only after a 2xx response containing a valid UTF-8 JSON object
 with literal `ok: true`. Empty, HTML, malformed, duplicate-member and negative

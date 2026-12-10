@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Local warning list
+
+- `send_warning_digest --list` prints the name and start date of every open
+  warning, including checks omitted from the Telegram digest.
+
 ### Legacy check cleanup per service
 
 - `find_legacy_checks --service-id ID` lists, disables or deletes legacy checks

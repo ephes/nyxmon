@@ -6,6 +6,7 @@ nothing when no warning is open.
 Usage:
     python manage.py send_warning_digest
     python manage.py send_warning_digest --dry-run
+    python manage.py send_warning_digest --list
 """
 
 import asyncio
@@ -127,7 +128,14 @@ class Command(BaseCommand):
     help = "Send all open warnings as one silent Telegram message."
 
     def add_arguments(self, parser):
-        parser.add_argument(
+        modes = parser.add_mutually_exclusive_group()
+        modes.add_argument(
+            "--list",
+            dest="list_warnings",
+            action="store_true",
+            help="List every open warning and its start date locally",
+        )
+        modes.add_argument(
             "--dry-run",
             action="store_true",
             help="Print the digest instead of sending it",
@@ -135,6 +143,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         warnings = open_warnings()
+        if options["list_warnings"]:
+            for warning in warnings:
+                name = sanitize_untrusted_text(warning.name)
+                self.stdout.write(f"{name} (since {warning.since})")
+            if not warnings:
+                self.stdout.write("No open warnings.")
+            return
         if not warnings:
             self.stdout.write("No open warnings; nothing to send.")
             return

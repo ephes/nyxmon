@@ -103,6 +103,37 @@ def test_dry_run_prints_and_sends_nothing(make_check):
     send.assert_not_awaited()
 
 
+def test_local_list_includes_every_warning_even_when_digest_is_truncated(make_check):
+    names = [f"check {i:03}" for i in range(24)]
+    for name in names:
+        make_check(name, warning("x" * 200), first_failure_at=1793491200)
+    make_check("suppressed", (ResultStatus.WARNING, {"notification_suppressed": True}))
+    make_check("über\nNacht", warning())
+
+    with patch(SEND, new_callable=AsyncMock, return_value=True) as send:
+        preview = run(dry_run=True)
+        output = StringIO()
+        call_command("send_warning_digest", "--list", stdout=output)
+        send.assert_not_awaited()
+        run()
+    message = send.await_args.args[0]
+    for digest in (preview, message):
+        assert len(digest.rstrip("\n")) <= MAX_MESSAGE_CHARS
+        assert "more in NyxBoard" in digest
+        assert names[-1] not in digest
+    assert output.getvalue().splitlines() == [
+        *(f"{name} (since 2026-11-01)" for name in names),
+        "über?Nacht (since unknown)",
+    ]
+
+
+def test_empty_local_list(make_check):
+    make_check("healthy", (ResultStatus.OK, {}))
+    with patch(SEND, new_callable=AsyncMock) as send:
+        assert run(list_warnings=True) == "No open warnings.\n"
+    send.assert_not_awaited()
+
+
 def test_confirmed_digest_survives_stdout_failure(make_check):
     make_check("standing", warning())
     out = StringIO()
