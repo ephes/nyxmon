@@ -161,7 +161,7 @@ logs SERVICE="nyxmon" HOST="macmini" LINES="100":
 deploy-help:
     @echo "NyxMon is deployed from ops-control, not from this repository:"
     @echo ""
-    @echo "  cd {{OPS_CONTROL}} && just deploy-one nyxmon"
+    @printf '%s\n' {{quote("  cd " + quote(OPS_CONTROL) + " && just deploy-one nyxmon")}}
     @echo ""
     @echo "ops-control (pyinfra) runs the ops-deploy service services/nyxmon;"
     @echo "see docs/PYINFRA.md there for dry runs, backups and removal."

@@ -364,9 +364,11 @@ restart.
 When upgrading an existing installation, run `python manage.py migrate` so
 migrations `0011_checknotificationstate`,
 `0012_notification_reminder_timestamps` and `0013_site_connectivity_state` own
-those tables. The ops-deploy `services/nyxmon` deploy runs Django migrations automatically.
-The worker applies the same schema upgrade idempotently on start, so either
-order is safe.
+those tables. The ops-deploy `services/nyxmon` deploy runs Django migrations
+automatically before it starts the agent. Migrations must complete first: the
+Rust agent runs no DDL, checks the schema at startup and exits when a required
+migration is missing. (The retired Python agent applied the same upgrade
+itself on start.)
 
 Migration `0013_site_connectivity_state` adds three more columns to
 `check_notification_state`: `held_since` (epoch of the first sample of the
@@ -475,8 +477,9 @@ NyxBoard has no login of its own by default; access control is left to the
 reverse proxy. The ops-deploy `services/nyxmon` deployment puts NyxBoard behind a Traefik dual
 router: LAN and Tailscale clients reach it directly, public clients must pass
 HTTP basic auth. Setting `NYXBOARD_REQUIRE_LOGIN=true` adds an application
-login *inside* that layer. It does not replace the Traefik router, and the
-deploy templates do not set it; the default leaves behaviour unchanged.
+login *inside* that layer. It does not replace the Traefik router. The setting
+is off by default; the production deployment turns it on (`require_login=True`
+in ops-control's `nyxmon_config()`, `pyinfra_support/services.py`).
 
 When enabled:
 
@@ -502,13 +505,16 @@ To enable it:
    needed) by running `manage.py createsuperuser` with the web service's
    settings module and environment, or `just manage createsuperuser` in
    development.
-2. Add `NYXBOARD_REQUIRE_LOGIN=true` to the web service's environment, for
-   example the site `.env` file the ops-deploy `services/nyxmon` deploy
-   renders from its `NyxmonConfig` (`require_login`), or the `.env` file next to
-   `src/django` for a local run.
-3. Restart the web service.
+2. Set `NYXBOARD_REQUIRE_LOGIN=true` in the web service's environment. For a
+   deployment managed by ops-control, set `require_login` in the `NyxmonConfig`
+   ops-control passes to ops-deploy `services/nyxmon` and deploy
+   (`just deploy-one nyxmon`); the deploy renders the site `.env` from that
+   configuration, so a hand edit of the `.env` is undone by the next deploy.
+   For a local run, use the `.env` file next to `src/django`.
+3. Restart the web service (the deploy does this itself).
 
-To turn it off again, remove the variable (or set it to `false`) and restart.
+To turn it off again, set it to `false` the same way (or remove the variable
+from a local `.env`) and restart.
 The Django admin keeps its own staff login regardless of this setting.
 
 The login needs HTTPS in the deployed configuration.

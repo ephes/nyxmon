@@ -50,3 +50,8 @@ def test_logs_delegates_to_ops_control_read_only_recipe():
     assert result.stderr.strip() == (
         "cd '/ops' && just logs 'nyxmon-monitor' 'macmini' '100'"
     )
+
+
+def test_deploy_help_prints_a_shell_quoted_ops_control_path():
+    result = just("--set", "OPS_CONTROL", "/x/ops control", "deploy-help")
+    assert "  cd '/x/ops control' && just deploy-one nyxmon\n" in result.stdout

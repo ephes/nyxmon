@@ -14,9 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   They called playbooks that no longer exist in ops-control, and `push`
   rsynced with `--delete` into `/opt/apps/nyxmon/site/`, which is not the live
   layout. `just deploy-help` now points at ops-control
-  (`just deploy-one nyxmon`), and `just logs [SERVICE] [HOST] [N]` follows a
-  unit's journal read-only through ops-control's `just logs`. No recipe here
-  changes a host.
+  (`just deploy-one nyxmon`). No recipe here changes a host.
+- `just logs` replaces `logs` and `logs-follow`: `just logs [SERVICE] [HOST]
+  [N]` (defaults `nyxmon`, `macmini`, 100) always follows the unit's journal
+  read-only through ops-control's `just logs`. The line count moved to the
+  third argument: `just logs 200` now names a unit `200`; use
+  `just logs nyxmon macmini 200`.
 - CLAUDE.md, AGENTS.md, the README, `agent-rs/README.md` and the Sphinx docs
   name the ops-deploy service `services/nyxmon` instead of the archived
   ops-library `nyxmon_deploy` role. The README marks `start-agent` as local
