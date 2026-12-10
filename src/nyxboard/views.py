@@ -2,7 +2,7 @@ from django.db import transaction
 from django.utils.crypto import constant_time_compare
 from django.db.models import Case, F, PositiveIntegerField, Prefetch, Q, When
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse
+from django.http import JsonResponse, QueryDict
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
@@ -10,6 +10,7 @@ import json
 import re
 from datetime import datetime, timezone
 from time import time
+from urllib.parse import urlsplit
 
 from .auth import nyxboard_login_required
 from .deletion import DELETE_CONFLICT, delete_confirmed, deletion_revision
@@ -568,21 +569,29 @@ def _failure_facts(state):
     }
 
 
-def _render_healthcheck_detail(request, check_id, *, conflict=None):
+def _render_healthcheck_detail(request, check_id, *, conflict=None, page_path=None):
     """Render the detail page, newest results or the page before ``?before=``.
+
+    ``page_path`` is the validated same-site path the page's forms return to;
+    it defaults to the current request path. Its ``before`` parameter selects
+    the result page, so a conflict answered from a POST keeps the page the
+    form was submitted from.
 
     The check, its result page, the newest results for the status, and the
     notification state are read in one transaction, so the page shows one
     snapshot. Only ``Result.data`` is rendered; ``HealthCheck.data`` may carry
     password references and never reaches the template.
     """
+    if page_path is None:
+        page_path = request.get_full_path()
+    before_raw = QueryDict(urlsplit(page_path).query).get("before")
     alias = HealthCheck.objects.db
     with transaction.atomic(using=alias):
         health_check = get_object_or_404(
             HealthCheck.objects.using(alias).select_related("service"), id=check_id
         )
         ordered = health_check.results.using(alias).order_by(*RECENT_RESULT_ORDERING)
-        before = _detail_before(health_check, request.GET.get("before"), using=alias)
+        before = _detail_before(health_check, before_raw, using=alias)
         page = ordered
         if before is not None:
             created_at, result_id = before
@@ -635,6 +644,7 @@ def _render_healthcheck_detail(request, check_id, *, conflict=None):
             "next_check": _format_epoch(health_check.next_check_time),
             "definition_revision": check_definition_revision(health_check),
             "conflict": conflict,
+            "page_path": page_path,
         },
         status=409 if conflict else 200,
     )
@@ -885,8 +895,8 @@ def healthcheck_update_status(request, check_id):
     return _card_response(request, check_id)
 
 
-def _page_action_redirect(request, check_id):
-    """Return the redirect for a plain form POST from a page, or ``None``.
+def _page_action_target(request, check_id):
+    """Return where a plain form POST from a page goes back to, or ``None``.
 
     The card's htmx requests get the card partial back. A plain form POST
     (no ``HX-Request`` header) that names a ``next`` target is answered with
@@ -901,8 +911,8 @@ def _page_action_redirect(request, check_id):
     if target.startswith("/") and url_has_allowed_host_and_scheme(
         target, allowed_hosts=set(), require_https=request.is_secure()
     ):
-        return redirect(target)
-    return redirect("nyxboard:healthcheck_detail", check_id=check_id)
+        return target
+    return reverse("nyxboard:healthcheck_detail", args=[check_id])
 
 
 @nyxboard_login_required
@@ -912,7 +922,10 @@ def healthcheck_trigger(request, check_id):
     health_check = get_object_or_404(HealthCheck, pk=check_id)
     # Scheduling must not overwrite an active lease or configuration.
     HealthCheck.objects.filter(pk=health_check.pk).update(next_check_time=int(time()))
-    return _page_action_redirect(request, check_id) or _card_response(request, check_id)
+    target = _page_action_target(request, check_id)
+    if target is not None:
+        return redirect(target)
+    return _card_response(request, check_id)
 
 
 @nyxboard_login_required
@@ -921,13 +934,16 @@ def healthcheck_toggle_disabled(request, check_id):
         return redirect("nyxboard:dashboard")
     health_check = get_object_or_404(HealthCheck, pk=check_id)
     changed = _quick_toggle(health_check, request.POST.get("definition_revision"))
-    page_redirect = _page_action_redirect(request, check_id)
-    if page_redirect is None:
+    target = _page_action_target(request, check_id)
+    if target is None:
         return _card_response(request, check_id, conflict=not changed)
     if not changed:
-        # A stale definition is refused; show the current page with 409.
-        return _render_healthcheck_detail(request, check_id, conflict=EDIT_CONFLICT)
-    return page_redirect
+        # A stale definition is refused: show the page the form came from
+        # (its result page and return target included) with 409.
+        return _render_healthcheck_detail(
+            request, check_id, conflict=EDIT_CONFLICT, page_path=target
+        )
+    return redirect(target)
 
 
 THEME_BODY_LIMIT = 4096

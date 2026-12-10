@@ -10,12 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Dashboard: failure state, actions and older results on the check detail page
 
 - The check detail page shows "Failing since", "Consecutive failures" and
-  "Last alert" from the check's notification state, next to the existing
-  hold-budget notice.
+  "Last alert attempt" from the check's notification state, next to the
+  existing hold-budget notice. The last attempt is stamped before delivery,
+  so a failed send counts too.
 - "Run now" and "Enable"/"Disable" work from the detail page as plain forms.
   A non-htmx POST with a `next` field redirects back (relative same-site
   targets only, otherwise to the detail page); a stale `definition_revision`
-  re-renders the detail page with 409 and a conflict notice. The dashboard
+  re-renders the detail page (same result page and return target) with 409
+  and a conflict notice. The dashboard
   cards' htmx responses are unchanged.
 - "Older results" pages through results ten at a time with
   `?before=<result id>`, in the dashboard's recent-result order; the status

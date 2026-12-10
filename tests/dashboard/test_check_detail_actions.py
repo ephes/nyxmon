@@ -61,7 +61,7 @@ def test_failure_facts_from_notification_state(client, check):
     shown = facts(response)
     assert shown["Failing since"] == "Dec 9, 22:05 UTC"
     assert shown["Consecutive failures"] == "4"
-    assert shown["Last alert"] == "Dec 10, 07:40 UTC"
+    assert shown["Last alert attempt"] == "Dec 10, 07:40 UTC"
     # The check configuration is never rendered.
     assert b"check-config-secret" not in response.content
 
@@ -74,14 +74,14 @@ def test_failure_facts_before_the_first_alert(client, check):
     shown = facts(client.get(detail_url(check)))
     assert shown["Failing since"] == "Dec 9, 22:05 UTC"
     assert shown["Consecutive failures"] == "0"
-    assert shown["Last alert"] == "None in this incident"
+    assert shown["Last alert attempt"] == "None in this incident"
 
 
 def test_failure_facts_without_state_row(client, check):
     shown = facts(client.get(detail_url(check)))
     assert shown["Failing since"] == "Not failing"
     assert shown["Consecutive failures"] == "0"
-    assert shown["Last alert"] == "None in this incident"
+    assert shown["Last alert attempt"] == "None in this incident"
 
 
 # --------------------------------------------------------------------------
@@ -188,6 +188,31 @@ def test_plain_toggle_conflict_renders_detail_with_409(client, check):
         check_definition_revision(check)
     )
     assert b"check-config-secret" not in response.content
+
+
+def test_conflict_keeps_return_target_and_result_page(client, check):
+    newest_first = make_results(check, 15)
+    page = detail_url(check, before=newest_first[9])
+    stale = check_definition_revision(check)
+    HealthCheck.objects.filter(pk=check.pk).update(url="https://changed.example")
+    url = reverse("nyxboard:healthcheck_toggle_disabled", kwargs={"check_id": check.id})
+    response = client.post(url, {"definition_revision": stale, "next": page})
+    assert response.status_code == 409
+    assert page_ids(response) == newest_first[10:]
+    soup = BeautifulSoup(response.content, "html.parser")
+    toggle = soup.select("form.detail-action-form")[-1]
+    retry = {
+        field["name"]: field["value"]
+        for field in toggle.select("input[type=hidden]")
+        if field["name"] != "csrfmiddlewaretoken"
+    }
+    assert retry["next"] == page
+    # Submitting the refreshed form succeeds and returns to the same page.
+    again = client.post(url, retry)
+    assert again.status_code == 302
+    assert again["Location"] == page
+    check.refresh_from_db()
+    assert check.disabled is True
 
 
 # --------------------------------------------------------------------------

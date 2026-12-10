@@ -45,9 +45,11 @@ detail page mark disabled checks with a "Disabled" badge.
 The check detail page lists the check interval, whether the check is disabled
 and the next scheduled check time (UTC). From the agent's notification state it
 adds "Failing since" (first failing or warning sample of the current incident),
-"Consecutive failures" and "Last alert" (last external notification of the
-current incident); an OK sample resets all three, and a check that never failed
-shows "Not failing", 0 and "None in this incident". Each result shows its
+"Consecutive failures" and "Last alert attempt" (when the agent last decided
+to alert for the current incident; it is stamped before delivery, so a failed
+send still counts, and warnings that go to the weekly digest never set it); an
+OK sample resets all three, and a check that never failed shows "Not failing",
+0 and "None in this incident". Each result shows its
 stored data as indented JSON, ten per page, newest first; "Older results" pages
 back with `?before=<result id>` in the same order as the status calculation
 (newest timestamp, then highest id). An unknown `before` value, or one that
@@ -72,7 +74,8 @@ to `next` when it is a relative path on this site, otherwise to the check's
 detail page; off-site targets are never followed. Enable/Disable keeps the
 `definition_revision` check: when the check changed since the page was
 loaded, nothing is toggled and the detail page comes back with status 409, a
-conflict notice and the current revision. The dashboard cards' htmx requests,
+conflict notice, the current revision and the same result page and return
+target, so submitting again works. The dashboard cards' htmx requests,
 and POSTs without `next`, still get the card partial.
 
 ### Editing definitions

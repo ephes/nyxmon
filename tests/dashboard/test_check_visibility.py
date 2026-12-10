@@ -93,7 +93,7 @@ def test_detail_renders_result_data_as_indented_json(client, service):
         "Next check": "Dec 10, 09:30 UTC",
         "Failing since": "Not failing",
         "Consecutive failures": "0",
-        "Last alert": "None in this incident",
+        "Last alert attempt": "None in this incident",
     }
     assert not soup.select(".disabled-badge")
 
