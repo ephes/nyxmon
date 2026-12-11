@@ -1563,7 +1563,18 @@ unknown service ID exits with an error. An existing service with no legacy
 checks reports an empty inventory and exits successfully. Omit the filter to
 inventory all services.
 
-Inventory reads definition/service metadata in keyset batches of 100 up to the
+For an automated inventory, redirect the read-only summary to a file:
+
+```shell
+uv run src/django/manage.py find_legacy_checks --summary-json --service-id 42 > legacy-checks.json
+```
+
+The JSON array contains one object per observed legacy type, sorted by
+`check_type`, with integer `enabled_count` and `disabled_count` fields.
+An empty selection returns `[]`. Omit `--service-id` for fleet-wide counts.
+The summary is mutually exclusive with `--disable` and `--delete`.
+
+The interactive listing and cleanup inventory read definition/service metadata in keyset batches of 100 up to the
 initial highest legacy ID, closing each query before display. An anonymous
 on-disk receipt retains only IDs and opaque revisions until confirmation;
 credentials and whole model inventories are not spooled. No writes happen before

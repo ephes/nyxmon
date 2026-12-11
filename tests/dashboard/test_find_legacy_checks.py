@@ -1,3 +1,4 @@
+import json
 from io import StringIO
 
 import pytest
@@ -370,3 +371,46 @@ def test_empty_service_and_unknown_id_have_distinct_outcomes():
     output = StringIO()
     call_command("find_legacy_checks", stdout=output)
     assert "Found 1 check(s)" in output.getvalue()
+
+
+def test_summary_json_counts_legacy_types_in_scope():
+    selected = Service.objects.create(name="selected")
+    other = Service.objects.create(name="other")
+    empty = Service.objects.create(name="empty")
+    for service, kind, disabled in [
+        (selected, "obsolete", True),
+        (selected, "custom", False),
+        (selected, "custom", False),
+        (selected, "custom", True),
+        (other, "custom", True),
+        (empty, "http", False),
+    ]:
+        HealthCheck.objects.create(
+            service=service, name="example", check_type=kind, disabled=disabled
+        )
+
+    def summary(*args):
+        output = StringIO()
+        call_command("find_legacy_checks", "--summary-json", *args, stdout=output)
+        return json.loads(output.getvalue())
+
+    obsolete = {"check_type": "obsolete", "enabled_count": 0, "disabled_count": 1}
+    custom = {"check_type": "custom", "enabled_count": 2, "disabled_count": 1}
+    assert summary("--service-id", str(selected.pk)) == [custom, obsolete]
+    assert summary() == [{**custom, "disabled_count": 2}, obsolete]
+    assert summary("--service-id", str(empty.pk)) == []
+    with pytest.raises(CommandError, match="Unknown service ID"):
+        summary("--service-id", "-1")
+
+
+@pytest.mark.parametrize("action", ["disable", "delete"])
+@pytest.mark.parametrize("keywords", [False, True])
+def test_summary_rejects_cleanup_before_query(
+    action, keywords, django_assert_num_queries
+):
+    args = [] if keywords else ["--summary-json", f"--{action}"]
+    options = {"summary_json": True, action: True} if keywords else {}
+    output = StringIO()
+    with django_assert_num_queries(0), pytest.raises(CommandError):
+        call_command("find_legacy_checks", *args, **options, stdout=output)
+    assert output.getvalue() == ""

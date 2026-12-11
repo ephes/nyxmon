@@ -24,7 +24,7 @@ from itertools import islice
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, connections, router, transaction
-from django.db.models import F
+from django.db.models import Count, F, Q
 
 from nyxboard.forms import DEFINITION_FIELDS, check_definition_revision
 from nyxboard.models import HealthCheck, Service
@@ -61,6 +61,11 @@ class Command(BaseCommand):
         )
         group = parser.add_mutually_exclusive_group()
         group.add_argument(
+            "--summary-json",
+            action="store_true",
+            help="Print enabled and disabled counts per legacy type as JSON",
+        )
+        group.add_argument(
             "--disable",
             action="store_true",
             help="Disable all found legacy checks (default: list only)",
@@ -72,6 +77,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        # call_command keyword options can bypass argparse's exclusion group.
+        if options["summary_json"] and (options["disable"] or options["delete"]):
+            raise CommandError(
+                "--summary-json cannot be used with --disable or --delete."
+            )
         checks = HealthCheck.objects.all()
         write_db = None
         if options["delete"] or options["disable"]:
@@ -92,6 +102,17 @@ class Command(BaseCommand):
             checks = checks.filter(service_id=service_id)
             scope = f" for service ID {service_id}"
         candidates = checks.exclude(check_type__in=SUPPORTED_CHECK_TYPES)
+        if options["summary_json"]:
+            counts = (
+                candidates.values("check_type")
+                .annotate(
+                    enabled_count=Count("pk", filter=Q(disabled=False)),
+                    disabled_count=Count("pk", filter=Q(disabled=True)),
+                )
+                .order_by("check_type")
+            )
+            self.stdout.write(json.dumps(list(counts)))
+            return
         horizon = candidates.order_by("-pk").values_list("pk", flat=True).first()
         if horizon is None:
             self._report_no_candidates(scope)

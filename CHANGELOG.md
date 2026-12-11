@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Legacy check inventory
+
+- `find_legacy_checks --summary-json` reports enabled and disabled counts per
+  legacy check type across all services or for a selected `--service-id`.
+
 ### Local warning list
 
 - `send_warning_digest --list` prints the name and start date of every open
