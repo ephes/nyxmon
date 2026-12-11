@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Python 3.15
 
-- granian 2.8.10 and uvloop 0.24.0, the first releases with CPython 3.15
-  wheels (uvloop also supports 3.14 now): production runs Python 3.15.3.
-  watchfiles 1.3.0 for the development server. granian 2.8 needs
+- granian 2.8.10 and uvloop 0.24.0, which ship CPython 3.15 wheels (the
+  locked 2.7.4 and 0.21.0 did not): production runs Python 3.15.3. watchfiles
+  1.3.0 for the documentation live-reload server (`sphinx-autobuild`). granian 2.8 needs
   `net.ipv4.tcp_migrate_req` only with more than one worker; the unit runs one.
   Django 5.2.20 stays: it does not list Python 3.15 (Django 6.1.3 is the
   first that does); the suite passes on 3.15.3, and Django sites on 5.2 and 6.0
