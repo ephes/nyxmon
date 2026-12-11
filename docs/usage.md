@@ -270,6 +270,10 @@ uv run start-agent --db /path/to/database.sqlite
 - `--log-level`: Set the logging level (default: INFO)
 - `--enable-telegram`: Enable Telegram notifications
 
+The local Python agent accepts 1 through 9223372036854775807 whole seconds
+for all three time options. To turn off pruning, pass `--disable-cleaner`.
+The same bounds apply with pruning disabled.
+
 ### Running the Django Dashboard
 
 ```bash

@@ -160,8 +160,14 @@ uv run start-agent --db /path/to/database.sqlite
 Options:
 - `--db`: Path to SQLite database file (required)
 - `--interval`: Check interval in seconds (default: 5)
+- `--cleanup-interval`: Seconds between cleanup runs (default: 3600)
+- `--retention-period`: Seconds to keep results (default: 86400)
+- `--disable-cleaner`: Turn off cleanup
 - `--log-level`: Set the logging level (default: INFO)
 - `--enable-telegram`: Enable Telegram notifications
+
+All three time options accept whole seconds from 1 through 9223372036854775807,
+including when `--disable-cleaner` is set.
 
 ### Running the Django dashboard
 

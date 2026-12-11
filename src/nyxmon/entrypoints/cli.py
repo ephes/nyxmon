@@ -35,6 +35,21 @@ def setup_logging(log_level: str) -> None:
     logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
+def _validate_timing(
+    check_interval: int, cleanup_interval: int, retention_period: int
+) -> None:
+    maximum = 2**63 - 1
+    for option, seconds in (
+        ("--interval", check_interval),
+        ("--cleanup-interval", cleanup_interval),
+        ("--retention-period", retention_period),
+    ):
+        if type(seconds) is not int or not 1 <= seconds <= maximum:
+            raise ValueError(
+                f"{option} must be a whole number of seconds from 1 to {maximum}"
+            )
+
+
 async def run_monitoring_services(
     store,
     check_interval,
@@ -45,6 +60,7 @@ async def run_monitoring_services(
     enable_telegram=False,
 ):
     """Async function to run the monitoring services (collector and cleaner)"""
+    _validate_timing(check_interval, cleanup_interval, retention_period)
     if enable_telegram:
         notifier = AsyncTelegramNotifier()
         logger.info("Telegram notifications enabled")
@@ -148,6 +164,11 @@ def start_agent():
     )
 
     args = parser.parse_args()
+
+    try:
+        _validate_timing(args.interval, args.cleanup_interval, args.retention_period)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     # Configure logging
     setup_logging(args.log_level)
