@@ -2,9 +2,8 @@
 
 ## Runtime Settings
 
-The production Rust agent is configured primarily through CLI flags. When running
-`nyxmon-agent`, you can provide the following flags (the retired Python
-`uv run start-agent` command retains its legacy behavior):
+The production Rust agent (`nyxmon-agent`) and the local Python agent
+(`uv run start-agent`) accept the following flags:
 
 - `--db`: Path to the SQLite database file (required)
 - `--interval`: Polling interval in seconds (default: 5)
@@ -14,6 +13,10 @@ The production Rust agent is configured primarily through CLI flags. When runnin
 - `--disable-cleaner`: Skip starting the results cleaner
 - `--log-level`: Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`)
 - `--enable-telegram`: Turn on Telegram notifications (requires credentials below)
+
+The local Python agent accepts 1 through 9223372036854775807 whole seconds
+for all three time options. To turn off pruning, pass `--disable-cleaner`.
+The same bounds apply with pruning disabled.
 
 ### Result Cleanup
 
