@@ -9,6 +9,9 @@ Usage:
     # List all legacy checks (dry run)
     python manage.py find_legacy_checks
 
+    # Count by type as JSON (read-only, incompatible with --disable and --delete)
+    python manage.py find_legacy_checks --summary-json
+
     # Disable all legacy checks
     python manage.py find_legacy_checks --disable
 
@@ -50,7 +53,7 @@ SUPPORTED_CHECK_TYPES = [
 
 class Command(BaseCommand):
     help = (
-        "Find and optionally disable health checks with legacy/unsupported check types"
+        "List, summarize, disable or delete health checks with legacy/unsupported types"
     )
 
     def add_arguments(self, parser):
