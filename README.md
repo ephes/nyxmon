@@ -162,6 +162,7 @@ Options:
 - `--interval`: Check interval in seconds (default: 5)
 - `--cleanup-interval`: Seconds between cleanup runs (default: 3600)
 - `--retention-period`: Seconds to keep results (default: 86400)
+- `--batch-size`: Maximum number of old results deleted per batch (default: 1000)
 - `--disable-cleaner`: Turn off cleanup
 - `--log-level`: Set the logging level (default: INFO)
 - `--enable-telegram`: Enable Telegram notifications

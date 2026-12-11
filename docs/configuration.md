@@ -2,9 +2,8 @@
 
 ## Runtime Settings
 
-The production Rust agent is configured primarily through CLI flags. When running
-`nyxmon-agent`, you can provide the following flags (the retired Python
-`uv run start-agent` command retains its legacy behavior):
+The production Rust agent (`nyxmon-agent`) and the local Python agent
+(`uv run start-agent`) accept the following flags:
 
 - `--db`: Path to the SQLite database file (required)
 - `--interval`: Polling interval in seconds (default: 5)
