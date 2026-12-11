@@ -3,6 +3,7 @@ import logging
 import os
 import secrets
 import unicodedata
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
@@ -57,6 +58,30 @@ def _reject_json_constant(value: str) -> None:
     raise ValueError("invalid JSON constant")
 
 
+#: Deepest array/object nesting accepted in an acknowledgement. CPython 3.14.11
+#: and 3.15 decode far deeper documents without a ``RecursionError``.
+TELEGRAM_MAX_JSON_DEPTH = 64
+
+
+def _nested_too_deep(value: Any, limit: int) -> bool:
+    """Whether arrays/objects nest deeper than ``limit``; one iterator per open level."""
+    if not isinstance(value, dict | list):
+        return False
+    stack: list[Iterator[Any]] = [
+        iter(value.values() if isinstance(value, dict) else value)
+    ]
+    while stack:
+        for child in stack[-1]:
+            if isinstance(child, dict | list):
+                if len(stack) >= limit:
+                    return True
+                stack.append(iter(child.values() if isinstance(child, dict) else child))
+                break
+        else:
+            stack.pop()
+    return False
+
+
 async def _read_telegram_json(resp: httpx.Response) -> Any:
     """Read a bounded, uncompressed reply and parse it as strict JSON."""
     # Do not expand a compressed body before enforcing the cap.
@@ -68,13 +93,16 @@ async def _read_telegram_json(resp: httpx.Response) -> Any:
             raise ValueError("oversized acknowledgement")
         body.extend(chunk)
     try:
-        return json.loads(
+        parsed = json.loads(
             body.decode("utf-8"),
             object_pairs_hook=_telegram_json_object,
             parse_constant=_reject_json_constant,
         )
     except RecursionError:
         raise ValueError("deeply nested acknowledgement") from None
+    if _nested_too_deep(parsed, TELEGRAM_MAX_JSON_DEPTH):
+        raise ValueError("deeply nested acknowledgement")
+    return parsed
 
 
 def _is_markdown_parse_refusal(parsed: Any) -> bool:

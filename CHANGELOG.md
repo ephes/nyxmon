@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Python 3.15
+
+- granian 2.8.10 and uvloop 0.24.0, the first releases with CPython 3.15
+  wheels (uvloop also supports 3.14 now): production runs Python 3.15.3.
+  watchfiles 1.3.0 for the development server. granian 2.8 needs
+  `net.ipv4.tcp_migrate_req` only with more than one worker; the unit runs one.
+- `config.wsgi_proxy` sets the request scheme from `X-Forwarded-Proto` of a
+  trusted (loopback) peer again: granian 2.8's proxy wrapper applies it only
+  together with `X-Forwarded-For`, so loopback health and freshness probes,
+  which send only the proto, would have been redirected to HTTPS.
+- Telegram acknowledgements nested deeper than 64 arrays/objects are rejected
+  explicitly; CPython 3.14.11 and 3.15 decode far deeper JSON without a
+  `RecursionError`.
+
 ### Legacy check inventory
 
 - `find_legacy_checks --summary-json` reports enabled and disabled counts per
