@@ -2,7 +2,7 @@
 
 Exactly one monitoring agent (Python or the Rust port in ``agent-rs/``) may
 run against a database. Both take a non-blocking exclusive ``flock`` on
-``<db path>.agent.lock`` before touching the database and hold it until the
+``<canonical db path>.agent.lock`` before touching the database and hold it until the
 process exits (agent-rs/PLAN.md section 3.6). The lock is a separate file:
 ``flock`` on the database itself would interfere with SQLite's own locks.
 
@@ -29,7 +29,7 @@ class AgentLockHeld(RuntimeError):
 
 
 def agent_lock_path(db_path: str | os.PathLike[str]) -> Path:
-    """Return ``<db path>.agent.lock``, derived from the path as given."""
+    """Append the lock suffix to the supplied path. Acquisition passes the canonical path."""
     return Path(f"{os.fspath(db_path)}{LOCK_SUFFIX}")
 
 

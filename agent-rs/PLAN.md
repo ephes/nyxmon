@@ -770,8 +770,8 @@ default `timeout=5.0`), `PRAGMA foreign_keys = ON` (Python sets it in
 `_persist_check_result_async`; enabling it for every agent transaction is
 safe because every insert targets an existing check inside the same
 transaction and no agent delete has FK children), opened with
-`SQLITE_OPEN_READ_WRITE` only (no `CREATE`: the file must exist, like the
-`db_path.exists()` check in `cli.py:start_agent`). A panicking closure or a
+`SQLITE_OPEN_READ_WRITE` only (no `CREATE`: the file must exist, as
+Python’s `lock_agent_database` also requires). A panicking closure or a
 dead actor thread is fatal: log and exit 1 (systemd restarts the unit).
 
 A sent operation finishes in FIFO order even if its awaiting task is cancelled,

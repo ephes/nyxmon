@@ -190,8 +190,8 @@ fn retire_connection(connection: Connection) -> rusqlite::Result<()> {
     })
 }
 
-/// The agent's connection: read-write, no create (the file must exist, like
-/// `cli.py:start_agent`'s `db_path.exists()` check), Python's busy timeout,
+/// The agent's connection: read-write, no create (the file must exist, as
+/// Python's `lock_agent_database` also requires), Python's busy timeout,
 /// foreign keys on (Python enables them for the result persistence; every
 /// agent insert targets an existing check, PLAN.md section 3.2).
 fn open_read_write(
