@@ -606,6 +606,15 @@ interval:
 | `503 stale` | it is older, or stamped more than 60 seconds ahead of the web app's clock |
 | `503 missing` | no enabled, scheduled check exists, or none has a stored result yet |
 
+Migration `nyxboard.0017` adds an index on `check_result(health_check_id,
+created_at)`. Apply it before switching the dashboard to the new probe.
+Allow time and disk space to index existing history while SQLite blocks
+other writes. Each future insert also updates the index.
+
+In one SQLite snapshot the probe reads the shortest eligible interval and
+looks up only the newest timestamp per eligible check using the index.
+A check with no results still contributes its interval.
+
 - The status reflects whether results are still being stored, not whether the
   monitored services are healthy: a fresh error result answers 200 like a
   fresh OK result.

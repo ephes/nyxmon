@@ -15,13 +15,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from django.conf import settings
-from django.db.models import Max, Min
+from django.db.models import Max, Min, OuterRef, Subquery
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from .models import HealthCheck
+from .models import HealthCheck, Result
 
 #: A result stamped this far ahead of the web app's clock is not trusted: the
 #: clock has stepped back and the result no longer proves a running monitor.
@@ -68,8 +68,15 @@ def monitor_freshness(request: HttpRequest) -> HttpResponse:
     """
     # One statement, so the interval and the newest result come from the same
     # SQLite snapshot of the enabled checks.
+    # The (health_check_id, created_at) index supplies one timestamp per
+    # check. Checks without results still contribute to the shortest interval.
+    newest = (
+        Result.objects.filter(health_check_id=OuterRef("pk"))
+        .order_by("-created_at")
+        .values("created_at")[:1]
+    )
     found = HealthCheck.objects.filter(disabled=False, check_interval__gt=0).aggregate(
-        shortest=Min("check_interval"), latest=Max("results__created_at")
+        shortest=Min("check_interval"), latest=Max(Subquery(newest))
     )
     shortest, latest = found["shortest"], found["latest"]
     if shortest is None or latest is None:

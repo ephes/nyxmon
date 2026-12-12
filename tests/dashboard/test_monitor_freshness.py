@@ -180,3 +180,49 @@ def test_probe_precedes_the_configurable_admin_prefix():
     from config import urls
 
     assert urls.urlpatterns[0].callback is probes.monitor_freshness
+
+
+def test_shortest_schedule_counts_even_without_results(
+    client, scheduled_check, service_factory, healthcheck_factory
+):
+    hourly = healthcheck_factory(service_factory("Hourly"), check_interval=3600)
+    stored_result(hourly, timedelta(hours=1))
+
+    assert_minimal(client.get(URL), 503, "stale")
+
+
+def test_probe_work_stays_bounded_as_history_grows(
+    client, scheduled_check, django_assert_num_queries
+):
+    stored_result(scheduled_check, timedelta(seconds=10))
+
+    def measure(extra_rows):
+        # Insert backdated results after the fresh one to rule out ordering by ID.
+        with connection.cursor() as cursor:
+            cursor.executemany(
+                "INSERT INTO check_result (health_check_id, created_at, status, data) "
+                "VALUES (%s, %s, %s, %s)",
+                [(scheduled_check.pk, "2026-12-01 00:00:00", ResultStatus.OK, "{}")]
+                * extra_rows,
+            )
+
+        steps = 0
+
+        def count_step():
+            nonlocal steps
+            steps += 1
+            return 0
+
+        db = connection.connection
+        db.set_progress_handler(count_step, 1)
+        try:
+            with django_assert_num_queries(1):
+                response = client.get(URL)
+        finally:
+            db.set_progress_handler(None, 0)
+        assert_minimal(response, 200, "fresh")
+        return steps
+
+    short = measure(500)
+    long = measure(4500)
+    assert 0 < long <= 2 * short

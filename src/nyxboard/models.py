@@ -294,6 +294,11 @@ class Result(models.Model):
 
     class Meta:
         db_table = "check_result"
+        indexes = [
+            models.Index(
+                fields=["health_check", "created_at"], name="result_check_created_idx"
+            )
+        ]
 
     def __str__(self):
         return f"Result {self.id} for {self.health_check} ({self.status})"

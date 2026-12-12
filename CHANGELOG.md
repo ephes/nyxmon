@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `/health/monitor/` now looks up the newest result per enabled, scheduled
+  check without scanning its history. Apply migration `nyxboard.0017` before
+  switching the dashboard and allow time and space for the SQLite index build.
+
 - The local Python agent and Rust agent now share one lock across database
   symlinks. Python rejects multiply linked databases before starting the collector.
   Stop any older Python agent before switching.
