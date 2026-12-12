@@ -42,7 +42,7 @@ def acquire_agent_lock(db_path: str | os.PathLike[str]) -> int:
 def lock_agent_database(db_path: str | os.PathLike[str]) -> tuple[int, Path]:
     """Lock the canonical database and return the descriptor and path for SQLite."""
     database = Path(os.path.realpath(db_path, strict=True))
-    metadata = database.stat()
+    metadata = os.stat(db_path)  # also refuses a path the OS cannot traverse
     if not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink != 1:
         raise OSError(f"database must be a regular file with one hard link: {database}")
 
