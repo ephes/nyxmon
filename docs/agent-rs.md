@@ -168,7 +168,8 @@ same canonical path. Symlinked and relative spellings share ownership. Missing,
 non-regular and hard-linked databases are refused; initialize through Django
 migrations. Lock-file symlinks, FIFOs, directories and hard links are refused.
 Keep the state directory trusted and stable, and never delete the lock file.
-The retired Python agent does not gain these alias guarantees. A second Rust agent exits 1 with
+The local Python agent also locks the canonical database path. Stop older Python
+processes before switching agents. A competing agent exits 1 with
 `another nyxmon agent holds <lock path>; refusing to start` (see "Operations:
 one agent per database" in {doc}`configuration`). A database copy has its
 own lock, so a `--shadow` run on a copy does not conflict with the

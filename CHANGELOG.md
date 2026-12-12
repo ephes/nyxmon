@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The local Python agent and Rust agent now share one lock across database
+  symlinks. Python rejects multiply linked databases before starting the collector.
+  Stop any older Python agent before switching.
+
 - The local Python agent now rejects polling, cleanup and retention times
   outside 1–9223372036854775807 seconds before taking the database lock.
   Use `--disable-cleaner` to turn off pruning.

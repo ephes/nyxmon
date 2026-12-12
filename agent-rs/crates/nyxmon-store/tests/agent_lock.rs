@@ -138,33 +138,29 @@ fn second_rust_agent_exits_1() {
 }
 
 #[test]
-fn rust_agent_refuses_a_database_locked_by_python() {
-    let (_dir, db) = database();
-    let holder = hold(python_child(&db));
-
-    let (status, stderr) = contend(rust_child(&db));
-    assert_eq!(status.code(), Some(1));
-    assert!(stderr.contains(&expected_message(&db)), "{stderr}");
-    match AgentLock::acquire(&db) {
-        Err(LockError::Held { path }) => assert_eq!(path, agent_lock_path(&db)),
-        other => panic!("expected a held lock, got {other:?}"),
+fn python_and_rust_exclude_each_other_across_database_aliases() {
+    let (dir, db) = database();
+    let alias = dir.path().join("alias.sqlite3");
+    std::os::unix::fs::symlink(&db, &alias).unwrap();
+    let other = dir.path().join("other.sqlite3");
+    std::fs::write(&other, b"").unwrap();
+    type LockChild = fn(&Path) -> Command;
+    for (held, competing) in [(&db, &alias), (&alias, &db)] {
+        for python_holds in [true, false] {
+            let (owner, contender): (LockChild, LockChild) = if python_holds {
+                (python_child, rust_child)
+            } else {
+                (rust_child, python_child)
+            };
+            let holder = hold(owner(held));
+            let (status, stderr) = contend(contender(competing));
+            assert_eq!(status.code(), Some(1));
+            assert!(stderr.contains(&expected_message(&db)), "{stderr}");
+            assert!(contend(contender(&other)).0.success());
+            release(holder);
+            assert!(contend(contender(competing)).0.success());
+        }
     }
-
-    release(holder);
-    let lock = AgentLock::acquire(&db).unwrap();
-    assert_eq!(lock.path(), agent_lock_path(&db));
-}
-
-#[test]
-fn python_agent_refuses_a_database_locked_by_rust() {
-    let (_dir, db) = database();
-    let holder = hold(rust_child(&db));
-
-    let (status, stderr) = contend(python_child(&db));
-
-    assert_eq!(status.code(), Some(1));
-    assert!(stderr.contains(&expected_message(&db)), "{stderr}");
-    release(holder);
 }
 
 #[test]

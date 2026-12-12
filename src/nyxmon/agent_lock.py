@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import fcntl
 import os
+import stat
 from pathlib import Path
 
 LOCK_SUFFIX = ".agent.lock"
@@ -33,20 +34,19 @@ def agent_lock_path(db_path: str | os.PathLike[str]) -> Path:
 
 
 def acquire_agent_lock(db_path: str | os.PathLike[str]) -> int:
-    """Take the agent lock of ``db_path`` without blocking.
+    """Take the database lock and return its descriptor. Close it to release."""
+    fd, _ = lock_agent_database(db_path)
+    return fd
 
-    Args:
-        db_path: The monitoring database.
 
-    Returns:
-        The descriptor holding the lock. Keep it open for the lifetime of the
-        process; closing it releases the lock.
+def lock_agent_database(db_path: str | os.PathLike[str]) -> tuple[int, Path]:
+    """Lock the canonical database and return the descriptor and path for SQLite."""
+    database = Path(os.path.realpath(db_path, strict=True))
+    metadata = database.stat()
+    if not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink != 1:
+        raise OSError(f"database must be a regular file with one hard link: {database}")
 
-    Raises:
-        AgentLockHeld: Another process holds the lock.
-        OSError: The lock file cannot be opened or locked.
-    """
-    path = agent_lock_path(db_path)
+    path = agent_lock_path(database)
     # Descriptors are non-inheritable by default (PEP 446).
     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
     try:
@@ -57,4 +57,4 @@ def acquire_agent_lock(db_path: str | os.PathLike[str]) -> int:
     except BaseException:
         os.close(fd)
         raise
-    return fd
+    return fd, database

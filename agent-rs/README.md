@@ -584,8 +584,8 @@ error.
   are refused without waiting. The private lock file is stable: never delete or
   replace it while agents can run. Keep the database and its parent directories
   under trusted ownership, with stable names during operation. Hard-linked
-  databases are unsupported. The retired Python agent is unchanged and does not
-  provide this alias guarantee. `--check-schema` stays read-only without a lock.
+  databases are unsupported. The local Python agent uses the same canonical database
+  and lock paths. Stop older Python processes before switching agents. `--check-schema` stays read-only without a lock.
 
 ## Security dependency backport
 

@@ -157,6 +157,13 @@ Python agent on 2026-10-25 and runs the Rust agent `nyxmon-agent`
 uv run start-agent --db /path/to/database.sqlite
 ```
 
+Stop any older Python agent before upgrading or switching implementations. An
+older process started through a symlink can still hold the alias-specific lock.
+Both current agents resolve the existing database path and hold the sibling
+`<resolved-db>.agent.lock` until process exit. The database must be a regular
+file with a single hard link. Leave the database and lock file in place while
+an agent is running.
+
 Options:
 - `--db`: Path to SQLite database file (required)
 - `--interval`: Check interval in seconds (default: 5)

@@ -1187,8 +1187,9 @@ A second agent logs `another nyxmon agent holds <lock path>; refusing to start`
 and exits 1. A database copy for a `--shadow` run has its own lock. Keep the state
 directory trusted and stable. Never delete or replace a lock file while an agent
 can run: the kernel releases ownership when its holder exits, so a remaining file
-is not a stale lock. The retired Python agent keeps its legacy path-as-given
-behavior and does not gain the Rust alias guarantees.
+is not a stale lock. The local Python agent also locks and opens the canonical database path
+and requires a regular database file with a single hard link. Stop older Python
+agents before an upgrade or handover, since they may hold an alias-specific lock.
 
 ## Operations: the Rust agent
 

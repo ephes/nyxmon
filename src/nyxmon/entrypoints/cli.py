@@ -3,7 +3,6 @@ import logging
 import sys
 import signal
 from contextlib import AsyncExitStack
-from pathlib import Path
 
 import anyio
 import uvloop
@@ -12,7 +11,7 @@ from nyxmon.adapters.cleaner import AsyncResultsCleaner, running_cleaner
 from nyxmon.adapters.collector import AsyncCheckCollector, running_collector
 
 from ..adapters.notification import AsyncTelegramNotifier, LoggingNotifier
-from ..agent_lock import AgentLockHeld, acquire_agent_lock, agent_lock_path
+from ..agent_lock import AgentLockHeld, lock_agent_database
 from ..adapters.repositories import SqliteStore
 from ..bootstrap import bootstrap
 from ..startup_validation import validate_check_types
@@ -173,26 +172,20 @@ def start_agent():
     # Configure logging
     setup_logging(args.log_level)
 
-    # Validate database path
-    db_path = Path(args.db)
-    if not db_path.exists():
-        logger.error(f"Database file not found: {db_path}")
-        sys.exit(1)
-
     # One agent per database, Python or Rust (agent-rs/PLAN.md 3.6). The
     # descriptor stays open, and the lock held, until the process exits.
     global _agent_lock_fd
     try:
-        _agent_lock_fd = acquire_agent_lock(db_path)
+        _agent_lock_fd, db_path = lock_agent_database(args.db)
     except AgentLockHeld as exc:
         logger.error("another nyxmon agent holds %s; refusing to start", exc.path)
         sys.exit(1)
     except OSError as exc:
-        logger.error("cannot take the agent lock %s: %s", agent_lock_path(db_path), exc)
+        logger.error("cannot lock database %s: %s", args.db, exc)
         sys.exit(1)
 
     try:
-        logger.info(f"Initializing monitoring services with database: {args.db}")
+        logger.info(f"Initializing monitoring services with database: {db_path}")
         store = SqliteStore(db_path=db_path)
 
         async def main():

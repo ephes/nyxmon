@@ -50,6 +50,50 @@ def test_second_lock_on_the_same_database_is_refused(db_path: Path) -> None:
     os.close(acquire_agent_lock(db_path))
 
 
+@pytest.mark.parametrize("hold_alias", [False, True])
+def test_database_alias_shares_lock(db_path: Path, hold_alias: bool) -> None:
+    alias = db_path.with_name("alias.sqlite3")
+    alias.symlink_to(db_path)
+    holder, contender = (alias, db_path) if hold_alias else (db_path, alias)
+    fd = acquire_agent_lock(holder)
+    try:
+        with pytest.raises(AgentLockHeld) as exc:
+            acquire_agent_lock(contender)
+        assert exc.value.path == agent_lock_path(db_path.resolve())
+        other = db_path.with_name("other.sqlite3")
+        other.touch()
+        os.close(acquire_agent_lock(other))
+    finally:
+        os.close(fd)
+    os.close(acquire_agent_lock(contender))
+    assert not agent_lock_path(alias).exists()
+
+
+@pytest.mark.parametrize("kind", ["hardlink", "dangling", "directory"])
+def test_invalid_database_fails_before_store(
+    db_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    kind: str,
+) -> None:
+    alias = db_path.with_name("alias")
+    if kind == "hardlink":
+        alias.hardlink_to(db_path)
+    elif kind == "dangling":
+        alias.symlink_to(db_path.with_name("missing"))
+    else:
+        alias.mkdir()
+    monkeypatch.setattr(
+        cli, "SqliteStore", lambda **kwargs: pytest.fail("store opened")
+    )
+    monkeypatch.setattr(sys, "argv", ["start-agent", "--db", str(alias)])
+    with pytest.raises(SystemExit) as exc:
+        cli.start_agent()
+    assert exc.value.code == 1
+    assert str(alias) in caplog.text
+    assert not agent_lock_path(alias).exists()
+
+
 def test_lock_file_is_private(db_path: Path) -> None:
     os.close(acquire_agent_lock(db_path))
     mode = stat.S_IMODE(agent_lock_path(db_path).stat().st_mode)
@@ -87,14 +131,18 @@ def test_start_agent_holds_the_lock_while_running(
 ) -> None:
     observed: list[bool] = []
 
-    async def services(*args, **kwargs) -> None:
+    alias = db_path.with_name("alias.sqlite3")
+    alias.symlink_to(db_path)
+
+    async def services(store, *args, **kwargs) -> None:
+        assert store.db_path == db_path.resolve()
         try:
             os.close(acquire_agent_lock(db_path))
         except AgentLockHeld:
             observed.append(True)
 
     monkeypatch.setattr(cli, "run_monitoring_services", services)
-    monkeypatch.setattr(sys, "argv", ["start-agent", "--db", str(db_path)])
+    monkeypatch.setattr(sys, "argv", ["start-agent", "--db", str(alias)])
     monkeypatch.setattr(cli, "_agent_lock_fd", None)
     try:
         cli.start_agent()
