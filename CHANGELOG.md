@@ -19,6 +19,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outside 1–9223372036854775807 seconds before taking the database lock.
   Use `--disable-cleaner` to turn off pruning.
 
+### Rust agent 0.1.9
+
+- Prepare the Rust agent release `agent-rs-v0.1.9` (crate version 0.1.9), to
+  be built and published locally by `agent-rs/scripts/local_release.py`.
+  Compared with `agent-rs-v0.1.8` (`efa8ad3`) it ships the Rust parts of
+  *DNS checks fall back to a second server* (`dns_servers`, `serde_json`
+  1.0.157, `/` refused in `dns_server` and `source_ip`), *SQLite claim
+  scheduling*, *Rust store* and *Rust agent time dependency* below, the
+  *Rust JSON metrics checks* entries added since 0.1.8 (admitted rules reused
+  for the runtime budget, `Content-Range` rejected, every attempt including
+  the first capped by the remaining execution budget, the default retry
+  budgeted, `max_body_bytes` capped at 16 MiB) and the first entry of
+  *Rust agent result handling* (sample receipt kept when the notifier
+  raises). Schema: unchanged, the agent's minimum migration stays
+  `nyxboard.0015_healthcheck_claim_generation` (`0017` only adds the
+  dashboard's freshness index). Upgrade notes: a json-metrics check with
+  `max_body_bytes` above 16777216 now fails as `configuration_error`; a json-metrics
+  check without `retries`/`retry_delay` and without a positive
+  `max_runtime_seconds` now has a higher runtime estimate (the default retry),
+  which can extend the derived processing lease (see *Rust JSON metrics
+  checks*); DNS checks may
+  switch to `dns_servers` once this release runs.
+
 ### Python 3.15
 
 - granian 2.8.10 and uvloop 0.24.0, which ship CPython 3.15 wheels (the

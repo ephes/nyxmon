@@ -847,7 +847,7 @@ dependencies = [
 
 [[package]]
 name = "nyxmon-agent"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "clap",
  "jiff",
@@ -864,7 +864,7 @@ dependencies = [
 
 [[package]]
 name = "nyxmon-checks"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "base64 0.22.1",
  "cookie_store",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "nyxmon-core"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "indexmap",
  "num-bigint",
@@ -910,7 +910,7 @@ dependencies = [
 
 [[package]]
 name = "nyxmon-notify"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "bytes",
  "http-body-util",
@@ -931,7 +931,7 @@ dependencies = [
 
 [[package]]
 name = "nyxmon-store"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "nyxmon-core",
  "rusqlite",

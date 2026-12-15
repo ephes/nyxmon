@@ -16,7 +16,12 @@ see git history. The Python agent stays in `src/nyxmon` but is not deployed;
 removing it together with its `_ensure_schema` DDL is a separate follow-up.
 
 Releases are cut from the commit that sets the crate version (see
-"Releases" below): `agent-rs-v0.1.8` (2026-11-26: notification
+"Releases" below): `agent-rs-v0.1.9` (2026-12-15: DNS fallback to
+listed servers, JSON metrics `Content-Range` rejection, every attempt capped
+by the remaining execution budget, the default retry budgeted and a 16 MiB
+body limit, sample receipt kept when the notifier raises, legacy SQLite text
+and claim order matching Python, `jiff` log timestamps)
+follows `agent-rs-v0.1.8` (2026-11-26, `efa8ad3`: notification
 request validation and IPv4 fallback order, cancelled checks joined before
 the drain acknowledgement, database generation check at startup, stderr
 writer and flush reporting, suppression selector and timeout handling,
