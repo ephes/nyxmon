@@ -337,3 +337,13 @@ def test_prune_and_end_keep_the_stored_endpoint_base(web, settings):
         f"http://127.0.0.1:9999/maintenance/until/{NOW + 600}/"
     )
     assert ids(plain) == ["aaaa"]
+
+    maintenance.start(["Mail"], 1200, "d", NOW + 60, window_id="dddd")
+    maintenance.end(None, NOW + 70, window_id="dddd", grace_seconds=0)
+    assert data(other)["notification_suppression"]["url"] == (
+        f"http://127.0.0.1:1/maintenance/until/{NOW + 600}/"
+    )
+    maintenance.end(None, NOW + 80, window_id="aaaa", grace_seconds=60)
+    assert data(plain)["notification_suppression"]["url"] == (
+        f"http://127.0.0.1:9999/maintenance/until/{NOW + 140}/"
+    )

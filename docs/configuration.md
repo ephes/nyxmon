@@ -295,8 +295,10 @@ python manage.py maintenance end --service homepage    # every window on it
   ends last. `end --id` ends only that window, so the others keep holding the
   check whichever finishes first; `end` without an id ends every window on
   the named services. With `--grace-seconds` a window is shortened instead
-  of removed. Expired windows are removed by the next `start` or `end`;
-  a block keeps the endpoint base it was written with.
+  of removed. Expired windows are removed by the next `start` or `end`.
+  `start` writes the block with the current `NYXBOARD_MAINTENANCE_BASE_URL`
+  (also when it joins another window); `end` and the cleanup keep the base
+  the block was last written with.
 - Service names are not unique in Nyxmon: a name selects every service with
   it, and `--all` every service.
 - Everything fails open: an expired block, an unreachable endpoint, or a
