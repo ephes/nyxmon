@@ -192,6 +192,14 @@ NYXBOARD_LOGIN_PROXY_HOPS = env.int("NYXBOARD_LOGIN_PROXY_HOPS", default=0)
 # /health/monitor/ answers 503; raised to twice the shortest check interval.
 NYXBOARD_FRESHNESS_SECONDS = env.int("NYXBOARD_FRESHNESS_SECONDS", default=900)
 
+# Base URL the agent uses to reach this app's maintenance-window endpoint
+# (``manage.py maintenance``). Plain HTTP on loopback: the production settings
+# exempt that path from the HTTPS redirect.
+NYXBOARD_MAINTENANCE_BASE_URL = env.str(
+    "NYXBOARD_MAINTENANCE_BASE_URL",
+    default=f"http://127.0.0.1:{env.int('APP_PORT', default=8000)}",
+)
+
 for _name, _minimum in (
     ("NYXBOARD_LOGIN_FAILURE_LIMIT", 0),
     ("NYXBOARD_LOGIN_ADDRESS_FAILURE_LIMIT", 1),

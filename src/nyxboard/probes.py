@@ -5,9 +5,13 @@ answering when the agent that runs the checks has stopped. The freshness probe
 therefore measures the completion time (``Result.created_at``) of the newest
 result of any enabled check with a positive interval.
 
-The probe is deliberately outside ``nyxboard.urls`` and its login requirement:
-an external watcher cannot log in. Its response carries only a status word,
-never a check name, target or result content.
+The probes are deliberately outside ``nyxboard.urls`` and its login
+requirement: an external watcher (or the agent) cannot log in. Their responses
+carry only a status word or a window's end, never a check name, target or
+result content.
+
+The maintenance-window state is the endpoint ``nyxboard.maintenance`` points a
+check's ``notification_suppression`` at.
 """
 
 from __future__ import annotations
@@ -16,11 +20,12 @@ from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.db.models import Max, Min, OuterRef, Subquery
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from .maintenance import endpoint_payload
 from .models import HealthCheck, Result
 
 #: A result stamped this far ahead of the web app's clock is not trusted: the
@@ -85,3 +90,17 @@ def monitor_freshness(request: HttpRequest) -> HttpResponse:
     if -FUTURE_TOLERANCE <= age <= freshness_limit(shortest):
         return _probe_response("fresh", 200)
     return _probe_response("stale", 503)
+
+
+@never_cache
+@require_safe
+def maintenance_window_state(request: HttpRequest, until: str) -> JsonResponse:
+    """Serve the state of a maintenance window ending at epoch second ``until``.
+
+    Stateless: the window's end is part of the URL that ``nyxboard.maintenance``
+    writes into a check's ``notification_suppression`` block, and the answer
+    depends only on this app's clock. It carries no check name or target, so
+    it needs no login (the agent cannot log in).
+    """
+    now = int(current_time().timestamp())
+    return JsonResponse(endpoint_payload(int(until), now))

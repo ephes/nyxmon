@@ -51,6 +51,9 @@ SECURE_BROWSER_XSS_FILTER = True
 SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_HTTPONLY = True
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)  # noqa
+# The agent fetches the maintenance-window state over plain loopback HTTP and
+# sends no X-Forwarded-Proto; a redirect to HTTPS would fail its fetch open.
+SECURE_REDIRECT_EXEMPT = [r"^maintenance/until/[0-9]{1,12}/$"]
 CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = "DENY"

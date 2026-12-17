@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add maintenance windows: `manage.py maintenance start|end|list` holds the
+  alerts of chosen services (or all) for a bounded time by writing a marked
+  `notification_suppression` block into their checks, served by the new
+  unauthenticated endpoint `/maintenance/until/<epoch>/`. Suppressed failures
+  do not count toward the threshold, so a service still failing after the
+  window alerts as usual. No agent or schema change; see
+  [maintenance windows](docs/configuration.md#maintenance-windows).
+
 - `/health/monitor/` now looks up the newest result per enabled, scheduled
   check without scanning its history. Apply migration `nyxboard.0017` before
   switching the dashboard and allow time and space for the SQLite index build.

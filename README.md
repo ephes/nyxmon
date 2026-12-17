@@ -387,6 +387,9 @@ OpsGate side effects while a maintenance endpoint reports an active or recently
 finished window. Nyxmon still stores the warning/error result with
 `notification_suppressed` metadata, and suppressed failures do not count toward
 the consecutive failure threshold.
+`manage.py maintenance` uses the same mechanism for deploys and other planned
+work: it holds a service's alerts until a window expires or is ended
+([maintenance windows](docs/configuration.md#maintenance-windows)).
 
 ### Creating a Custom Notifier
 

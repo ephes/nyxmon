@@ -261,6 +261,52 @@ rule path/operator and ordinary expiry numbers remain available for provenance.
 This applies to new Rust results; existing history is not rewritten. Avoid putting
 secrets in configured reasons, rule paths or short scalar status/value fields.
 
+#### Maintenance Windows
+
+A maintenance window holds the alerts of whole services for a bounded time,
+for example while a deploy restarts them. It needs no agent change: it writes
+an ordinary `notification_suppression` block into each check of the chosen
+services and points it at the dashboard's stateless endpoint
+`/maintenance/until/<epoch>/`, which answers `{"last_status": "running"}`
+before that epoch second and `"finished"` from it on.
+
+```bash
+python manage.py maintenance start --service homepage --minutes 30 --reason "deploy homepage"
+python manage.py maintenance start --all --minutes 20 --reason "host reboot"
+python manage.py maintenance list
+python manage.py maintenance end --id <window-id>      # the id start printed
+python manage.py maintenance end --service homepage    # every window on it
+```
+
+- `start` prints `window=<id> until=<epoch>` on its first line. Durations are
+  1 minute to 24 hours; the reason (at most 80 printable characters) is shown
+  in the suppressed results' evidence. Service names match
+  case-insensitively; an unknown name fails before anything is written unless
+  `--ignore-missing` is given.
+- While the window runs, failing results are stored with
+  `notification_suppressed` evidence, send no Telegram message or OpsGate
+  ticket, and do not count toward the consecutive-failure threshold. After the
+  window the next failing results count again, so a service that is still
+  broken alerts as usual instead of being swallowed.
+- A check that already has its own `notification_suppression` (a backup grace
+  window, for example) keeps it and is listed as `not covered`.
+- Overlapping windows keep the one that ends last. `end --id` ends only that
+  window, so a deploy that finishes first cannot end a longer window held by
+  another one. `end` removes the block (or, with `--grace-seconds`, shortens
+  it); expired blocks are removed by the next `start` or `end`.
+- Everything fails open: an expired block, an unreachable endpoint, or a
+  window cut short suppresses nothing. Writes compare the stored check data
+  first, so a concurrent dashboard edit or provisioning upsert is never
+  overwritten; such a check is retried and otherwise reported as skipped.
+- A provisioning tool that rewrites check data replaces the block. Tools that
+  should keep it carry over a `notification_suppression` whose
+  `maintenance_window.until` lies in the future when their own definition has
+  no suppression.
+- `NYXBOARD_MAINTENANCE_BASE_URL` (default `http://127.0.0.1:$APP_PORT`) is the
+  base the agent fetches. The production settings exempt the endpoint path
+  from the HTTPS redirect, because the agent fetches it over plain loopback
+  HTTP without proxy headers.
+
 #### Per-Check Notification Policy
 
 A single check can override the global thresholds through a
