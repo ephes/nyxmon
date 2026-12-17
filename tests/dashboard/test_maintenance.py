@@ -42,11 +42,8 @@ def test_start_writes_a_marked_block_and_keeps_own_suppression(web):
     block = data(plain)["notification_suppression"]
     assert block["url"] == f"http://127.0.0.1:8000/maintenance/until/{NOW + 1800}/"
     assert block["reason"] == "maintenance window: deploy homepage"
-    assert block["maintenance_window"] == {
-        "id": report.window_id,
-        "until": NOW + 1800,
-        "reason": "deploy homepage",
-    }
+    entry = {"id": report.window_id, "until": NOW + 1800, "reason": "deploy homepage"}
+    assert block["maintenance_window"] == {**entry, "windows": [entry]}
     assert data(plain)["timeout"] == 5
     assert data(own)["notification_suppression"] == {"url": "https://backup.invalid/"}
     assert "notification_suppression" not in data(other)
@@ -76,21 +73,76 @@ def test_endpoint_needs_no_login(client, settings):
     assert client.get("/maintenance/until/abc/").status_code == 404
 
 
-def test_overlapping_windows_keep_the_longest_and_only_its_owner_ends_it(web):
+def ids(check):
+    marker = data(check)["notification_suppression"]["maintenance_window"]
+    return sorted(w["id"] for w in marker["windows"])
+
+
+def test_overlapping_windows_each_hold_until_their_own_end(web):
     plain, _, _ = web
-    first = maintenance.start(["Homepage"], 600, "deploy a", NOW)
-    second = maintenance.start(["Homepage"], 1800, "deploy b", NOW)
-    assert data(plain)["notification_suppression"]["maintenance_window"]["id"] == (
-        second.window_id
-    )
-    shorter = maintenance.start(["Homepage"], 300, "deploy c", NOW)
-    assert shorter.covered and not shorter.changed
+    manual = maintenance.start(["Homepage"], 1800, "manual", NOW, window_id="aaaa")
+    deploy = maintenance.start(["Homepage"], 600, "deploy", NOW, window_id="bbbb")
+    assert ids(plain) == ["aaaa", "bbbb"]
+    marker = data(plain)["notification_suppression"]["maintenance_window"]
+    assert (marker["id"], marker["until"]) == ("aaaa", NOW + 1800)
 
-    maintenance.end(["Homepage"], NOW + 60, window_id=first.window_id)
-    assert "notification_suppression" in data(plain)
+    # The longer manual window ends first: the deploy still holds the check.
+    maintenance.end(None, NOW + 60, window_id=manual.window_id)
+    block = data(plain)["notification_suppression"]
+    assert ids(plain) == ["bbbb"]
+    assert block["url"].endswith(f"/{NOW + 600}/")
 
-    maintenance.end(["Homepage"], NOW + 60, window_id=second.window_id)
+    maintenance.end(None, NOW + 120, window_id=deploy.window_id)
     assert data(plain) == {"timeout": 5}
+
+
+def test_ending_an_unknown_id_changes_nothing(web):
+    plain, _, _ = web
+    maintenance.start(["Homepage"], 600, "deploy", NOW, window_id="aaaa")
+    before = data(plain)
+    report = maintenance.end(None, NOW + 1, window_id="zzzz")
+    assert report.changed == [] and data(plain) == before
+
+
+def test_duplicate_service_names_cover_every_row(service_factory, healthcheck_factory):
+    first = healthcheck_factory(service_factory("Twin"), name="a", data={})
+    second = healthcheck_factory(service_factory("twin"), name="b", data={})
+
+    maintenance.start(["TWIN"], 600, "deploy", NOW)
+    assert "notification_suppression" in data(first)
+    assert "notification_suppression" in data(second)
+    assert len(maintenance.active(NOW)) == 2
+
+    maintenance.start(None, 600, "all", NOW, window_id="cccc")
+    assert all("cccc" in ids(check) for check in (first, second))
+
+
+def test_a_check_moved_to_another_service_is_not_written(
+    web, service_factory, monkeypatch
+):
+    plain, _, _ = web
+    elsewhere = service_factory("Elsewhere")
+    real_swap = maintenance._swap
+
+    def moving_swap(row, old_raw, new_data):
+        HealthCheck.objects.filter(pk=row.check_id).update(service=elsewhere)
+        return real_swap(row, old_raw, new_data)
+
+    monkeypatch.setattr(maintenance, "_swap", moving_swap)
+    report = maintenance.start(["Homepage"], 600, "deploy", NOW)
+
+    assert data(plain) == {"timeout": 5}
+    assert any("check" in label for label in report.skipped)
+
+
+def test_stored_null_data_is_an_empty_configuration(web):
+    plain, _, _ = web
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "UPDATE health_check SET data = 'null' WHERE id = %s", [plain.pk]
+        )
+    maintenance.start(["Homepage"], 600, "deploy", NOW)
+    assert list(data(plain)) == ["notification_suppression"]
 
 
 def test_end_with_grace_shortens_and_never_lengthens(web):
@@ -100,6 +152,7 @@ def test_end_with_grace_shortens_and_never_lengthens(web):
     maintenance.end(None, NOW + 60, window_id=report.window_id, grace_seconds=120)
     marker = data(plain)["notification_suppression"]["maintenance_window"]
     assert marker["until"] == NOW + 180
+    assert marker["windows"][0]["until"] == NOW + 180
     assert data(plain)["notification_suppression"]["url"].endswith(f"/{NOW + 180}/")
 
     maintenance.end(None, NOW + 70, window_id=report.window_id, grace_seconds=600)
@@ -132,12 +185,12 @@ def test_concurrent_change_is_not_overwritten(web, monkeypatch):
     real_swap = maintenance._swap
     calls = []
 
-    def racing_swap(check_id, old_raw, new_data):
+    def racing_swap(row, old_raw, new_data):
         if not calls:
             # A deploy upsert lands between read and write.
-            HealthCheck.objects.filter(pk=check_id).update(data={"timeout": 9})
-        calls.append(check_id)
-        return real_swap(check_id, old_raw, new_data)
+            HealthCheck.objects.filter(pk=row.check_id).update(data={"timeout": 9})
+        calls.append(row.check_id)
+        return real_swap(row, old_raw, new_data)
 
     monkeypatch.setattr(maintenance, "_swap", racing_swap)
     maintenance.start(["Homepage"], 600, "deploy", NOW)
@@ -239,7 +292,9 @@ def test_block_drives_the_suppression_contract(monkeypatch, now, suppressed):
     from nyxmon.domain.models import Check, CheckType
     from nyxmon.service_layer import notification_suppression as ns
 
-    block = maintenance.suppression_block("ab12", NOW + 600, "deploy")
+    block = maintenance.suppression_block(
+        [{"id": "ab12", "until": NOW + 600, "reason": "deploy"}]
+    )
     fetched = []
 
     def fetch(url, *, timeout, auth):

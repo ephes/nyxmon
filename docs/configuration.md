@@ -290,14 +290,21 @@ python manage.py maintenance end --service homepage    # every window on it
   broken alerts as usual instead of being swallowed.
 - A check that already has its own `notification_suppression` (a backup grace
   window, for example) keeps it and is listed as `not covered`.
-- Overlapping windows keep the one that ends last. `end --id` ends only that
-  window, so a deploy that finishes first cannot end a longer window held by
-  another one. `end` removes the block (or, with `--grace-seconds`, shortens
-  it); expired blocks are removed by the next `start` or `end`.
+- Windows overlap: the marker keeps every open window of a check
+  (`maintenance_window.windows`), and the block's URL follows the one that
+  ends last. `end --id` ends only that window, so the others keep holding the
+  check whichever finishes first; `end` without an id ends every window on
+  the named services. With `--grace-seconds` a window is shortened instead
+  of removed. Expired windows are removed by the next `start` or `end`.
+- Service names are not unique in Nyxmon: a name selects every service with
+  it, and `--all` every service.
 - Everything fails open: an expired block, an unreachable endpoint, or a
   window cut short suppresses nothing. Writes compare the stored check data
   first, so a concurrent dashboard edit or provisioning upsert is never
   overwritten; such a check is retried and otherwise reported as skipped.
+- Saving a check in the dashboard rebuilds its data and so ends its windows
+  (fail open). The warning digest (`send_warning_digest`) is not held: it may
+  still list a warning stored before the window began.
 - A provisioning tool that rewrites check data replaces the block. Tools that
   should keep it carry over a `notification_suppression` whose
   `maintenance_window.until` lies in the future when their own definition has
