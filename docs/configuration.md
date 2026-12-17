@@ -295,7 +295,8 @@ python manage.py maintenance end --service homepage    # every window on it
   ends last. `end --id` ends only that window, so the others keep holding the
   check whichever finishes first; `end` without an id ends every window on
   the named services. With `--grace-seconds` a window is shortened instead
-  of removed. Expired windows are removed by the next `start` or `end`.
+  of removed. Expired windows are removed by the next `start` or `end`;
+  a block keeps the endpoint base it was written with.
 - Service names are not unique in Nyxmon: a name selects every service with
   it, and `--all` every service.
 - Everything fails open: an expired block, an unreachable endpoint, or a
@@ -303,7 +304,9 @@ python manage.py maintenance end --service homepage    # every window on it
   first, so a concurrent dashboard edit or provisioning upsert is never
   overwritten; such a check is retried and otherwise reported as skipped.
 - Saving a check in the dashboard rebuilds its data and so ends its windows
-  (fail open). The warning digest (`send_warning_digest`) is not held: it may
+  (fail open). A sample the agent claimed before `start` is evaluated with the
+  definition it was claimed with, so it is not held; with the default
+  threshold of two failures a single such sample does not alert. The warning digest (`send_warning_digest`) is not held: it may
   still list a warning stored before the window began.
 - A provisioning tool that rewrites check data replaces the block. Tools that
   should keep it carry over a `notification_suppression` whose

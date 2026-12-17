@@ -320,3 +320,20 @@ def test_block_drives_the_suppression_contract(monkeypatch, now, suppressed):
         assert details["source_status"] == "running"
     else:
         assert details is None
+
+
+def test_prune_and_end_keep_the_stored_endpoint_base(web, settings):
+    plain, _, other = web
+    settings.NYXBOARD_MAINTENANCE_BASE_URL = "http://127.0.0.1:9999"
+    maintenance.start(["Homepage"], 600, "a", NOW, window_id="aaaa")
+    maintenance.start(["Homepage"], 60, "b", NOW, window_id="bbbb")
+    maintenance.start(["Mail"], 600, "c", NOW, window_id="cccc")
+    settings.NYXBOARD_MAINTENANCE_BASE_URL = "http://127.0.0.1:1"
+    mail_before = data(other)
+
+    maintenance.prune(NOW + 60)
+    assert data(other) == mail_before
+    assert data(plain)["notification_suppression"]["url"] == (
+        f"http://127.0.0.1:9999/maintenance/until/{NOW + 600}/"
+    )
+    assert ids(plain) == ["aaaa"]

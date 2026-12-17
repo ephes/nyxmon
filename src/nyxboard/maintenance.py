@@ -73,10 +73,24 @@ def validate_reason(reason: str) -> str:
     return text
 
 
-def endpoint_url(until: int) -> str:
-    """Return the loopback URL the agent fetches for a window ending at ``until``."""
-    base = str(settings.NYXBOARD_MAINTENANCE_BASE_URL).rstrip("/")
-    return f"{base}/maintenance/until/{until}/"
+_STORED_URL = re.compile(r"^(?P<base>.+)/maintenance/until/[0-9]{1,12}/$")
+
+
+def endpoint_url(until: int, base: str | None = None) -> str:
+    """Return the URL the agent fetches for a window ending at ``until``.
+
+    ``base`` defaults to ``NYXBOARD_MAINTENANCE_BASE_URL``; an existing block
+    keeps the base it was written with.
+    """
+    root = (base or str(settings.NYXBOARD_MAINTENANCE_BASE_URL)).rstrip("/")
+    return f"{root}/maintenance/until/{until}/"
+
+
+def _stored_base(data: dict[str, Any]) -> str | None:
+    block = data.get("notification_suppression")
+    url = block.get("url") if isinstance(block, dict) else None
+    found = _STORED_URL.match(url) if isinstance(url, str) else None
+    return found.group("base") if found else None
 
 
 def endpoint_payload(until: int, now: int) -> dict[str, Any]:
@@ -99,11 +113,11 @@ def _valid_window(entry: Any) -> bool:
     )
 
 
-def suppression_block(windows: list[Window]) -> dict[str, Any]:
+def suppression_block(windows: list[Window], base: str | None = None) -> dict[str, Any]:
     """Return the ``notification_suppression`` object for open ``windows``."""
     last = max(windows, key=lambda w: (w["until"], w["id"]))
     return {
-        "url": endpoint_url(last["until"]),
+        "url": endpoint_url(last["until"], base),
         "timeout": FETCH_TIMEOUT_SECONDS,
         "reason": f"maintenance window: {last['reason']}",
         MARKER: {
@@ -150,10 +164,15 @@ def _without_block(data: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in data.items() if k != "notification_suppression"}
 
 
-def _with_windows(data: dict[str, Any], windows: list[Window]) -> dict[str, Any]:
+def _with_windows(
+    data: dict[str, Any], windows: list[Window], keep_base: bool = True
+) -> dict[str, Any]:
+    """``data`` holding ``windows`` (none: without a block). With ``keep_base``
+    an existing block keeps the endpoint base it was written with."""
     if not windows:
         return _without_block(data)
-    return {**data, "notification_suppression": suppression_block(windows)}
+    base = _stored_base(data) if keep_base else None
+    return {**data, "notification_suppression": suppression_block(windows, base)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,7 +333,7 @@ def start(
             return None, report.own_suppression
         others = [] if marker is None else windows_of(marker)
         windows = [w for w in _open(others, now) if w["id"] != window_id] + [entry]
-        new_data = _with_windows(data, windows)
+        new_data = _with_windows(data, windows, keep_base=False)
         if new_data == data:
             return None, report.covered
         return new_data, report.covered
@@ -374,8 +393,11 @@ def prune(now: int) -> Report:
         marker = window_of(data)
         if marker is None:
             return None, None
-        new_data = _with_windows(data, _open(windows_of(marker), now))
-        return (None, None) if new_data == data else (new_data, None)
+        windows = windows_of(marker)
+        still_open = _open(windows, now)
+        if len(still_open) == len(windows):
+            return None, None  # nothing expired: leave the block as it is
+        return _with_windows(data, still_open), None
 
     for row in rows:
         if MARKER in row.raw:
