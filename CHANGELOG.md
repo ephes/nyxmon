@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Update vite, which Vitest pulls in, from 8.3.4 to 8.3.7 for the critical
+  advisory GHSA-p4f5-76q4-ffq7 (remote code execution through a
+  network-exposed development server). rolldown moves to 1.2.18 and postcss to
+  8.5.32, the lowest versions vite 8.3.7 accepts. Development only; vite builds
+  no shipped files and no deployment is needed.
+
 - Update the test dependency jsdom from 24.1.3 to 27.4.0, which moves parse5
   from 7.3.0 to 8.1.1 and fixes GHSA-wp8c-jm64-5g84 (denial of service through
   incorrect low-surrogate pairing). There is no fixed parse5 7 release, and

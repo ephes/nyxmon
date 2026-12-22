@@ -431,8 +431,10 @@ The dashboard uses Django 5.2.20 LTS from `uv.lock`. Apply the patch on the
 next dashboard rollout with `uv sync --frozen` and restart the dashboard.
 The browser test environment picks up the patched `ws` 8.23.1 with `npm ci`.
 The Vitest environment uses jsdom 27.4, the first major line on parse5 8; the
-locked parse5 8.1.1 fixes GHSA-wp8c-jm64-5g84. Both are test dependencies only,
-so this needs no deployment.
+locked parse5 8.1.1 fixes GHSA-wp8c-jm64-5g84. Vitest also pulls in vite; the
+locked 8.3.7 fixes GHSA-p4f5-76q4-ffq7. All are test dependencies only (the
+dashboard's JavaScript is served as written, without a build step), so this
+needs no deployment.
 
 The retained Python tooling requires dnspython >=2.9.0 to address
 CVE-2026-114605. Refresh Python environments with `uv sync --frozen`. Production
