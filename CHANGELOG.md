@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Update the test dependency jsdom from 24.1.3 to 27.4.0, which moves parse5
+  from 7.3.0 to 8.1.1 and fixes GHSA-wp8c-jm64-5g84 (denial of service through
+  incorrect low-surrogate pairing). There is no fixed parse5 7 release, and
+  jsdom 27 is the first major version on parse5 8. Development only; no
+  deployment is needed.
+
 - Add maintenance windows: `manage.py maintenance start|end|list` holds the
   alerts of chosen services (or all) for a bounded time by writing a marked
   `notification_suppression` block into their checks, served by the new
