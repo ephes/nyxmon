@@ -61,7 +61,7 @@ Before running the application, run the database migrations:
 uv run src/django/manage.py migrate
 ```
 
-This creates an SQLite database file in the project root directory.
+This creates the SQLite database file `src/django/db.sqlite3`.
 
 ## Next Steps
 

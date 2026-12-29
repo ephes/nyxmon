@@ -83,7 +83,7 @@ Before running the application, make sure to run the database migrations:
 uv run src/django/manage.py migrate
 ```
 
-This will create an SQLite database file in the project root directory.
+This will create the SQLite database file `src/django/db.sqlite3`.
 
 Migration `nyxboard.0016` refuses to apply while an *enabled* health check
 still uses a removed check type such as `custom` (SSH-JSON custom checks were

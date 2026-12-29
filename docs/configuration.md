@@ -128,9 +128,10 @@ Telegram notifications read:
   global lease explicitly if a deliberately longer recovery window is required.
 - `NYXMON_CHECK_BATCH_SIZE`: Requested maximum checks per collector iteration
   (default `5`, parsed in `1`–`100`); Rust execution admission is further capped
-  at five, while stale recovery uses the configured value. With the default
-  one-second collector interval, fast checks can drain about five due checks per
-  second. Slow checks and serial notification I/O reduce that throughput.
+  at five, while stale recovery uses the configured value. The collector sleeps
+  `--interval` seconds (default `5`) after every batch, so by default fast
+  checks drain about one due check per second. Slow checks and serial
+  notification I/O reduce that throughput.
   A batch additionally receives one minute per claimed check for serial result
   persistence and notification handling. Claims are
   processed in bounded batches of at most five, so the result-handling
@@ -163,7 +164,9 @@ Telegram notifications read:
 
 Environment values that cannot be parsed, or that fall outside the documented
 range, are ignored in favour of the default and warned about once per distinct
-value, so a typo cannot flood the worker log.
+value, so a typo cannot flood the worker log. Two values are clamped to their
+range instead: `NYXMON_PROCESSING_LEASE_SECONDS` below `30` (with a warning)
+and `NYXMON_CHECK_BATCH_SIZE` outside `1`–`100` (silently).
 
 #### Site Connectivity Observer
 
@@ -307,10 +310,11 @@ python manage.py maintenance end --service homepage    # every window on it
   window cut short suppresses nothing. Writes compare the stored check data
   first, so a concurrent dashboard edit or provisioning upsert is never
   overwritten; such a check is retried and otherwise reported as skipped.
-- Saving a check in the dashboard keeps its windows. A sample the agent claimed before `start` is evaluated with the
-  definition it was claimed with, so it is not held; with the default
-  threshold of two failures a single such sample does not alert. The warning digest (`send_warning_digest`) is not held: it may
-  still list a warning stored before the window began.
+- Saving a check in the dashboard keeps its windows. A check running while
+  `start` or `end` rewrites its data ran with a superseded definition: the
+  agent drops that sample and runs the check again right away. The warning
+  digest (`send_warning_digest`) is not held: it may still list a warning
+  stored before the window began.
 - A provisioning tool that rewrites check data replaces the block. Tools that
   should keep it carry over a `notification_suppression` whose
   `maintenance_window.until` lies in the future when their own definition has
@@ -776,7 +780,7 @@ The TCP executor validates that a port is reachable and, optionally, that TLS ne
 ```python
 {
     "type": "tcp",
-    "url": "smtp.home.wersdoerfer.de",
+    "url": "smtp.example.com",
     "port": 587,
     "tls_mode": "starttls",           # "none", "implicit", or "starttls"
     "connect_timeout": 10,
@@ -845,14 +849,15 @@ Sends an authenticated message (typically for outbound flow checks):
 ```python
 {
     "type": "smtp",
-    "url": "smtp.home.wersdoerfer.de",   # host
+    "url": "smtp.example.com",           # shown in the dashboard
+    "host": "smtp.example.com",          # required: the server to connect to
     "port": 587,
     "tls": "starttls",                   # "none", "starttls", "implicit"
     "verify": true,                      # default; false skips certificate/hostname checks
-    "username": "monitor@xn--wersdrfer-47a.de",
-    "password_secret": "nyxmon_local_monitor_password",  # or password
-    "from_addr": "monitor@xn--wersdrfer-47a.de",
-    "to_addr": "wersdoerfer.mailmon@gmail.com",
+    "username": "monitor@example.com",
+    "password": "<mail password>",
+    "from_addr": "monitor@example.com",
+    "to_addr": "loopback@example.net",
     "subject_prefix": "[nyxmon-outbound]",
     "timeout": 30,
     "retries": 2,
@@ -869,12 +874,13 @@ Searches a mailbox for recent messages by subject and optionally deletes them:
 ```python
 {
     "type": "imap",
-    "url": "imap.gmail.com",             # host
+    "url": "imap.gmail.com",             # shown in the dashboard
+    "host": "imap.gmail.com",            # required: the server to connect to
     "port": 993,
     "tls_mode": "implicit",             # "implicit", "starttls", "none"
     "verify": true,                      # default; false skips certificate/hostname checks
-    "username": "wersdoerfer.mailmon@gmail.com",
-    "password_secret": "nyxmon_gmail_app_password",  # or password
+    "username": "monitor@gmail.com",
+    "password": "<app password>",
     "folder": "INBOX",
     "search_subject": "[nyxmon-outbound]",
     "max_age_minutes": 30,

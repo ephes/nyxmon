@@ -8,14 +8,14 @@ Store the executor settings in `check.data`:
 
 ```python
 {
-    "host": "smtp.home.wersdoerfer.de",
+    "host": "smtp.example.com",
     "port": 587,
     "tls": "starttls",                  # "none" | "starttls" | "implicit"
     "verify": true,                     # default; false skips certificate/hostname checks
-    "username": "monitor@xn--wersdrfer-47a.de",
-    "password_secret": "nyxmon_local_monitor_password",  # or use "password"
-    "from_addr": "monitor@xn--wersdrfer-47a.de",
-    "to_addr": "wersdoerfer.mailmon@gmail.com",
+    "username": "monitor@example.com",
+    "password": "<mail password>",
+    "from_addr": "monitor@example.com",
+    "to_addr": "loopback@example.net",
     "subject_prefix": "[nyxmon-outbound]",
     "timeout": 30,
     "retries": 2,
@@ -28,7 +28,7 @@ Validation rules:
 - `host`, `from_addr`, `to_addr`, and `subject_prefix` are required.
 - `tls` must be one of `none`, `starttls`, or `implicit`.
 - `verify` must be a boolean when present; it defaults to `true`.
-- If `username` is set, either `password` or `password_secret` must be provided.
+- If `username` is set, `password` must be provided. `password_secret` is accepted as an older name for the same value: it is sent as the password itself, not looked up as a reference.
 - `port` must be an integer from 1 through 65535; `retries` must be a nonnegative integer. Booleans are rejected.
 - `timeout` must be a finite number greater than zero and at most 300 seconds; `retry_delay` must be a finite number from 0 through 300 seconds. Strings and booleans are rejected.
 - `from_addr`, `to_addr`, and `subject_prefix` must be nonempty strings without CR/LF. Display-name addresses such as `Monitor <monitor@example.com>` are supported.
@@ -65,15 +65,15 @@ Validation rules:
          check_id=1,
          service_id=1,
          check_type=CheckType.SMTP,
-         url="smtp.home.wersdoerfer.de",
+         url="smtp.example.com",
          data={
-             "host": "smtp.home.wersdoerfer.de",
+             "host": "smtp.example.com",
              "port": 587,
              "tls": "starttls",
-             "username": "monitor@xn--wersdrfer-47a.de",
+             "username": "monitor@example.com",
              "password": "<app-password>",
-             "from_addr": "monitor@xn--wersdrfer-47a.de",
-             "to_addr": "wersdoerfer.mailmon@gmail.com",
+             "from_addr": "monitor@example.com",
+             "to_addr": "loopback@example.net",
              "subject_prefix": "[nyxmon-outbound]",
          },
      )

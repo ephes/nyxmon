@@ -10,14 +10,15 @@ check = Check(
     service_id=1,
     name="Inbound mail flow (local)",
     check_type=CheckType.IMAP,
-    url="imap.home.wersdoerfer.de",  # host
+    url="imap.example.com",  # shown in the dashboard
     check_interval=900,
     data={
+        "host": "imap.example.com",  # required: the server to connect to
         "port": 993,
         "tls_mode": "implicit",  # "implicit", "starttls", "none"
         "verify": True,  # default; False skips certificate/hostname checks
-        "username": "monitor@xn--wersdrfer-47a.de",
-        "password_secret": "nyxmon_local_monitor_password",  # or password
+        "username": "monitor@example.com",
+        "password": "<mail password>",
         "folder": "INBOX",
         "search_subject": "[nyxmon-outbound]",
         "max_age_minutes": 120,
@@ -39,11 +40,11 @@ Behavior:
 - Rust validates all matching FETCH records for each requested UID as one observation. Duplicate INTERNALDATE values are accepted when they parse to the same instant; conflicting instants, or an unparseable date next to a valid one, return nonretryable `incomplete_scan` before health success or any cleanup, in either response order. Records for the UID without any INTERNALDATE (for example an unsolicited FLAGS update) are not date observations and are ignored, unlike the retired Python agent, which used only the first matching record. Unsolicited UIDs remain ignored.
 - On success returns stable mailbox UIDs in `matched_uids` and `latest_internaldate`. `delete_after_check` defaults to true: matched messages are marked `\Deleted` and permanently removed only by UID EXPUNGE when the server advertises UIDPLUS. Without UIDPLUS they remain marked deleted (excluded from subsequent searches) until mailbox-side cleanup. Nyxmon never issues mailbox-wide EXPUNGE, preserving unrelated deleted mail. Set `delete_after_check` to false to retain matches without marking them.
 - If Rust receives confirmation that STORE set the deletion flag but cannot confirm UID EXPUNGE, it returns a warning with `error_type="imap_cleanup_failed"`, `cleanup_stage="flags_set"`, `matched_uids` and `latest_internaldate`. The warning follows the normal notification policy and applies independently of `no_recent_message_severity`. Nyxmon does not retry the mutation within the check. Later searches exclude messages whose deletion flag is still set.
-- Failures surface as `error_type` values such as `no_recent_message`, `tls_error`, `timeout`, `request_error`, `execution_error`, `incomplete_scan` (more than 256 matching UIDs or more than 8 MiB of FETCH replies; nothing is deleted) or `invalid_message_date` (INTERNALDATE more than 60 seconds in the future; nothing is deleted, not retried); retries/backoff apply to transient failures and to empty recent-message searches before `no_recent_message` is returned.
+- Failures surface as `error_type` values such as `no_recent_message`, `tls_error`, `timeout`, `request_error`, `execution_error`, `incomplete_scan` (more than 256 matching UIDs or more than 8 MiB of FETCH replies; nothing is deleted) or `invalid_message_date` (INTERNALDATE more than 60 seconds in the future; nothing is deleted, not retried); retries/backoff apply only to empty recent-message searches, before `no_recent_message` is returned.
 - `no_recent_message_severity` defaults to `critical`; set it to `warning` for third-party forwarded loopbacks where missing fresh mail means the forwarding path is stale but local IMAP/auth/connectivity should not page.
 
 Tips:
-- Use app passwords or vault references via `password_secret`.
+- Use an app password and store it as `password`. The agent resolves no secret references: with only `password_secret` set the login fails.
 - Pair with the SMTP check that sends `[nyxmon-outbound]` messages; IMAP retries briefly for a just-sent loopback before returning `no_recent_message`.
 - Keep `max_age_minutes` aligned with the SMTP check’s interval + expected delivery delay (consider greylisting on first contact).
 - For forwarded loopback checks where delivery can jitter, keep `delete_after_check` disabled and use mailbox-side retention cleanup so one delayed cycle does not remove the evidence needed by the next poll.

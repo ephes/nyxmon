@@ -38,6 +38,9 @@ myst_enable_extensions = [
     "fieldlist",
 ]
 
+# Give headings anchors, so links such as `configuration.md#result-cleanup` work
+myst_heading_anchors = 4
+
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 # Options for HTML output
