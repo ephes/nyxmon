@@ -469,6 +469,11 @@ section 3.6); no other new variable is introduced by the port.
   (the 206 and the 200 with `Content-Range` cases)
   and
   `metrics_eval/tests.rs::boolean_and_numeric_thresholds_fail_with_a_type_mismatch`.
+- **D-29 Results the store refused.** Python logged them and left the check
+  `processing` until its lease expired. Rust saves a claimed sample once more
+  after a second (the claim fences a duplicate) and otherwise records the gap
+  in step 3 of the next iteration (5.8). Pinned by
+  `collector/reliability_tests.rs::a_result_that_cannot_be_stored_is_noted_and_the_check_runs_again`.
 
 ### 1.6 Result `data` shapes per check type (P1)
 
@@ -599,7 +604,8 @@ status="unreachable"|"timeout", error_msg, returncode}`. Messages use Python
 place, `handlers.py:_annotate_site_connectivity`).
 
 **Collector-internal result** (`collector.py:_record_stale_check`):
-`error_type="stale_processing_lease"`, `error_msg="Check processing lease expired; the previous worker did not persist a result"`, `collector_internal=true`.
+`error_type="stale_processing_lease"`, `error_msg="Check processing lease expired; the previous worker did not persist a result"`, `collector_internal=true`;
+for a result the store refused (D-29) `error_msg="The check ran, but its result could not be stored"`.
 
 ### 1.7 Operator-relevant log lines (P1 text)
 
@@ -1569,7 +1575,10 @@ stop), until stop:
    until a round returns nothing (warning on the 20th); for each reclaimed,
    non-disabled check: `schedule_next_check`, persist the collector-internal
    result through the normal result path (`add_check_result`; never notifies,
-   section 5.3 step 4); collect successes; then `_sync_stale_batch_incident`.
+   section 5.3 step 4); collect successes. Then the same for claims whose own
+   result the store refused (D-29), except once stop is requested; a claim whose
+   note fails too is kept for the next iteration. Last
+   `_sync_stale_batch_incident`.
 4. Stale batch incident (`collector:stale_processing_lease`): with
    recoveries → rehydrate retry marker from `delivery_pending`, claim with
    reminder 3600 (or 60 when the key is in the retry set) and the merged
@@ -1588,7 +1597,9 @@ stop), until stop:
    checks as the active batch; if stop requested now → return (they are
    released by shutdown).
 7. If any: spawn the batch task; await it with deadline
-   `effective + len(checks) * 60` s. Finished → active batch cleared.
+   `effective + len(checks) * 60` s. Finished → active batch cleared; claims
+   whose result could not be stored are recorded and rescheduled by step 3 of
+   the next iteration (Python left them to lease expiry).
    Deadline hit → active batch cleared, the still-running task becomes the
    abandoned batch (its checks remembered), error log line of 1.7. Only one
    batch runs at a time (Python `CapacityLimiter(1)`).

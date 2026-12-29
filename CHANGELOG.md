@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Rust agent: a check whose result could not be stored runs again after its
+  normal interval. Before, it stayed `processing` until the lease expired
+  (fifteen minutes by default). The agent now tries to store the result once
+  more after a second. If that fails too, the next collector iteration records
+  a `stale_processing_lease` result saying so and reports it through the
+  existing `collector:stale_processing_lease` alert. A repeated save never
+  stores a result twice. Takes effect with the next Rust agent release.
+
 - Tests: the Rust suite creates each test database in one transaction instead
   of about 70, which was most of its run time. Tests of deadlines move the
   clock instead of waiting, and several tests that failed now and then on a

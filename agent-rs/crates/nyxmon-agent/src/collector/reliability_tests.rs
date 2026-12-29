@@ -139,6 +139,114 @@ async fn one_stale_result_failure_does_not_block_other_recoveries() {
     );
 }
 
+/// Rejects the results of check 1 while `sql_condition` holds.
+fn reject_results(setup: &Setup, sql_condition: &str) {
+    setup.db.execute(&format!(
+        "CREATE TRIGGER reject_results BEFORE INSERT ON check_result
+         WHEN NEW.health_check_id = 1 AND {sql_condition}
+         BEGIN SELECT RAISE(ABORT, 'result not storable'); END;"
+    ));
+}
+
+#[tokio::test]
+async fn a_result_that_cannot_be_stored_is_noted_and_the_check_runs_again() {
+    // Only the sample itself is refused; check 2 of the same batch is fine.
+    let setup = Setup::new(&[1, 2]);
+    reject_results(
+        &setup,
+        "NEW.data NOT LIKE '%collector_internal%' AND NEW.status = 'error'",
+    );
+    let notifier = ScriptedNotifier::new(None);
+    let collector = setup.build(setup.db.store(), &[], notifier.clone(), |check| {
+        Box::pin(async move { Ok(result(&check, ResultStatus::Error)) })
+    });
+    let (capture, _guard) = logging::capture();
+
+    collector.collect_once(&Flag::new()).await;
+    assert!(
+        capture
+            .messages()
+            .iter()
+            .any(|line| { line.starts_with("result handling failed for check_id=1\n") })
+    );
+    // Long before the lease of fifteen minutes expires.
+    setup.clock.advance(5);
+    collector.collect_once(&Flag::new()).await;
+
+    assert_eq!(setup.db.schedule(1), ("idle".to_owned(), T0 + 305, 0));
+    assert_eq!(setup.db.schedule(2), ("idle".to_owned(), T0 + 300, 0));
+    let results = setup.db.results();
+    assert_eq!(results.len(), 2, "{results:?}");
+    assert_eq!(results[1].0, 1);
+    assert!(
+        results[1]
+            .2
+            .contains("\"error_type\": \"stale_processing_lease\"")
+    );
+    assert!(results[1].2.contains("its result could not be stored"));
+    // One alert about the monitoring itself, none about the check.
+    let calls = notifier.calls();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        error_type(&calls[0].1),
+        Some("stale_processing_lease_batch")
+    );
+    assert_eq!(setup.db.state(1), NotificationState::default());
+
+    // Settled: a further iteration neither repeats the note nor alerts.
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(setup.db.results().len(), 2);
+    assert_eq!(notifier.count(), 1);
+}
+
+#[tokio::test]
+async fn an_unsaved_result_is_noted_once_the_database_accepts_it_again() {
+    let setup = Setup::new(&[1]);
+    reject_results(&setup, "1");
+    let collector = setup.build(
+        setup.db.store(),
+        &[],
+        ScriptedNotifier::new(None),
+        ok_executor,
+    );
+    let (_capture, _guard) = logging::capture();
+    collector.collect_once(&Flag::new()).await;
+    collector.collect_once(&Flag::new()).await;
+    // Still owned, so nobody can claim it twice.
+    assert_eq!(setup.db.schedule(1), ("processing".to_owned(), 0, T0));
+    assert!(setup.db.results().is_empty());
+
+    setup.db.execute("DROP TRIGGER reject_results");
+    setup.clock.advance(10);
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(setup.db.schedule(1), ("idle".to_owned(), T0 + 310, 0));
+    assert_eq!(setup.db.results().len(), 1);
+}
+
+#[tokio::test]
+async fn an_unsaved_result_does_not_touch_a_newer_claim() {
+    let setup = Setup::new(&[1]);
+    reject_results(&setup, "NEW.data NOT LIKE '%collector_internal%'");
+    let collector = setup.build(
+        setup.db.store(),
+        &[],
+        ScriptedNotifier::new(None),
+        ok_executor,
+    );
+    let (_capture, _guard) = logging::capture();
+    collector.collect_once(&Flag::new()).await;
+    setup
+        .db
+        .execute("UPDATE health_check SET status = 'idle', next_check_time = 0");
+    let newer = setup.db.store().claim_due_checks(T0 + 1, 1).await.unwrap();
+    assert_eq!(newer.len(), 1);
+
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(setup.db.schedule(1), ("processing".to_owned(), 0, T0 + 1));
+    assert!(setup.db.results().is_empty());
+    assert!(incident(&setup, STALE_BATCH_INCIDENT_KEY).await.is_none());
+}
+
 #[tokio::test]
 async fn a_superseded_stale_result_is_excluded_from_incident_evidence() {
     let setup = Setup::new(&[]);
@@ -273,7 +381,12 @@ async fn a_stale_result_never_pages_per_check() {
         .reclaim_stale_checks(T0, LEASE_SECONDS, 5)
         .await
         .unwrap();
-    assert!(collector.record_stale_check(reclaimed[0].clone()).await);
+    assert_eq!(
+        collector
+            .record_stale_check(reclaimed[0].clone(), EXPIRED_LEASE_MSG)
+            .await,
+        Some(true)
+    );
     assert_eq!(setup.db.results().len(), 1);
     assert_eq!(notifier.count(), 0);
 }
@@ -754,7 +867,12 @@ async fn stale_recovery_cannot_release_a_newer_claim() {
     setup.db.execute(&format!(
         "UPDATE health_check SET status = 'processing', processing_started_at = {T0} WHERE id = 1"
     ));
-    assert!(!collector.record_stale_check(reclaimed[0].clone()).await);
+    assert_eq!(
+        collector
+            .record_stale_check(reclaimed[0].clone(), EXPIRED_LEASE_MSG)
+            .await,
+        Some(false)
+    );
     assert_eq!(
         setup.db.schedule(1),
         ("processing".to_owned(), T0 + 300, T0)
@@ -777,7 +895,12 @@ async fn stale_recovery_does_not_resurrect_a_deleted_check() {
         .await
         .unwrap();
     setup.db.execute("DELETE FROM health_check WHERE id = 1");
-    assert!(!collector.record_stale_check(reclaimed[0].clone()).await);
+    assert_eq!(
+        collector
+            .record_stale_check(reclaimed[0].clone(), EXPIRED_LEASE_MSG)
+            .await,
+        Some(false)
+    );
     assert!(setup.db.results().is_empty());
     let rows: i64 = setup
         .db

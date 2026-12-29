@@ -406,6 +406,134 @@ async fn contention_never_discards_the_result() {
     );
 }
 
+/// The first `failures` persists report an SQLite error, after committing
+/// when `commits` is set (an outcome the caller cannot tell apart).
+struct FailingStore {
+    inner: Store,
+    failures: AtomicUsize,
+    attempts: AtomicUsize,
+    commits: bool,
+}
+
+impl ResultStore for Arc<FailingStore> {
+    async fn get_notification_state(&self, check_id: i64) -> Result<NotificationState, StoreError> {
+        self.inner.get_notification_state(check_id).await
+    }
+
+    async fn persist_check_result(&self, request: PersistRequest) -> Result<bool, StoreError> {
+        self.attempts.fetch_add(1, Ordering::SeqCst);
+        if self
+            .failures
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+            .is_err()
+        {
+            return self.inner.persist_check_result(request).await;
+        }
+        if self.commits {
+            assert!(self.inner.persist_check_result(request).await?);
+        }
+        Err(StoreError::Sqlite(rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+            Some("database is locked".to_owned()),
+        )))
+    }
+
+    async fn acknowledge_notification_attempt(
+        &self,
+        check_id: i64,
+        attempt_seq: i64,
+    ) -> Result<bool, StoreError> {
+        self.inner
+            .acknowledge_notification_attempt(check_id, attempt_seq)
+            .await
+    }
+}
+
+fn failing(setup: &Setup, failures: usize, commits: bool) -> Arc<FailingStore> {
+    Arc::new(FailingStore {
+        inner: setup.db.store(),
+        failures: AtomicUsize::new(failures),
+        attempts: AtomicUsize::new(0),
+        commits,
+    })
+}
+
+/// Check 1 as the collector claimed it.
+async fn claimed(setup: &Setup) -> Check {
+    setup.db.insert(&check(1));
+    let store = setup.db.store();
+    store.claim_due_checks(T0, 1).await.unwrap().remove(0)
+}
+
+const PAGE_AT_ONCE: &[(&str, &str)] = &[("NYXMON_NOTIFY_CONSECUTIVE_FAILURES", "1")];
+
+#[tokio::test]
+async fn a_result_the_database_refused_once_is_stored_and_alerted() {
+    let setup = Setup::new();
+    let claim = claimed(&setup).await;
+    let store = failing(&setup, 1, false);
+    let handler = handler(
+        store.clone(),
+        setup.notifier.clone(),
+        PAGE_AT_ONCE,
+        &setup.clock,
+    );
+    let (capture, _guard) = logging::capture();
+    assert!(handler.receive(claim, result(1, ERROR, "{}")).await);
+    assert_eq!(store.attempts.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        setup.db.results(),
+        [(1, "error".to_owned(), "{}".to_owned())]
+    );
+    assert_eq!(setup.db.schedule(1), ("idle".to_owned(), T0 + 300, 0));
+    assert_eq!(setup.notifier.count(), 1);
+    assert_eq!(
+        capture.messages(),
+        ["storing the result failed for check_id=1; trying once more\ndatabase is locked"]
+    );
+}
+
+#[tokio::test]
+async fn a_repeated_save_never_stores_a_result_twice() {
+    let setup = Setup::new();
+    let claim = claimed(&setup).await;
+    // The first save commits, but its answer is an error.
+    let store = failing(&setup, 1, true);
+    let handler = handler(store.clone(), setup.notifier.clone(), &[], &setup.clock);
+    assert!(handler.receive(claim, result(1, ERROR, "{}")).await);
+    assert_eq!(store.attempts.load(Ordering::SeqCst), 2);
+    assert_eq!(setup.db.results().len(), 1);
+    assert_eq!(setup.db.state(1).failure_count, 1);
+}
+
+#[tokio::test]
+async fn a_result_is_given_up_after_the_second_failure() {
+    let setup = Setup::new();
+    let claim = claimed(&setup).await;
+    let store = failing(&setup, 2, false);
+    let handler = handler(store.clone(), setup.notifier.clone(), &[], &setup.clock);
+    assert!(!handler.receive(claim, result(1, ERROR, "{}")).await);
+    assert_eq!(store.attempts.load(Ordering::SeqCst), 2);
+    assert!(setup.db.results().is_empty());
+}
+
+#[tokio::test]
+async fn a_save_without_a_claim_is_not_repeated() {
+    // Nothing fences a second insert of a forced or reclaimed sample.
+    let setup = Setup::new();
+    let store = failing(&setup, 1, true);
+    let handler = handler(store.clone(), setup.notifier.clone(), &[], &setup.clock);
+    let check = stored(&setup, 1, "{}");
+    assert!(
+        handler
+            .add_check_result(&check, result(1, ERROR, "{}"), true)
+            .await
+            .is_err()
+    );
+    assert_eq!(store.attempts.load(Ordering::SeqCst), 1);
+    assert_eq!(setup.db.results().len(), 1);
+}
+
 /// A site state whose snapshot blocks the `ipv4` path when told to.
 struct StubSite {
     holding: Mutex<bool>,

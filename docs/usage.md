@@ -454,6 +454,18 @@ to one per continuously failing check per hour by default, tunable with
 `NYXMON_NOTIFY_IMMEDIATE_COOLDOWN_SECONDS`; the collector no longer sets that
 flag, so a stock installation does not use this path.
 
+#### Results That Cannot Be Stored
+
+When SQLite refuses a result, for example because another process holds the
+write lock longer than five seconds, the Rust agent tries to store it once more
+after a second. If that fails too, the journal shows
+`result handling failed for check_id=…` and the sample is lost. The next
+collector iteration then records a `stale_processing_lease` result with the
+message `The check ran, but its result could not be stored`, counts it in the
+`collector:stale_processing_lease` incident and schedules the check one normal
+interval later. While the database refuses this note as well, the agent repeats
+it on every iteration; at the latest the lease expiry releases the check.
+
 #### Site Connectivity and Internet Outages
 
 When the machine Nyxmon runs on loses its internet connection, every check that
@@ -652,7 +664,9 @@ These results never page per check. The incident resolves after fifteen
 minutes without a recorded stale-lease result.
 
 If the incident keeps reminding hourly, leases are still expiring: look for a
-check that runs longer than the lease, or a worker that keeps dying.
+check that runs longer than the lease, or a worker that keeps dying. If the
+recorded results say `The check ran, but its result could not be stored`, the
+database is the problem: look for `result handling failed` in the journal.
 
 ### "Alerts are held because the site is offline"
 

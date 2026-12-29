@@ -12,7 +12,7 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use nyxmon_checks::suppression_fetch::fetch_payload;
 use nyxmon_core::decision::{DecisionContext, SiteLimits, decide};
@@ -27,6 +27,9 @@ use nyxmon_store::{PersistRequest, Store, StoreError};
 
 /// `MAX_NOTIFICATION_STATE_ATTEMPTS`.
 pub const MAX_NOTIFICATION_STATE_ATTEMPTS: usize = 3;
+/// Pause before a save the database refused is tried once more. A lock was
+/// already waited for (the busy timeout of the store).
+const SAVE_RETRY_DELAY: Duration = Duration::from_secs(1);
 
 /// The store operations of the result path.
 pub trait ResultStore: Send + Sync + 'static {
@@ -234,8 +237,9 @@ impl<S: ResultStore> ResultHandler<S> {
     }
 
     /// `execute_checks.result_received`: schedule the next run of `check`
-    /// and record `result`; a failure is logged and swallowed.
-    pub async fn receive(&self, mut check: Check, result: CheckResult) {
+    /// and record `result`; a failure is logged. Returns whether the claim is
+    /// settled: `false` when the result could not be stored.
+    pub async fn receive(&self, mut check: Check, result: CheckResult) -> bool {
         check.schedule_next_check(self.now());
         let check_id = result.check_id;
         match self
@@ -250,13 +254,15 @@ impl<S: ResultStore> ResultHandler<S> {
                     target: "nyxmon.service_layer.handlers",
                     "notification delivery failed for persisted result check_id={check_id}\n{err}"
                 );
+                true
             }
-            Ok(_) => {}
+            Ok(_) => true,
             Err(err) => {
                 tracing::error!(
                     target: "nyxmon.service_layer.handlers",
                     "result handling failed for check_id={check_id}\n{err}"
                 );
+                false
             }
         }
     }
@@ -282,6 +288,29 @@ impl<S: ResultStore> ResultHandler<S> {
             return Ok(None);
         };
         evaluate(config, &url, &payload, self.now())
+    }
+
+    /// Store the sample of a claim, once more after an SQLite error (a lock
+    /// outlasting the busy timeout, a short I/O error). The claim makes the
+    /// repeat safe: if the first save did commit, the claim is completed and
+    /// the store drops the second sample. A forced or reclaimed sample has no
+    /// such fence and is saved only once.
+    async fn persist(&self, request: PersistRequest) -> Result<bool, StoreError> {
+        if !(request.complete_check && request.check.claim_is_processing) {
+            return self.store.persist_check_result(request).await;
+        }
+        match self.store.persist_check_result(request.clone()).await {
+            Err(err @ StoreError::Sqlite(_)) => {
+                tracing::warn!(
+                    target: "nyxmon.service_layer.handlers",
+                    "storing the result failed for check_id={}; trying once more\n{err}",
+                    request.check.check_id
+                );
+                tokio::time::sleep(SAVE_RETRY_DELAY).await;
+                self.store.persist_check_result(request).await
+            }
+            outcome => outcome,
+        }
     }
 
     /// `add_check_result`: persist the sample and alert about it when policy
@@ -369,7 +398,7 @@ impl<S: ResultStore> ResultHandler<S> {
                 complete_check: !force_notification,
                 hold_marker: None,
             };
-            match self.store.persist_check_result(request).await {
+            match self.persist(request).await {
                 Ok(persisted) => {
                     break (
                         result,
@@ -399,7 +428,7 @@ impl<S: ResultStore> ResultHandler<S> {
                         hold_marker: decision.held.then_some(decision.now),
                     };
                     return Ok(ResultReceipt {
-                        persisted: self.store.persist_check_result(fallback).await?,
+                        persisted: self.persist(fallback).await?,
                         notification_triggered: false,
                         notification_error: None,
                     });

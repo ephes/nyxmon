@@ -53,6 +53,10 @@ macro_rules! collector_log {
 }
 pub(crate) use collector_log;
 
+const EXPIRED_LEASE_MSG: &str =
+    "Check processing lease expired; the previous worker did not persist a result";
+const UNSAVED_RESULT_MSG: &str = "The check ran, but its result could not be stored";
+
 /// The runtime-derived lease (`_cached_required_lease` and its warnings).
 #[derive(Debug, Default)]
 struct LeaseEstimate {
@@ -106,6 +110,10 @@ pub struct Collector {
     /// (`_active_batch_checks`).
     active: Mutex<Vec<Check>>,
     abandoned: Mutex<Option<Abandoned>>,
+    /// Claims whose result could not be stored. The next iteration records
+    /// the gap; until then they stay leased, so expiry recovery (also of a
+    /// later process) remains the fallback.
+    unsaved: Arc<Mutex<Vec<Check>>>,
     lease: Mutex<LeaseEstimate>,
     /// `_incident_retry_keys`: incidents whose last alert was not delivered.
     retry_keys: Mutex<HashSet<String>>,
@@ -146,6 +154,7 @@ impl Collector {
             intake: Arc::new(IntakeStop::default()),
             active: Mutex::new(Vec::new()),
             abandoned: Mutex::new(None),
+            unsaved: Arc::default(),
             lease: Mutex::new(LeaseEstimate::default()),
             retry_keys: Mutex::new(HashSet::new()),
             reconciled: AtomicBool::new(false),
@@ -373,12 +382,19 @@ impl Collector {
             let handler = self.handler.clone();
             let executors = self.executors.clone();
             let intake = self.intake.clone();
+            let unsaved = self.unsaved.clone();
             let checks = checks.clone();
             tokio::spawn(async move {
                 let _guard = guard;
                 run_batch(&executors, checks, Some(&intake), move |check, result| {
                     let handler = handler.clone();
-                    async move { handler.receive(check, result).await }
+                    let unsaved = unsaved.clone();
+                    async move {
+                        let claim = check.clone();
+                        if !handler.receive(check, result).await {
+                            locked(&unsaved).push(claim);
+                        }
+                    }
                 })
                 .await;
             })
@@ -523,7 +539,8 @@ impl Collector {
     }
 
     /// Step 3 (`_recover_stale_leases`): reclaim expired leases, record
-    /// their results and sync the stale-lease incident.
+    /// their results and those of claims whose own result could not be
+    /// stored, and sync the stale-lease incident.
     async fn recover_stale_leases(&self, effective_lease: &BigInt) {
         let mut stale_checks: Vec<Check> = Vec::new();
         for round in 0..MAX_STALE_RECLAIM_ROUNDS {
@@ -569,17 +586,36 @@ impl Collector {
         let mut recovered: Vec<i64> = Vec::new();
         for check in stale_checks {
             let check_id = check.check_id;
-            if !check.disabled && self.record_stale_check(check).await {
+            if !check.disabled
+                && self.record_stale_check(check, EXPIRED_LEASE_MSG).await == Some(true)
+            {
                 recovered.push(check_id);
+            }
+        }
+        let unsaved = std::mem::take(&mut *locked(&self.unsaved));
+        for claim in unsaved {
+            if self.stop.is_set() {
+                // Shutdown does not wait for a failing database.
+                break;
+            }
+            match self
+                .record_stale_check(claim.clone(), UNSAVED_RESULT_MSG)
+                .await
+            {
+                Some(true) => recovered.push(claim.check_id),
+                // Reclaimed, claimed anew or edited in the meantime.
+                Some(false) => {}
+                None => locked(&self.unsaved).push(claim),
             }
         }
         self.sync_stale_batch_incident(&recovered).await;
     }
 
-    /// `_record_stale_check`: record and reschedule one expired lease
-    /// through the normal result path. The result is collector-internal, so
-    /// it never notifies (section 5.3).
-    async fn record_stale_check(&self, mut check: Check) -> bool {
+    /// `_record_stale_check`: record and reschedule one execution without a
+    /// stored result through the normal result path. The result is
+    /// collector-internal, so it never notifies (section 5.3). Returns
+    /// whether it was persisted, `None` when the store failed.
+    async fn record_stale_check(&self, mut check: Check, error_msg: &str) -> Option<bool> {
         #[cfg(test)]
         if let Some(gate) = &self.recovery_gate {
             gate().await;
@@ -589,12 +625,7 @@ impl Collector {
             "error_type".to_owned(),
             PyJson::from("stale_processing_lease"),
         );
-        data.insert(
-            "error_msg".to_owned(),
-            PyJson::from(
-                "Check processing lease expired; the previous worker did not persist a result",
-            ),
-        );
+        data.insert("error_msg".to_owned(), PyJson::from(error_msg));
         data.insert("collector_internal".to_owned(), PyJson::Bool(true));
         let result = CheckResult::new(check.check_id, ResultStatus::Error, data);
         check.schedule_next_check(self.handler.now());
@@ -603,7 +634,7 @@ impl Collector {
             .add_check_result_with_receipt(&check, result, false)
             .await
         {
-            Ok(receipt) => receipt.persisted,
+            Ok(receipt) => Some(receipt.persisted),
             Err(err) => {
                 if let HandlerError::Store(err) = &err {
                     self.store_failed(err);
@@ -613,7 +644,7 @@ impl Collector {
                     "failed to record expired processing lease for check_id={}\n{err}",
                     check.check_id
                 );
-                false
+                None
             }
         }
     }

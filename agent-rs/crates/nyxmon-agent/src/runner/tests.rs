@@ -581,7 +581,9 @@ async fn a_definition_edited_during_a_probe_cannot_publish_or_notify() {
         let batch = tokio::spawn(async move {
             run_batch(&fake, vec![claimed], None, move |check, result| {
                 let handler = handler.clone();
-                async move { handler.receive(check, result).await }
+                async move {
+                    handler.receive(check, result).await;
+                }
             })
             .await;
         });

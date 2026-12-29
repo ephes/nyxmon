@@ -295,7 +295,9 @@ runbook in `docs/configuration.md` for stop-timeout assumptions and crash recove
 
 The collector treats `processing` as a lease rather than a permanent state. A
 check still processing after `NYXMON_PROCESSING_LEASE_SECONDS` is released,
-records a `stale_processing_lease` result, and is scheduled again.
+records a `stale_processing_lease` result, and is scheduled again. The Rust
+agent does the same, without waiting for the expiry, for a check whose result it
+could not store after two attempts.
 Legacy processing rows with missing, zero, or negative claim timestamps
 receive one full lease from the time the collector stamps them before recovery,
 avoiding duplicate work.

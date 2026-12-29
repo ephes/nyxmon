@@ -1314,7 +1314,9 @@ without a failure result, failure streak increment, or notification. Disabled
 checks stay disabled. Other collectors' claims are never released. A result that
 could not be persisted is logged as `result handling failed for check_id=…`.
 If its batch had already finished, the check keeps its lease and is reclaimed
-and alerted after expiry like any other unrecorded execution. If shutdown
+and alerted after expiry like any other unrecorded execution (while the agent
+keeps running it does not wait for the expiry, see
+[results that cannot be stored](usage.md#results-that-cannot-be-stored)). If shutdown
 interrupts result handling after the checks have retired, the lease is released
 with the rest of the batch, so the log line is the only trace. When a Rust batch
 task panics, the collector releases its unfinished leases after the task exits using the
