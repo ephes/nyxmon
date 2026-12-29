@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Dependencies updated.
+
 - Rust agent: a check whose result could not be stored runs again after its
   normal interval. Before, it stayed `processing` until the lease expired
   (fifteen minutes by default). The agent now tries to store the result once
