@@ -15,6 +15,7 @@ import json
 from .models import Service, HealthCheck
 from nyxmon.domain import CheckType
 from nyxmon.domain.dns_config import MAX_DNS_SERVERS, expected_ip_error
+from nyxmon.domain.json_metrics_config import ALLOWED_OPERATORS, ALLOWED_SEVERITIES
 from nyxmon.domain.ping_config import PingCheckConfig, normalize_ping_target
 
 
@@ -70,6 +71,32 @@ def _url_password_target(url: object) -> tuple[str, str, int] | None:
     if not host or port is None:
         return None
     return (scheme, host, port)
+
+
+def ascii_domain(domain: str) -> str:
+    """Return ``domain`` with its non-ASCII labels in ``xn--`` form.
+
+    The agent accepts only that form in DNS names and mail addresses. ASCII
+    labels stay untouched: ``_dmarc`` is a valid DNS label but not valid IDNA.
+
+    Raises:
+        forms.ValidationError: If a label has no ``xn--`` form.
+    """
+    try:
+        return ".".join(
+            label
+            if label.isascii()
+            else httpx.URL(scheme="http", host=label).raw_host.decode("ascii")
+            for label in domain.split(".")
+        )
+    except (httpx.InvalidURL, UnicodeError):
+        raise forms.ValidationError(f"Invalid domain name: {domain}") from None
+
+
+def ascii_mail_address(address: str) -> str:
+    """Return ``address`` with its domain in the form the agent accepts."""
+    local, at, domain = address.rpartition("@")
+    return f"{local}{at}{ascii_domain(domain)}"
 
 
 SERVICE_EDIT_CONFLICT = (
@@ -670,6 +697,12 @@ class SmtpHealthCheckForm(HealthCheckForm):
             self.fields["timeout"].initial = smtp_config.get("timeout", 30.0)
             self.fields["retries"].initial = smtp_config.get("retries", 2)
             self.fields["retry_delay"].initial = smtp_config.get("retry_delay", 5.0)
+
+    def clean_from_addr(self):
+        return ascii_mail_address(self.cleaned_data["from_addr"])
+
+    def clean_to_addr(self):
+        return ascii_mail_address(self.cleaned_data["to_addr"])
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1416,6 +1449,34 @@ def metric_checks_within_work_limit(checks: list[Any]) -> bool:
     return True
 
 
+def metric_checks_error(checks: list[Any]) -> str | None:
+    """Why the agent would refuse these rules, or ``None``.
+
+    The agent parses all rules before the request, so one bad rule turns
+    every run into a ``configuration_error``.
+    """
+    if not checks:
+        return "Enter at least one check"
+    if not metric_checks_within_work_limit(checks):
+        return METRIC_WORK_ERROR
+    for number, entry in enumerate(checks, start=1):
+        if not isinstance(entry, dict):
+            return f"Check {number} must be a JSON object"
+        path = entry.get("path")
+        if not isinstance(path, str) or not path:
+            return f"Check {number} needs a path"
+        for key, allowed in (
+            ("op", ALLOWED_OPERATORS),
+            ("severity", ALLOWED_SEVERITIES),
+        ):
+            value = entry.get(key)
+            if not isinstance(value, str) or value not in allowed:
+                return (
+                    f"Check {number}: {key} must be one of {', '.join(sorted(allowed))}"
+                )
+    return None
+
+
 class JsonMetricsHealthCheckForm(HealthCheckForm):
     """Form for JSON metrics health checks.
 
@@ -1536,8 +1597,9 @@ class JsonMetricsHealthCheckForm(HealthCheckForm):
             self.add_error("checks_json", "Checks must be a JSON array")
             return cleaned_data
 
-        if not metric_checks_within_work_limit(checks):
-            self.add_error("checks_json", METRIC_WORK_ERROR)
+        checks_error = metric_checks_error(checks)
+        if checks_error is not None:
+            self.add_error("checks_json", checks_error)
             return cleaned_data
 
         cleaned_data["_checks"] = checks
@@ -1550,11 +1612,14 @@ class JsonMetricsHealthCheckForm(HealthCheckForm):
                 # only towards the origin the password was stored for
                 existing_auth = self.instance.data.get("auth") or {}
                 stored_url = self.instance.data.get("url") or self.instance.url
-                if (
-                    existing_auth.get("username") == username
-                    and existing_auth.get("password")
-                    and "url" in cleaned_data
+                if existing_auth.get("username") != username or not existing_auth.get(
+                    "password"
                 ):
+                    self.add_error(
+                        "auth_password",
+                        "Enter the password: none is stored for this username",
+                    )
+                elif "url" in cleaned_data:
                     stored_target = _url_password_target(stored_url)
                     if stored_target is None or stored_target != _url_password_target(
                         cleaned_data["url"]
@@ -1732,7 +1797,11 @@ class DnsHealthCheckForm(HealthCheckForm):
 
         # Customize url field for DNS semantics
         self.fields["url"].label = "Domain"
-        self.fields["url"].help_text = "Domain name to query (e.g., wersdörfer.de)"
+        self.fields[
+            "url"
+        ].help_text = (
+            "Domain name to query (e.g., müller.example; saved in its xn-- form)"
+        )
         self.fields["url"].widget.attrs["placeholder"] = "example.com"
 
         # If editing existing DNS check, populate DNS fields from data
@@ -1752,6 +1821,9 @@ class DnsHealthCheckForm(HealthCheckForm):
             self.fields["source_ip"].initial = dns_config.get("source_ip")
             self.fields["query_type"].initial = dns_config.get("query_type", "A")
             self.fields["timeout"].initial = dns_config.get("timeout", 5.0)
+
+    def clean_url(self):
+        return ascii_domain(self.cleaned_data["url"])
 
     def clean_expected_ips(self):
         """Parse and validate expected IPs.

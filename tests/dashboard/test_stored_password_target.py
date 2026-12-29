@@ -1,5 +1,7 @@
 """A stored check password is only reused for the server it was saved for."""
 
+import json
+
 import pytest
 
 from nyxboard.forms import (
@@ -45,13 +47,14 @@ IMAP_DATA = {
     "retries": 2,
     "retry_delay": 10.0,
 }
+METRIC_RULE = {"path": "$.queue", "op": "<", "value": 1, "severity": "warning"}
 JSON_DATA = {
     "url": "https://metrics.example.com/health",
     "auth": {"username": "nyxmon", "password": "original_secret"},
     "timeout": 10.0,
     "retries": 1,
     "retry_delay": 2.0,
-    "checks": [],
+    "checks": [METRIC_RULE],
 }
 
 
@@ -138,7 +141,7 @@ def json_form(service, **changes):
         "timeout": 10.0,
         "retries": 1,
         "retry_delay": 2.0,
-        "checks_json": "[]",
+        "checks_json": json.dumps([METRIC_RULE]),
     }
     post.update(changes)
     return JsonMetricsHealthCheckForm(data=post, instance=check)

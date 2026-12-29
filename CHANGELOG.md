@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `add-check` or a deploy, for example 120 or 600 seconds). Before, the page
   submitted the first entry and the check ran every 30 seconds.
 
+- The check forms refuse or convert input the agent answers with a permanent
+  `configuration_error`: JSON metrics rules that are empty or lack a valid
+  path, operator or severity, a new Basic Auth username without a password, and
+  umlaut domains in DNS names and SMTP addresses (stored in `xn--` form).
+
 - Remove unused dashboard code: the `partials/healthcheck.html` template and
   its `HX-Request-URL` switch (htmx never sends that header), the unlinked
   `css/styles.css`, a script that filled in already rendered result times, and

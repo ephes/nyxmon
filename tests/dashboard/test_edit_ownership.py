@@ -38,7 +38,7 @@ def configure(check, kind):
         "subject_prefix": "[test]",
         "search_subject": "[test]",
         "expected_ips": ["192.0.2.1"],
-        "checks": [],
+        "checks": [{"path": "$.queue", "op": "<", "value": 1, "severity": "warning"}],
     }
     check.save()
 
