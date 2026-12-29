@@ -243,6 +243,11 @@ class HealthCheckForm(forms.ModelForm):
             require_revision and self.instance.pk
         )
         self._offer_stored_interval()
+        if not self.instance.pk:
+            # "Leave blank to keep existing" is wrong while nothing is stored.
+            for name in ("password", "auth_password"):
+                if name in self.fields:
+                    self.fields[name].widget.attrs.pop("placeholder", None)
 
     def _offer_stored_interval(self):
         """Offer an interval set outside the dashboard (``add-check``, deploys).

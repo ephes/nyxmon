@@ -10,6 +10,7 @@ export async function serve() {
     const url = new URL(req.url, 'http://localhost');
     let body;
     if (url.pathname === '/') { res.setHeader('Content-Type', 'text/html'); body = fixtures.html; }
+    else if (fixtures.pages[url.pathname]) { res.setHeader('Content-Type', 'text/html'); body = fixtures.pages[url.pathname]; }
     else if (url.pathname === fixtures.htmxUrl) { res.setHeader('Content-Type', 'text/javascript'); body = fixtures.htmx; }
     else if (/^\/static\/(js|css)\/[\w./-]+$/.test(url.pathname) && !url.pathname.includes('..')) {
       try { body = readFileSync(join(assets, url.pathname.slice('/static/'.length))); }

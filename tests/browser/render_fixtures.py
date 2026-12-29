@@ -39,6 +39,13 @@ checks = [
 ]
 client = Client()
 html = client.get(reverse("nyxboard:dashboard")).content.decode()
+pages = {
+    url: client.get(url).content.decode()
+    for url in [
+        reverse("nyxboard:healthcheck_list"),
+        reverse("nyxboard:healthcheck_create"),
+    ]
+}
 fragments = {}
 for check in checks:
     for disabled in [False, True]:
@@ -47,6 +54,13 @@ for check in checks:
             "nyxboard/partials/healthcheck-card.html",
             {"check": check, "check_mode": "normal"},
         )
+# Disabling a check sets its deadline to that moment.
+checks[0].next_check_time = 1
+fragments["1-disabled-overdue"] = render_to_string(
+    "nyxboard/partials/healthcheck-card.html",
+    {"check": checks[0], "check_mode": "normal"},
+)
+checks[0].next_check_time = 4102444800
 checks[0].disabled = False
 checks[0].status = "processing"
 fragments["1-processing"] = render_to_string(
@@ -61,6 +75,7 @@ print(
     json.dumps(
         {
             "html": html,
+            "pages": pages,
             "fragments": fragments,
             "htmxUrl": htmx_url,
             "htmx": Path(finders.find(static_path)).read_text(),

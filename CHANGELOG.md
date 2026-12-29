@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   page answered with an internal server error ("database is locked") and the
   edit was lost.
 
+- Dashboard layout and readability: the add-check menus stay on the screen on a
+  phone and show keyboard focus; the check list shows type and URL there; long
+  names wrap instead of widening the page or hiding a service's check count; a
+  checkbox is followed by its label; status labels, links, check URLs and error
+  texts have a contrast of at least 4.5:1 in both themes. New mail and JSON
+  metrics checks no longer offer to keep a password that is not stored yet.
+
 - A service's status on the dashboard and the service pages no longer counts
   disabled checks. Before, a check switched off while red kept its service
   "Failed", and once retention had removed its results the service stayed on

@@ -141,3 +141,15 @@ def test_smtp_form_stores_mail_domains_in_xn_form(service):
     data = form.save().data
     assert data["from_addr"] == "nyx@xn--bcher-kva.example"
     assert data["to_addr"] == "to@xn--bcher-kva.example"
+
+
+@pytest.mark.parametrize("check_type", ["smtp", "imap", "json-metrics"])
+def test_only_an_edit_offers_to_keep_the_stored_password(
+    client, service_factory, healthcheck_factory, check_type
+):
+    hint = "Leave blank to keep existing"
+    check = healthcheck_factory(service_factory(), check_type=check_type)
+    edit = client.get(reverse("nyxboard:healthcheck_update", args=[check.pk]))
+    create = client.get(reverse("nyxboard:healthcheck_create") + f"?type={check_type}")
+    assert hint in edit.content.decode()
+    assert hint not in create.content.decode()

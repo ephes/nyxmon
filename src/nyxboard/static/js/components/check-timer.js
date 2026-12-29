@@ -43,9 +43,8 @@ class CheckTimer extends HTMLElement {
         
         .next-check-countdown {
           font-size: 0.75rem;
-          opacity: 0.8;
           font-weight: 500;
-          color: var(--color-passed, #4ade80);
+          color: var(--color-passed-text, #166534);
         }
         
         .check-status {
@@ -55,13 +54,13 @@ class CheckTimer extends HTMLElement {
         }
         
         .status-processing {
-          color: var(--color-processing, #2563eb);
+          color: var(--color-processing-text, #1d4ed8);
           font-weight: bold;
           animation: pulse 1.5s infinite;
         }
         
         .status-due {
-          color: var(--color-warning, #f59e0b);
+          color: var(--color-warning-text, #92400e);
           font-weight: bold;
         }
         

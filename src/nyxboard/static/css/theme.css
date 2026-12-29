@@ -9,6 +9,18 @@
     --color-recovering: #facc15;
     --color-unknown: #d1d5db;
     --color-processing: #2563eb;
+
+    /* Status colors as text: the tones above are too light on a light page. */
+    --color-passed-text: #166534;
+    --color-failed-text: #b91c1c;
+    --color-warning-text: #92400e;
+    --color-recovering-text: #854d0e;
+    --color-unknown-text: #4b5563;
+    --color-processing-text: #1d4ed8;
+
+    /* Links */
+    --color-link: #2563eb;
+    --color-check-url: #7c3aed;
     
     /* Light theme variables (default) */
     --color-bg: #f9fafb;
@@ -30,7 +42,7 @@
     --color-input-focus-border: #3b82f6;
     --color-input-focus-shadow: rgba(59, 130, 246, 0.2);
     --color-help-text: #6b7280;
-    --color-error: #ef4444;
+    --color-error: #b91c1c;
     
     /* Buttons and actions */
     --color-btn-primary-bg: #2563eb;
@@ -40,8 +52,8 @@
     --color-btn-secondary-text: #1f2937;
     --color-btn-secondary-hover: #d1d5db;
     --color-btn-danger-bg: #f87171;
-    --color-btn-danger-text: #7f1d1d;
-    --color-btn-danger-hover: #ef4444;
+    --color-btn-danger-text: #450a0a;
+    --color-btn-danger-hover: #fca5a5;
     --color-btn-success-bg: #a7f3d0;
     --color-btn-success-text: #065f46;
     --color-btn-success-hover: #6ee7b7;
@@ -65,6 +77,14 @@
 html.dark-theme,
 body.dark-theme,
 .dark-theme {
+    --color-passed-text: var(--color-passed);
+    --color-failed-text: var(--color-failed);
+    --color-warning-text: var(--color-warning);
+    --color-recovering-text: var(--color-recovering);
+    --color-unknown-text: var(--color-unknown);
+    --color-processing-text: #60a5fa;
+    --color-link: #60a5fa;
+    --color-check-url: #a78bfa;
     --color-bg: #0f0f0f;
     --color-card-bg: #1a1a1a;
     --color-border: #333;
@@ -94,7 +114,7 @@ body.dark-theme,
     --color-btn-secondary-text: #e0e0e0;
     --color-btn-secondary-hover: #444;
     --color-btn-danger-bg: #b91c1c;
-    --color-btn-danger-text: #fecaca;
+    --color-btn-danger-text: #fee2e2;
     --color-btn-danger-hover: #dc2626;
     --color-btn-success-bg: #065f46;
     --color-btn-success-text: #d1fae5;
@@ -125,6 +145,11 @@ html, body {
     padding: 0;
     min-height: 100vh;
     transition: background-color 0.3s, color 0.3s;
+}
+
+/* Links without a class of their own, for example in list cards. */
+a {
+    color: var(--color-link);
 }
 
 /* Header */
@@ -341,7 +366,7 @@ h3 {
     position: relative;
     display: flex;
     flex-direction: column;
-    height: 120px;
+    min-height: 120px;
     box-shadow: 0 2px 5px var(--color-shadow);
 }
 
@@ -370,6 +395,7 @@ h3 {
     font-size: 1.2rem;
     font-weight: 500;
     color: var(--color-text);
+    overflow-wrap: anywhere;
 }
 
 .service-link {
@@ -409,48 +435,48 @@ h3 {
 .status-passed,
 .badge-passed {
     background: var(--badge-passed-bg);
-    color: var(--color-passed);
+    color: var(--color-passed-text);
     border: 1px solid var(--color-passed);
 }
 
 .status-failed,
 .badge-failed {
     background: var(--badge-failed-bg);
-    color: var(--color-failed);
+    color: var(--color-failed-text);
     border: 1px solid var(--color-failed);
 }
 
 .status-warning,
 .badge-warning {
     background: var(--badge-warning-bg);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     border: 1px solid var(--color-warning);
 }
 
 .status-recovering,
 .badge-recovering {
     background: var(--badge-recovering-bg);
-    color: var(--color-recovering);
+    color: var(--color-recovering-text);
     border: 1px solid var(--color-recovering);
 }
 
 .status-unknown,
 .badge-unknown {
     background: var(--badge-unknown-bg);
-    color: var(--color-unknown);
+    color: var(--color-unknown-text);
     border: 1px solid var(--color-unknown);
 }
 
 .badge-processing {
     background: var(--badge-processing-bg);
-    color: var(--color-processing);
+    color: var(--color-processing-text);
     border: 1px solid var(--color-processing);
     animation: pulse 1.5s infinite;
 }
 
 .badge-due {
     background: var(--badge-warning-bg);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     border: 1px solid var(--color-warning);
 }
 
@@ -501,10 +527,11 @@ h3 {
     text-decoration: none;
     font-weight: 600;
     transition: color 0.2s;
+    overflow-wrap: anywhere;
 }
 
 .service-checks-link:hover {
-    color: var(--color-btn-primary-bg);
+    color: var(--color-link);
     text-decoration: none;
 }
 
@@ -607,7 +634,7 @@ h3 {
 
 .health-check-url {
     font-size: 0.875rem;
-    color: #8b5cf6;
+    color: var(--color-check-url);
     font-family: monospace;
     white-space: nowrap;
     overflow: hidden;
@@ -680,7 +707,7 @@ h3 {
 }
 
 .time-value {
-    color: var(--color-passed);
+    color: var(--color-passed-text);
 }
 
 /* Card Footer */
@@ -807,6 +834,7 @@ h3 {
     font-weight: 600;
     margin-bottom: 1rem;
     color: var(--color-text);
+    overflow-wrap: anywhere;
 }
 
 .service-status {
@@ -843,7 +871,8 @@ h3 {
 .service-link {
     display: block;
     margin-bottom: 0.5rem;
-    color: var(--color-btn-primary-bg);
+    color: var(--color-link);
+    overflow-wrap: anywhere;
     text-decoration: none;
 }
 
@@ -868,7 +897,7 @@ progress-ring {
     --timer-text-color: var(--color-text);
     --timer-border-color: var(--color-border);
     --timer-due-bg-color: var(--badge-warning-bg);
-    --timer-due-text-color: var(--color-warning);
+    --timer-due-text-color: var(--color-warning-text);
     --timer-due-border-color: var(--color-warning);
     --progress-bg-color: var(--color-card-bg);
     --progress-ring-bg: #333;
@@ -894,7 +923,7 @@ progress-ring {
     --timer-text-color: var(--color-text);
     --timer-border-color: var(--color-border);
     --timer-due-bg-color: var(--badge-warning-bg);
-    --timer-due-text-color: var(--color-warning);
+    --timer-due-text-color: var(--color-warning-text);
     --timer-due-border-color: var(--color-warning);
     --progress-bg-color: var(--color-card-bg);
     --progress-ring-bg: #555;
@@ -948,7 +977,7 @@ progress-ring {
 
 /* Special styling for checkbox form fields */
 .form-field.checkbox-field {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
     gap: 0.25rem;
 }
@@ -956,6 +985,13 @@ progress-ring {
 .form-field.checkbox-field label {
     order: 2;
     margin-bottom: 0;
+}
+
+/* Below the box and its label, not between them. */
+.form-field.checkbox-field .help-text,
+.form-field.checkbox-field .field-errors {
+    order: 3;
+    flex-basis: 100%;
 }
 
 .form-field label {
@@ -1037,7 +1073,8 @@ progress-ring {
 }
 
 .service-list, 
-.healthcheck-list {
+.healthcheck-list,
+.results-list {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -1071,6 +1108,7 @@ progress-ring {
     font-size: 1.25rem;
     font-weight: 600;
     color: var(--color-text);
+    overflow-wrap: anywhere;
 }
 
 .list-content {
@@ -1148,13 +1186,13 @@ progress-ring {
 
 .status-ok {
     background-color: var(--badge-passed-bg);
-    color: var(--color-passed);
+    color: var(--color-passed-text);
     border: 1px solid var(--color-passed);
 }
 
 .status-error {
     background-color: var(--badge-failed-bg);
-    color: var(--color-failed);
+    color: var(--color-failed-text);
     border: 1px solid var(--color-failed);
 }
 
@@ -1199,7 +1237,30 @@ progress-ring {
     }
     
     .progress-container {
+        width: 60px;
+        min-width: 60px;
         margin: 0 auto;
+    }
+
+    /* Room for the next-check box, which a phone-wide card would cut off. */
+    .check-details {
+        padding-left: 0;
+    }
+
+    .check-detail-label {
+        min-width: 68px;
+    }
+
+    /* List rows: service, type and URL above the buttons instead of squeezed
+       to a few letters beside them. */
+    .list-content.health-check-content {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .list-data.health-check-url {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
     
     .dashboard-header {
@@ -1248,7 +1309,7 @@ details.dropdown[open] summary::after {
 details.dropdown .dropdown-menu {
     position: absolute;
     top: 100%;
-    left: 0;
+    right: 0;
     z-index: 1000;
     min-width: 10rem;
     margin-top: 0.25rem;
@@ -1269,12 +1330,11 @@ details.dropdown .dropdown-menu a {
 }
 
 details.dropdown .dropdown-menu a:hover {
-    background-color: var(--color-input-hover-bg);
+    background-color: var(--color-btn-secondary-bg);
 }
 
 details.dropdown .dropdown-menu a:focus {
-    background-color: var(--color-input-hover-bg);
-    outline: none;
+    background-color: var(--color-btn-secondary-bg);
 }
 /* Autonomous elements retain the layout of their former li/div hosts. */
 health-check, service-card {
