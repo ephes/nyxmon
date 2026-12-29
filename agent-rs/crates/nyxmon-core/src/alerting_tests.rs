@@ -653,7 +653,13 @@ fn digest_delivery_keeps_an_open_warning_quiet_past_the_reminder() {
     };
     let (decision, _) = delivery_decision("digest", read, ResultStatus::Warning, 0);
     assert!(!decision.should_notify);
-    assert_eq!(decision.next_state, read);
+    assert_eq!(
+        decision.next_state,
+        NotificationState {
+            first_failure_at: read.first_failure_at,
+            ..read.with_streak_reset()
+        }
+    );
 }
 
 #[test]
@@ -696,6 +702,41 @@ fn digest_warnings_do_not_use_up_the_first_alert_threshold() {
         delivery_decision("digest", first.next_state, ResultStatus::Error, 0)
             .0
             .should_notify
+    );
+}
+
+/// The alerts of consecutive samples in digest mode, five minutes apart.
+fn digest_alerts(samples: &[ResultStatus]) -> Vec<bool> {
+    let mut state = NotificationState::default();
+    samples
+        .iter()
+        .map(|status| {
+            let decision = delivery_decision("digest", state, *status, 0).0;
+            state = decision.next_state;
+            decision.should_notify
+        })
+        .collect()
+}
+
+#[test]
+fn digest_warning_ends_the_error_streak() {
+    use ResultStatus::{Error, Warning};
+    // A check with a standing warning never delivers an OK. Single errors
+    // days apart are not two consecutive errors.
+    assert_eq!(
+        digest_alerts(&[Error, Warning, Warning, Error, Warning]),
+        [false; 5]
+    );
+}
+
+#[test]
+fn digest_warning_closes_the_alerted_error_incident() {
+    use ResultStatus::{Error, Warning};
+    // The next outage alerts at its own threshold, like after an OK, instead
+    // of waiting for the reminder of the previous one.
+    assert_eq!(
+        digest_alerts(&[Error, Error, Warning, Error, Error]),
+        [false, true, false, false, true]
     );
 }
 

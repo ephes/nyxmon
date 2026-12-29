@@ -30,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   path, operator or severity, a new Basic Auth username without a password, and
   umlaut domains in DNS names and SMTP addresses (stored in `xn--` form).
 
+- Rust agent, with `NYXMON_NOTIFY_WARNING_DELIVERY=digest`: a warning ends an
+  error incident, as an OK does. Before, a check with a standing warning never
+  closed one, so single errors days apart added up to an alert, and a new
+  outage within the reminder time of an earlier one stayed silent. Takes effect
+  with the next Rust agent release.
+
 - Remove unused dashboard code: the `partials/healthcheck.html` template and
   its `HX-Request-URL` switch (htmx never sends that header), the unlinked
   `css/styles.css`, a script that filled in already rendered result times, and

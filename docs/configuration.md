@@ -85,11 +85,13 @@ Telegram notifications read:
   changes notification cadence state. Errors still alert per their own
   first-alert threshold (`NYXMON_NOTIFY_CONSECUTIVE_FAILURES` or the check's
   override). A warning that reaches the digest branch does not count towards
-  it; a warning held by site connectivity is counted before that branch, as
-  in `individual` mode. An unknown value logs one warning and means
-  `individual`, so a typo cannot silence an alert. A warning-only
-  problem can stay unseen until the next digest, so give anything urgent a
-  `critical` severity. The Rust agent reads this setting from release 0.1.2.
+  it and ends an open error incident as an OK does: the next errors count from
+  one and alert at that threshold, not at the reminder (agent releases after
+  0.1.9; before, only an OK did). A warning held by site connectivity is
+  counted before that branch, as in `individual` mode. An unknown value logs
+  one warning and means `individual`, so a typo cannot silence an alert. A
+  warning-only problem can stay unseen until the next digest, so give anything
+  urgent a `critical` severity. The Rust agent reads this setting from release 0.1.2.
 - `NYXMON_NOTIFY_REPEAT_FAILURES`: **Deprecated and ignored.** Reminder cadence
   is now elapsed time rather than a sample count. A sample count cannot be
   translated into a duration, because twelve samples mean about one hour for a
