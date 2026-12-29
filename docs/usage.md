@@ -99,6 +99,10 @@ name and save the edit on the write database selected for that service. If the
 name has changed or the service was deleted there, reload and reconcile your
 edits before submitting again.
 
+On SQLite, saving a check reserves the database writer before it compares the
+definition, so it waits for a running agent write (up to the database timeout,
+five seconds by default) instead of failing.
+
 If the stored health check configuration becomes unreadable while saving, the
 dashboard asks you to reload and reconcile. The form keeps your submitted
 values on screen and leaves the stored definition untouched.

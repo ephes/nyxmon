@@ -305,6 +305,13 @@ class HealthCheckForm(forms.ModelForm):
             )
         using = router.db_for_write(HealthCheck, instance=instance)
         with transaction.atomic(using=using):
+            # Reserve SQLite's writer before the first read (see
+            # ``delete_confirmed``). After a read, an agent write in between
+            # fails the update at once with "database is locked"; a first
+            # write waits for its turn.
+            HealthCheck.objects.using(using).filter(pk=instance.pk).update(
+                name=F("name")
+            )
             candidates = current_definition_rows(
                 instance, self._definition, using=using
             )

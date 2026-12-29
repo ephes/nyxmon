@@ -8,6 +8,7 @@ from django.db import connection, connections, router
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from nyxboard import forms
 from nyxboard.forms import HealthCheckForm
 from nyxboard.models import CheckNotificationState, HealthCheck, Result, Service
 
@@ -303,3 +304,41 @@ def test_detail_uses_one_snapshot_for_history_hold_and_status(
     assert fresh.context["held_since"] is None
     assert fresh.context["alert_held"] is False
     assert b'status-recovering">Recovering</span>' in fresh.content
+
+
+def test_edit_waits_for_the_agent_instead_of_failing(client, card_db, monkeypatch):
+    """An agent write between the edit's read and update must not cost a 500."""
+    check, _, _, path = card_db
+    url = reverse("nyxboard:healthcheck_update", args=[check.pk])
+    form = client.get(url).context["form"]
+    original = forms.current_definition_rows
+    attempts = []
+
+    def agent_writes_after_the_read(*args, **kwargs):
+        candidates = original(*args, **kwargs)
+        try:
+            with sqlite3.connect(path, timeout=0) as writer:
+                writer.execute(
+                    "UPDATE health_check SET processing_started_at=778 WHERE id=?",
+                    [check.pk],
+                )
+            attempts.append("written")
+        except sqlite3.OperationalError:
+            attempts.append("agent has to wait")
+        return candidates
+
+    monkeypatch.setattr(forms, "current_definition_rows", agent_writes_after_the_read)
+    response = client.post(
+        url,
+        {
+            "name": "Umbenannt",
+            "service": check.service_id,
+            "check_type": check.check_type,
+            "url": "https://example.test/",
+            "check_interval": check.check_interval,
+            "definition_revision": form["definition_revision"].value(),
+        },
+    )
+    assert response.status_code == 302
+    assert attempts == ["agent has to wait"]
+    assert HealthCheck.objects.get(pk=check.pk).name == "Umbenannt"

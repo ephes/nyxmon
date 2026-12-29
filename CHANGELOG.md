@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Saving a check waits when the agent writes at the same moment. Before, the
+  page answered with an internal server error ("database is locked") and the
+  edit was lost.
+
 - A service's status on the dashboard and the service pages no longer counts
   disabled checks. Before, a check switched off while red kept its service
   "Failed", and once retention had removed its results the service stayed on
