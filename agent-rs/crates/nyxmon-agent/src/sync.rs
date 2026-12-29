@@ -51,6 +51,7 @@ pub async fn wait_for(flag: Option<&Flag>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::pin::pin;
     use std::sync::Arc;
 
     #[tokio::test]
@@ -81,7 +82,7 @@ mod tests {
         flag.set();
         flag.set();
         for _ in 0..32 {
-            let mut waiter = Box::pin(flag.wait());
+            let mut waiter = pin!(flag.wait());
             assert!(poll_once(waiter.as_mut()).is_ready());
         }
         assert!(flag.is_set());
@@ -108,7 +109,7 @@ mod tests {
                 assert!(poll_once(waiter.as_mut()).is_ready());
             }
             flag.set();
-            assert!(poll_once(Box::pin(flag.wait()).as_mut()).is_ready());
+            assert!(poll_once(pin!(flag.wait())).is_ready());
         }
     }
 
@@ -142,7 +143,7 @@ mod tests {
             for waiter in early.iter_mut().chain(pending.iter_mut()) {
                 assert!(poll_once(waiter.as_mut()).is_ready());
             }
-            assert!(poll_once(Box::pin(flag.wait()).as_mut()).is_ready());
+            assert!(poll_once(pin!(flag.wait())).is_ready());
         }
     }
 }
