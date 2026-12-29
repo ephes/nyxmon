@@ -2084,7 +2084,7 @@ Published after each round (and at construction/restore) as an immutable
 value in a `tokio::sync::watch`/`ArcSwap`; the result handler reads it
 without touching the store. `hold_reason` only in `enforce`;
 `observed_reason` ignores the mode; both return none for unclassified checks
-or a stale snapshot (`now - observed_at > stale_after`). `_reason`:
+or a stale snapshot (`now - observed_at` negative or above `stale_after`). `_reason`:
 unmet requirement (observed members all blocking; all-unobserved groups are
 met) → `{"reason": dependency_down|dependency_recovering, "paths": blocked in
 declaration order, "down_since": min nonzero, "state": "down"|"recovering",
@@ -2201,7 +2201,7 @@ level, stable inputs, injected clocks/nonces/env via monkeypatching):
 | `site_dependency.json` | `resolve_site_dependency` | raw → requirements / unclassified + warning |
 | `suppression_rules.json` | `_lookup`, `_rule_matches`, `_finite_seconds`, `_int_or_none`, and `notification_suppression_details` with a stubbed fetch | payload × config × now → details |
 | `decision.json` | `_should_notify_check_result` with a stub UoW/snapshot | state × result × snapshot × env × now → decision + annotated data; warning text Rust-owned since D-23: edited by hand, not regenerated from Python |
-| `site_snapshot.json` | `SiteConnectivitySnapshot` methods | snapshot × dependency × claim × now |
+| `site_snapshot.json` | `SiteConnectivitySnapshot` methods | snapshot × dependency × claim × now; `now` before `observed_at` follows the later Python rule (stale) |
 | `site_replay/*.json` | `SiteConnectivityObserver` driven by a scripted probe runner, clock, in-memory store and recording notifier | per round: probe outcomes, store failures injected → payload after the round, snapshot, notifications, log events |
 | `metrics_eval.json` (S5) | `JsonMetricsExecutor._evaluate`, `_resolve_path`, `_build_failure_summary`, `_bounded_actual` | payload × checks → failures/status/summary; bool/number cases Rust-owned since D-27: edited by hand |
 | `lease.json` | `estimated_check_runtime_seconds` | check data → seconds + warnings |

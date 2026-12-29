@@ -5177,7 +5177,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5217,9 +5217,9 @@
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": true,
-   "hold_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1799999940}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1799999940}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -5253,7 +5253,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5291,7 +5291,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5329,7 +5329,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5367,7 +5367,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5405,7 +5405,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5478,7 +5478,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -5505,7 +5505,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5536,7 +5536,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -5571,7 +5571,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -5602,7 +5602,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -5633,7 +5633,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -5664,7 +5664,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -8773,7 +8773,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -8811,7 +8811,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -8849,7 +8849,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -8887,7 +8887,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -8925,7 +8925,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -8963,7 +8963,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"dns\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -9001,7 +9001,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -9066,7 +9066,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9097,7 +9097,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9128,7 +9128,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9159,7 +9159,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9190,7 +9190,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9221,7 +9221,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9252,7 +9252,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9321,7 +9321,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9359,7 +9359,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9397,7 +9397,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9435,7 +9435,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9473,7 +9473,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9511,7 +9511,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -9549,7 +9549,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -10476,9 +10476,9 @@
    "dependency_json": "\"internet\"",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -10505,7 +10505,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -10538,9 +10538,9 @@
    "dependency_json": "{\"requires\": [\"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -10567,7 +10567,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -10598,7 +10598,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -10631,9 +10631,9 @@
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -10662,9 +10662,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": -5, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -11037,7 +11037,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -11075,7 +11075,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -11113,7 +11113,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -11147,7 +11147,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -11189,7 +11189,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -11227,7 +11227,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -11265,7 +11265,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -11526,7 +11526,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -11553,7 +11553,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -11584,7 +11584,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -11619,7 +11619,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -11650,7 +11650,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -11681,7 +11681,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -11712,7 +11712,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "observe",
@@ -13989,7 +13989,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -14027,7 +14027,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -14061,7 +14061,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -14103,7 +14103,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -14141,7 +14141,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -14179,7 +14179,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -14217,7 +14217,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -14289,7 +14289,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -14331,7 +14331,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -14369,7 +14369,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -14407,7 +14407,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -14445,7 +14445,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -14479,7 +14479,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -14521,7 +14521,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -16005,7 +16005,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -16039,7 +16039,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -16081,7 +16081,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -16115,7 +16115,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -16153,7 +16153,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -16195,7 +16195,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -16233,7 +16233,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -17107,9 +17107,9 @@
    "dependency_json": "\"internet\"",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -17143,7 +17143,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -17183,9 +17183,9 @@
    "dependency_json": "{\"requires\": [\"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -17219,7 +17219,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -17259,9 +17259,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -17297,9 +17297,9 @@
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -17335,9 +17335,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv4\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv4\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -18316,9 +18316,9 @@
    "dependency_json": "\"internet\"",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -18347,9 +18347,9 @@
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -18376,7 +18376,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -18409,9 +18409,9 @@
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -18440,9 +18440,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -18471,9 +18471,9 @@
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -18502,9 +18502,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -20524,9 +20524,9 @@
    "dependency_json": "\"internet\"",
    "dependency_recovered": false,
    "dependency_usable": true,
-   "hold_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1799999400}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1799999400}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -20553,7 +20553,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20586,9 +20586,9 @@
    "dependency_json": "{\"requires\": [\"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": true,
-   "hold_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1799999400}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1799999400}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -20615,7 +20615,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20646,7 +20646,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20677,7 +20677,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20708,7 +20708,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20777,7 +20777,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20815,7 +20815,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20853,7 +20853,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20891,7 +20891,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -20933,7 +20933,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -20967,7 +20967,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -21009,7 +21009,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -21333,7 +21333,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv4\", \"ipv6\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -21371,7 +21371,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799997000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -21409,7 +21409,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -21447,7 +21447,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -21485,7 +21485,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -21523,7 +21523,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\", \"dns\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -21561,7 +21561,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv4\", \"ipv6\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -21885,7 +21885,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -21923,7 +21923,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -21957,7 +21957,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -21999,7 +21999,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -22037,7 +22037,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -22075,7 +22075,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -22113,7 +22113,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -22790,7 +22790,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -22821,7 +22821,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -22848,7 +22848,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -22883,7 +22883,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -22914,7 +22914,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -22945,7 +22945,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -22976,7 +22976,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": -5, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -23646,7 +23646,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -23673,7 +23673,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -23704,7 +23704,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -23739,7 +23739,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -23770,7 +23770,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -23801,7 +23801,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -23828,7 +23828,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -25973,7 +25973,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv4\", \"ipv6\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -26011,7 +26011,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -26049,7 +26049,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -26087,7 +26087,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -26125,7 +26125,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -26163,7 +26163,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\", \"dns\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -26201,7 +26201,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv4\", \"ipv6\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -26273,7 +26273,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -26311,7 +26311,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -26351,9 +26351,9 @@
    "dependency_json": "{\"requires\": [\"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": true,
-   "hold_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1799999940}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1799999940}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -26387,7 +26387,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -26427,9 +26427,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -26465,9 +26465,9 @@
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": true,
-   "hold_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1799999940}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1799999940}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -26503,9 +26503,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -27377,7 +27377,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -27417,9 +27417,9 @@
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -27453,7 +27453,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -27491,7 +27491,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -27531,9 +27531,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -27567,7 +27567,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -27607,9 +27607,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -28233,7 +28233,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -28271,7 +28271,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -28309,7 +28309,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -28347,7 +28347,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -28385,7 +28385,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -28423,7 +28423,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -28461,7 +28461,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -29753,7 +29753,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -29791,7 +29791,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -29829,7 +29829,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -29867,7 +29867,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -29905,7 +29905,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -29947,7 +29947,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -29981,7 +29981,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -31579,9 +31579,9 @@
    "dependency_json": "\"internet\"",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -31617,9 +31617,9 @@
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -31655,9 +31655,9 @@
    "dependency_json": "{\"requires\": [\"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -31691,7 +31691,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -31731,9 +31731,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -31769,9 +31769,9 @@
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -31807,9 +31807,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv6\"], \"down_since\": 1800000000, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -31874,7 +31874,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -31905,7 +31905,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -31936,7 +31936,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -31967,7 +31967,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -31998,7 +31998,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32029,7 +32029,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32060,7 +32060,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32129,7 +32129,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32167,7 +32167,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32205,7 +32205,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32243,7 +32243,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32285,7 +32285,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -32319,7 +32319,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32361,7 +32361,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -32419,7 +32419,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32443,7 +32443,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32467,7 +32467,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32491,7 +32491,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32515,7 +32515,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32539,7 +32539,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -32563,7 +32563,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33233,7 +33233,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33271,7 +33271,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33309,7 +33309,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33347,7 +33347,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33385,7 +33385,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33423,7 +33423,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33461,7 +33461,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33838,7 +33838,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -33869,7 +33869,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -33896,7 +33896,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -33931,7 +33931,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -33962,7 +33962,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -33993,7 +33993,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -34024,7 +34024,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -35861,7 +35861,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -35895,7 +35895,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -35937,7 +35937,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -35971,7 +35971,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -36009,7 +36009,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -36051,7 +36051,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -36089,7 +36089,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"dns\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -36165,7 +36165,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -36203,7 +36203,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -36237,7 +36237,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -36279,7 +36279,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -36317,7 +36317,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -36355,7 +36355,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -36393,7 +36393,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999400, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "off",
@@ -37077,7 +37077,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"dns\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -37115,7 +37115,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799997000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -37149,7 +37149,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -37187,7 +37187,7 @@
   {
    "claim_started_at": 1799999400,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -37229,7 +37229,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799997000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -37263,7 +37263,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -37305,7 +37305,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799997000, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "observe",
@@ -37381,7 +37381,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -37415,7 +37415,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -37457,7 +37457,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -37495,7 +37495,7 @@
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 0, \"release_at\": 1799999940}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -37533,7 +37533,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv4\"], \"down_since\": 1800000000, \"state\": \"recovering\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -37571,7 +37571,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -37609,7 +37609,7 @@
    "dependency_usable": false,
    "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"dns\", \"ipv4\"], \"down_since\": 1799997000, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "off",
@@ -39026,7 +39026,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39057,7 +39057,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39088,7 +39088,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39119,7 +39119,7 @@
   {
    "claim_started_at": 1799996000,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39150,7 +39150,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39181,7 +39181,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39214,9 +39214,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": true,
-   "hold_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1800000000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"measured_before_release\", \"paths\": [\"ipv6\"], \"down_since\": 0, \"state\": \"up\", \"incident_id\": 1799997000, \"release_at\": 1800000000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -39882,7 +39882,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39913,7 +39913,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39944,7 +39944,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -39975,7 +39975,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -40008,9 +40008,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -40037,7 +40037,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -40070,9 +40070,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -40745,7 +40745,7 @@
   {
    "claim_started_at": -1,
    "dependency_json": "\"internet\"",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -40785,9 +40785,9 @@
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -40821,7 +40821,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -40859,7 +40859,7 @@
   {
    "claim_started_at": 1799999941,
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -40899,9 +40899,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -40935,7 +40935,7 @@
   {
    "claim_started_at": 0,
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -40975,9 +40975,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_recovering\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"recovering\", \"incident_id\": 1799997000}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 1799997000,
     "mode": "enforce",
@@ -42819,9 +42819,9 @@
    "dependency_json": "\"internet\"",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -42857,9 +42857,9 @@
    "dependency_json": "{\"requires\": [\"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -42893,7 +42893,7 @@
   {
    "claim_started_at": 1800000001,
    "dependency_json": "{\"requires\": [\"dns\"]}",
-   "dependency_recovered": true,
+   "dependency_recovered": false,
    "dependency_usable": true,
    "hold_reason_json": null,
    "now": 1800000000,
@@ -42933,9 +42933,9 @@
    "dependency_json": "{\"requires\": [[\"ipv4\", \"ipv6\"]]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -42971,9 +42971,9 @@
    "dependency_json": "{\"requires\": [\"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -43009,9 +43009,9 @@
    "dependency_json": "{\"requires\": [[\"ipv6\", \"ipv4\"], \"dns\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv6\", \"ipv4\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",
@@ -43047,9 +43047,9 @@
    "dependency_json": "{\"requires\": [\"dns\", \"ipv4\", \"ipv6\"]}",
    "dependency_recovered": false,
    "dependency_usable": false,
-   "hold_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "hold_reason_json": null,
    "now": 1800000000,
-   "observed_reason_json": "{\"reason\": \"dependency_down\", \"paths\": [\"ipv4\", \"ipv6\"], \"down_since\": 1799999940, \"state\": \"down\", \"incident_id\": 0}",
+   "observed_reason_json": null,
    "snapshot": {
     "incident_id": 0,
     "mode": "enforce",

@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   broken reply to the `RSET` after a refusal no longer replaces the refusal in
   the result. Takes effect with the next Rust agent release.
 
+- Rust agent: a site connectivity observation dated in the future (the clock
+  stepped back) is stale, as already documented. Until now only the Python
+  agent, which is no longer deployed, treated it so. Only relevant with
+  `NYXMON_SITE_CONNECTIVITY_MODE` set. Takes effect with the next Rust agent release.
+
 - Tests: the Rust suite creates each test database in one transaction instead
   of about 70, which was most of its run time. Tests of deadlines move the
   clock instead of waiting, and several tests that failed now and then on a

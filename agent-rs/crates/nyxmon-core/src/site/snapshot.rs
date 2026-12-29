@@ -65,6 +65,13 @@ impl fmt::Display for PathState {
     }
 }
 
+/// `_observation_is_fresh`: at most `stale_after` old and not from the
+/// future, so an observation made before the clock stepped back proves
+/// nothing.
+pub(super) fn observation_is_fresh(observed_at: i64, now: i64, stale_after: i64) -> bool {
+    (0..=i128::from(stale_after)).contains(&(i128::from(now) - i128::from(observed_at)))
+}
+
 /// `PathSnapshot`: one path at the end of a probe round.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PathSnapshot {
@@ -145,7 +152,7 @@ impl SiteSnapshot {
 
     /// `is_fresh`.
     pub fn is_fresh(&self, now: i64, stale_after: i64) -> bool {
-        i128::from(now) - i128::from(self.observed_at) <= i128::from(stale_after)
+        observation_is_fresh(self.observed_at, now, stale_after)
     }
 
     /// `_observed`: the members that are known and not `unobserved`.

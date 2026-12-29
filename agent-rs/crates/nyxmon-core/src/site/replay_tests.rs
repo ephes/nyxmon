@@ -783,3 +783,50 @@ fn recheck_completion_is_logged_only_after_durable_write() {
         1
     );
 }
+
+/// A clock that stepped back must not keep an outage (and its holds) alive.
+#[test]
+fn a_future_dated_outage_is_retired_at_restore() {
+    for (age, phase) in [(0, "active"), (180, "active"), (181, "idle"), (-1, "idle")] {
+        let world = World::default();
+        let observed_at = 1_700_000_000;
+        {
+            let mut state = world.state.lock().unwrap();
+            state.now = observed_at + age;
+            state.row = Some(
+                loads(
+                    r#"{"version":1,"observed_at":1700000000,"phase":"active",
+                        "incident_id":1699999940,
+                        "paths":{"ipv4":{"state":"down","down_since":1699999940}}}"#,
+                )
+                .unwrap()
+                .into_dict()
+                .unwrap(),
+            );
+        }
+        let warnings = Arc::new(WarnOnce::new(Arc::new(EventSink(world.events.clone()))));
+        let mut observer = Observer::new(
+            SiteEnvConfig {
+                mode: SiteMode::Enforce,
+                ..SiteEnvConfig::default()
+            },
+            warnings,
+        );
+        block_on(observer.restore(&world)).unwrap();
+        let payload = observer.build_payload();
+        assert_eq!(payload.get("phase"), Some(&text(phase)), "age {age}");
+    }
+}
+
+#[test]
+fn a_future_dated_snapshot_never_justifies_a_hold() {
+    let snapshot = SiteSnapshot {
+        paths: [None; 3],
+        observed_at: 1000,
+        mode: SiteMode::Enforce,
+        incident_id: 0,
+    };
+    for (now, fresh) in [(999, false), (1000, true), (1180, true), (1181, false)] {
+        assert_eq!(snapshot.is_fresh(now, 180), fresh, "now {now}");
+    }
+}

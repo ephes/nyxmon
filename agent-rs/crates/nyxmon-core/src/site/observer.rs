@@ -20,7 +20,7 @@ use super::render::{
     Raised, SITE_DELIVERY_RETRY_SECONDS, SITE_SUMMARY_MAX_CHARS, SITE_SUMMARY_MAX_RECORDS, as_int,
     duration, iso, record_is_due, summary_line,
 };
-use super::snapshot::{PathSnapshot, PathState, SiteSnapshot};
+use super::snapshot::{PathSnapshot, PathState, SiteSnapshot, observation_is_fresh};
 use crate::env::{ProbeTarget, SiteEnvConfig, SiteMode};
 use crate::log::{WarnOnce, loggers};
 use crate::model::HeldCheck;
@@ -1184,8 +1184,7 @@ impl Observer {
     // -------------------------------------------------------- persistence
 
     fn is_fresh(&self, now: i64) -> bool {
-        i128::from(now) - i128::from(self.observed_at)
-            <= i128::from(self.config.stale_after_seconds())
+        observation_is_fresh(self.observed_at, now, self.config.stale_after_seconds())
     }
 
     fn build_snapshot(&self) -> SiteSnapshot {
