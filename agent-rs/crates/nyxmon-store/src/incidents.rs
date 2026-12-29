@@ -61,7 +61,8 @@ fn claim_alert(
         ),
         Some(existing) => {
             let elapsed = i128::from(now) - i128::from(existing.last_alert_at);
-            let should_notify = elapsed >= i128::from(reminder_seconds.max(1));
+            // `abs`: the last alert may date from before the clock stepped back.
+            let should_notify = elapsed.abs() >= i128::from(reminder_seconds.max(1));
             let alert_count = if should_notify {
                 existing.alert_count.saturating_add(1)
             } else {
@@ -248,7 +249,8 @@ impl Store {
     }
 
     /// `claim_collector_incident_alert`: a new row alerts immediately; an
-    /// existing one when `now - last_alert_at >= max(1, reminder_seconds)`.
+    /// existing one when `now - last_alert_at >= max(1, reminder_seconds)` or
+    /// when `last_alert_at` is that far ahead (the clock stepped back).
     /// `payload = None` keeps the stored payload.
     pub async fn claim_collector_incident_alert(
         &self,

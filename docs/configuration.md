@@ -114,7 +114,8 @@ Telegram notifications read:
   `processing` before it is reclaimed, recorded as a `stale_processing_lease`
   result, and scheduled again (default `900`, minimum `30`). Invalid values
   fall back to the default and emit a warning in the worker log. Legacy claims
-  without a timestamp receive a fresh full lease when stamped. Reclaim and
+  without a timestamp, and claims dated more than a lease ahead because the
+  clock stepped back, receive a fresh full lease when stamped. Reclaim and
   timestamp repair share the positive batch-size cap in each Rust transaction;
   expired claims take priority and remaining capacity repairs legacy rows in ID
   order. Repair-only sweeps resume on subsequent collector iterations, allowing

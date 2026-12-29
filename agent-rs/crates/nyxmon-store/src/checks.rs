@@ -85,6 +85,10 @@ fn select_check(connection: &Connection, check_id: i64) -> Result<Option<Check>,
 }
 
 /// `list_due_checks_async`: atomically claim up to `batch_size` due checks.
+///
+/// Nothing schedules a check further ahead than its interval, so a later
+/// time was written before the clock stepped back (or the interval was
+/// shortened): the check is due now, not when the old time is reached.
 pub(crate) fn claim_due_checks(
     connection: &mut Connection,
     now: i64,
@@ -100,7 +104,8 @@ pub(crate) fn claim_due_checks(
                     claim_generation = lower(hex(randomblob(16)))
                 WHERE id IN (SELECT id
                              FROM health_check
-                             WHERE next_check_time <= ?
+                             WHERE (next_check_time <= ?
+                                    OR next_check_time > ? + MAX(1, check_interval))
                                AND status = 'idle'
                                AND disabled = 0
                              ORDER BY next_check_time ASC, id ASC
@@ -108,7 +113,7 @@ pub(crate) fn claim_due_checks(
                 )
                 RETURNING {CHECK_COLUMNS}"
         ))?;
-        let rows = statement.query_map(params![now, now, batch_size], row_to_check)?;
+        let rows = statement.query_map(params![now, now, now, batch_size], row_to_check)?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
     };
     transaction.commit()?;
@@ -119,6 +124,9 @@ pub(crate) fn claim_due_checks(
 
 /// `reclaim_stale_checks_async`: release up to `batch_size` claims whose
 /// lease of `lease_seconds` expired, oldest first.
+///
+/// A claim without a start time, or with one more than a lease ahead (the
+/// clock stepped back), gets one full lease from `now`.
 ///
 /// The probe runs before the write transaction, as in Python (a `SELECT`
 /// does not open an implicit transaction there), so an iteration without
@@ -136,14 +144,16 @@ pub(crate) fn reclaim_stale_checks(
         ));
     }
     let stale_before = now.saturating_sub(lease_seconds);
+    let ahead_after = now.saturating_add(lease_seconds);
     let candidate = connection
         .query_row(
             "SELECT 1 FROM health_check
              WHERE status = 'processing'
                AND (COALESCE(processing_started_at, 0) <= 0
-                    OR processing_started_at <= ?)
+                    OR processing_started_at <= ?
+                    OR processing_started_at > ?)
              LIMIT 1",
-            [stale_before],
+            [stale_before, ahead_after],
             |_| Ok(()),
         )
         .optional()?;
@@ -168,18 +178,21 @@ pub(crate) fn reclaim_stale_checks(
         let rows = statement.query_map(params![stale_before, batch_size], row_to_check)?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
     };
-    // Expired claims take priority; repair legacy rows by ID using the remaining
+    // Expired claims take priority; stamp the other rows by ID using the remaining
     // write allowance. Empty reclaim output ends this collector sweep, but later
     // iterations keep repairing the backlog without holding one unbounded lock.
     transaction.execute(
         "UPDATE health_check SET processing_started_at = ?
          WHERE id IN (
              SELECT id FROM health_check
-             WHERE status = 'processing' AND COALESCE(processing_started_at, 0) <= 0
+             WHERE status = 'processing'
+               AND (COALESCE(processing_started_at, 0) <= 0
+                    OR processing_started_at > ?)
              ORDER BY id ASC LIMIT ?
          )",
         params![
             now,
+            ahead_after,
             batch_size - i64::try_from(reclaimed.len()).unwrap_or(batch_size)
         ],
     )?;

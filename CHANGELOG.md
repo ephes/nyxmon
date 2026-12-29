@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dependencies updated.
 
+- Rust agent: checks go on when the system clock steps back, for example when
+  the machine started with a clock that was ahead. Before, every check waited
+  until the old time was reached, without any alert, and so did reminders, the
+  retry of an undelivered alert, and the lease of a claim left by a crash. A
+  check scheduled further ahead than its interval is now due at once; the other
+  waits end when they are dated further ahead than they last. Small corrections
+  repeat nothing. Takes effect with the next Rust agent release.
+
 - Rust agent: a check whose result could not be stored runs again after its
   normal interval. Before, it stayed `processing` until the lease expired
   (fifteen minutes by default). The agent now tries to store the result once

@@ -116,6 +116,20 @@ async fn reminder_interval_is_at_least_one_second() {
 }
 
 #[tokio::test]
+async fn an_alert_dated_in_the_future_does_not_hold_back_the_reminder() {
+    let db = TestDb::new();
+    let store = db.store();
+    let claim = |now| store.claim_collector_incident_alert(KEY, now, 3600, None);
+    assert!(claim(96_400).await.unwrap().should_notify);
+
+    // The clock stepped back a day.
+    let reminder = claim(10_000).await.unwrap();
+    assert!(reminder.should_notify);
+    assert_eq!(reminder.incident.last_alert_at, 10_000);
+    assert!(!claim(10_001).await.unwrap().should_notify);
+}
+
+#[tokio::test]
 async fn collector_incident_dedup_survives_a_restart() {
     let db = TestDb::new();
     let opened = db

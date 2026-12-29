@@ -786,6 +786,36 @@ async fn a_stale_snapshot_stops_holding_without_touching_held_since() {
     );
 }
 
+/// The clock stepped back by more than the hold budget: the hold is spent and
+/// stays spent when the old time comes near again.
+#[tokio::test]
+async fn a_hold_from_the_future_is_exhausted_for_good() {
+    let mut h = build(Build {
+        vars: &[("NYXMON_NOTIFY_CONSECUTIVE_FAILURES", "1")],
+        config: SiteEnvConfig {
+            max_hold_seconds: 1800,
+            ..make_config()
+        },
+        ..Build::default()
+    });
+    h.add_check(1, INTERNET, 300, 300);
+    h.take_down(PathName::Dns, "dns").await;
+    h.submit(1, ERROR).await;
+    assert_eq!(h.check_alerts(), 0);
+    let future = h.now() + 86_400;
+    h.db.execute(&format!(
+        "UPDATE check_notification_state SET held_since = {future}"
+    ));
+
+    h.submit(1, ERROR).await;
+    assert_eq!(h.alerts_for(1), 1);
+
+    h.move_to(future - 60);
+    h.round(Some(&["dns"]), 0).await;
+    let result = h.submit(1, ERROR).await;
+    assert_eq!(field(&result, "exhausted"), &PyJson::Bool(true));
+}
+
 #[tokio::test]
 async fn the_hold_is_bounded_by_max_hold_seconds() {
     let mut h = build(Build {

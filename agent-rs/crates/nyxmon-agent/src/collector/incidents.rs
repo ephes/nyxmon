@@ -297,7 +297,9 @@ impl Collector {
             },
             None => BigInt::from(existing.opened_at),
         };
-        if BigInt::from(now) - last_seen < BigInt::from(STALE_BATCH_RESOLVE_AFTER_SECONDS) {
+        // `magnitude`: it may have been seen before the clock stepped back.
+        let quiet = BigInt::from(now) - last_seen;
+        if quiet.magnitude() < BigInt::from(STALE_BATCH_RESOLVE_AFTER_SECONDS).magnitude() {
             return Ok(());
         }
         if self.retry_pending(key) {

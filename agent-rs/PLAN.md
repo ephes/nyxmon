@@ -479,6 +479,18 @@ section 3.6); no other new variable is introduced by the port.
   after a second (the claim fences a duplicate) and otherwise records the gap
   in step 3 of the next iteration (5.8). Pinned by
   `collector/reliability_tests.rs::a_result_that_cannot_be_stored_is_noted_and_the_check_runs_again`.
+- **D-30 Clock stepped back.** Python waited until the old time was reached
+  again: nothing ran and nothing alerted meanwhile. In Rust a check scheduled
+  more than `max(1, check_interval)` ahead is due, a claim dated more than a
+  lease ahead gets a new lease, and every notification or incident wait
+  counts as over when its start lies at least its own length ahead. An
+  exhausted hold dated ahead is moved to `now - max_hold`, so it stays
+  exhausted. Shorter steps repeat nothing. Pinned by
+  `collector/reliability_tests.rs::checks_go_on_after_the_clock_stepped_back`
+  and `::a_stale_batch_incident_from_the_future_resolves`,
+  `site/holds_tests.rs::a_hold_from_the_future_is_exhausted_for_good`,
+  `alerting_tests.rs::timestamps_from_the_future_do_not_mute_alerts` and the
+  store tests of claims, reclaim and incident alerts.
 
 ### 1.6 Result `data` shapes per check type (P1)
 
@@ -819,7 +831,8 @@ are part of the contract.
 - **Claim** (`list_due_checks_async`): one `UPDATE health_check SET
   status='processing', processing_started_at=:now,
   claim_generation=lower(hex(randomblob(16))) WHERE id IN (SELECT id …
-  WHERE next_check_time <= :now AND status='idle' AND disabled=0 ORDER BY
+  WHERE (next_check_time <= :now OR next_check_time > :now + MAX(1,
+  check_interval)) AND status='idle' AND disabled=0 ORDER BY
   next_check_time ASC, id ASC LIMIT :batch) RETURNING <all columns>`.
   `:batch = min(check_batch_size(), 5)` (the execution admission cap of
   §5.8; stale reclaim still uses the uncapped `check_batch_size()`). Each
@@ -827,6 +840,8 @@ are part of the contract.
   `claim_started_at = processing_started_at` for observation timing and a
   fresh `claim_generation` for ownership. After commit, the store sorts the
   returned checks by scheduled time and ID before handing them to the runner.
+  The second time condition is D-30: such a schedule dates from before the
+  clock stepped back.
 - **Schedule on result** (`Check.schedule_next_check`): when the result
   arrives, `next_check_time = int(now) + check_interval`, `status='idle'`,
   `processing_started_at=0`; `claim_started_at` and `claim_generation` are kept.
@@ -864,12 +879,13 @@ are part of the contract.
 - **Stale reclaim** (`reclaim_stale_checks_async`): reject nonpositive batch
   sizes before SQL. Probe `status='processing' AND
   (COALESCE(processing_started_at,0)<=0 OR processing_started_at <=
-  now-lease)`; if none, return empty without writing. Otherwise, in one
+  now-lease OR processing_started_at > now+lease)`; if none, return empty without writing. Otherwise, in one
   IMMEDIATE transaction: `UPDATE … SET status='idle', processing_started_at=0
   WHERE id IN (… processing_started_at > 0 AND <= :stale_before ORDER BY
   processing_started_at ASC, id ASC LIMIT :batch) RETURNING …`; then stamp
   `processing_started_at=now` on at most `batch - released` processing rows
-  with missing or nonpositive timestamps in ID order (legacy claims get a full
+  with missing or nonpositive timestamps, or ones beyond `now+lease` (D-30),
+  in ID order (these claims get a full
   lease from stamping time). At most `batch` rows change per transaction.
   Empty reclaim output ends the collector sweep; later iterations continue repairs. Returned rows
   have `processing_started_at = 0`, hence `claim_started_at = 0`, so their
@@ -894,7 +910,8 @@ are part of the contract.
 - **Collector incidents**: `get`, `claim` (`_claim_collector_incident_alert_async`:
   new row → `opened_at=last_alert_at=now, alert_count=1`, payload with
   `delivery_pending=true, delivery_attempt=1`; existing →
-  `should_notify = now - last_alert_at >= max(1, reminder)`, payload = new
+  `should_notify = abs(now - last_alert_at) >= max(1, reminder)` (`abs`:
+  D-30), payload = new
   payload or existing payload, with fresh delivery markers when granted,
   otherwise the existing markers carried forward), `open` (create silently
   with `last_alert_at=0, alert_count=0`, or replace the payload carrying the
@@ -1226,6 +1243,9 @@ part of the contract:
    `failure_count, last_attempt_count (=failure_count if notify),
    last_notified_at (=now if notify), first_failure_at (or now), held_since`
    from the **read** state, then `_with_attempt` if notify.
+
+Every elapsed time here (`now - x >= limit`, also the exhausted hold) is
+compared as `abs(now - x)` in Rust (D-30).
 
 `add_check_result` around it (`nyxmon-agent/src/results.rs`):
 suppression details are computed once, only for error/warning results that

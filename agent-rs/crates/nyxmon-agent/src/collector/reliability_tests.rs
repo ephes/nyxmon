@@ -247,6 +247,29 @@ async fn an_unsaved_result_does_not_touch_a_newer_claim() {
     assert!(incident(&setup, STALE_BATCH_INCIDENT_KEY).await.is_none());
 }
 
+/// The clock ran a day ahead, then was corrected: checks go on at once and
+/// keep their interval, instead of pausing for the day.
+#[tokio::test]
+async fn checks_go_on_after_the_clock_stepped_back() {
+    let setup = Setup::new(&[1]);
+    let collector = setup.build(
+        setup.db.store(),
+        &[],
+        ScriptedNotifier::new(None),
+        ok_executor,
+    );
+    setup.clock.advance(86_400);
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(setup.db.results().len(), 1);
+
+    setup.clock.advance(-86_400);
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(setup.db.results().len(), 2);
+    assert_eq!(setup.db.schedule(1), ("idle".to_owned(), T0 + 300, 0));
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(setup.db.results().len(), 2, "not due again yet");
+}
+
 #[tokio::test]
 async fn a_superseded_stale_result_is_excluded_from_incident_evidence() {
     let setup = Setup::new(&[]);
@@ -710,6 +733,25 @@ async fn the_stale_batch_incident_reminds_on_elapsed_time_then_resolves() {
     setup.clock.advance(60);
     collector.collect_once(&Flag::new()).await;
     assert_eq!(notifier.count(), 3);
+}
+
+/// Opened while the clock ran a day ahead: the incident ends its quiet period
+/// after the correction, so a later batch is an incident of its own.
+#[tokio::test]
+async fn a_stale_batch_incident_from_the_future_resolves() {
+    let setup = Setup::new(&[]);
+    setup.db.insert(&wedged(1));
+    let notifier = ScriptedNotifier::new(None);
+    let collector = setup.build(setup.db.store(), &[], notifier.clone(), ok_executor);
+    let (_capture, _guard) = logging::capture();
+    setup.clock.advance(86_400);
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(notifier.count(), 1);
+    assert!(incident(&setup, STALE_BATCH_INCIDENT_KEY).await.is_some());
+
+    setup.clock.advance(-86_400);
+    collector.collect_once(&Flag::new()).await;
+    assert!(incident(&setup, STALE_BATCH_INCIDENT_KEY).await.is_none());
 }
 
 #[tokio::test]

@@ -88,6 +88,33 @@ async fn due_check_claims_are_bounded_and_ordered() {
     assert!(store.claim_due_checks(10_000, 5).await.unwrap().is_empty());
 }
 
+/// The clock stepped back: schedules written before lie further ahead than one
+/// interval. Those checks run now instead of waiting for the old time.
+#[tokio::test]
+async fn checks_scheduled_beyond_their_interval_are_due() {
+    let db = TestDb::new();
+    db.insert(row(1).next(10_300)); // Exactly one interval ahead: not due.
+    db.insert(row(2).next(10_301));
+    db.insert(row(3).next(96_400));
+    db.insert(row(4).next(96_400).disabled());
+    db.insert(row(5).next(9_000));
+    let store = db.store();
+
+    let claimed = store.claim_due_checks(10_000, 5).await.unwrap();
+
+    assert_eq!(
+        claimed
+            .iter()
+            .map(|check| check.check_id)
+            .collect::<Vec<_>>(),
+        [5, 2, 3],
+        "regularly due checks come first"
+    );
+    // A released claim waits its normal interval again.
+    store.release_claims(10_000, &claimed).await.unwrap();
+    assert!(store.claim_due_checks(10_299, 5).await.unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn data_column_decoding() {
     let db = TestDb::new();
@@ -152,6 +179,32 @@ async fn reclaims_only_expired_processing_leases() {
     assert_eq!(
         ids(&store.reclaim_stale_checks(now + 300, 300, 5).await.unwrap()),
         [3, 4]
+    );
+}
+
+/// The clock stepped back after a crash: the abandoned claim dates from the
+/// future and gets one full lease from now on, like a claim without a date.
+#[tokio::test]
+async fn a_lease_from_the_future_expires_one_lease_from_now() {
+    let db = TestDb::new();
+    db.insert(row(1).processing(96_400));
+    db.insert(row(2).processing(10_000));
+    // Ahead by less than a lease: left alone, expires on its own.
+    db.insert(row(3).processing(10_005));
+    let store = db.store();
+
+    assert!(
+        store
+            .reclaim_stale_checks(10_000, 300, 5)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(db.schedule(1), Some(("processing".to_owned(), 0, 10_000)));
+    assert_eq!(db.schedule(3), Some(("processing".to_owned(), 0, 10_005)));
+    assert_eq!(
+        ids(&store.reclaim_stale_checks(10_300, 300, 5).await.unwrap()),
+        [1, 2]
     );
 }
 
@@ -555,7 +608,7 @@ async fn scheduling_admits_runner_boundaries_and_saturating_leases() {
         );
         assert!(
             store
-                .reclaim_stale_checks(i64::MIN, i64::MAX, cap)
+                .reclaim_stale_checks(10_000, i64::MAX, cap)
                 .await
                 .unwrap()
                 .is_empty()

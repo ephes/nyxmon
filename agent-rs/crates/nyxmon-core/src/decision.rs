@@ -84,9 +84,12 @@ fn truthy_key(data: &PyDict, key: &str) -> bool {
     data.get(key).is_some_and(py_truthy)
 }
 
-/// `a - b >= limit` on Python integers.
+/// Whether `since` is at least `limit` seconds ago, or that far ahead: then
+/// the clock stepped back, and waiting for the old time would mute alerts for
+/// the whole step. A smaller step only lengthens the wait, to twice `limit`
+/// at most.
 fn elapsed_at_least(now: i64, since: i64, limit: i128) -> bool {
-    i128::from(now) - i128::from(since) >= limit
+    (i128::from(now) - i128::from(since)).abs() >= limit
 }
 
 /// The decision for one sample.
@@ -178,7 +181,17 @@ pub fn decide(
         annotate(data, false, reason, true);
     }
 
-    let held_since = if recovered { 0 } else { state.held_since };
+    let held_since = if recovered {
+        0
+    } else if exhausted {
+        // Spent for good, also a hold dated before the clock stepped back.
+        state
+            .held_since
+            .min(now.saturating_sub(limits.max_hold))
+            .max(1)
+    } else {
+        state.held_since
+    };
 
     // A pending, unacknowledged attempt is repeated whatever branch claimed
     // it; held samples were decided above and are never repeated.

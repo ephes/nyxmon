@@ -629,6 +629,40 @@ fn open_incident() -> NotificationState {
     }
 }
 
+/// The clock stepped back: an alert or attempt dated further ahead than the
+/// wait itself does not mute the check until the old time is reached.
+#[test]
+fn timestamps_from_the_future_do_not_mute_alerts() {
+    let future = 1_086_400;
+    let reminded = NotificationState {
+        last_notified_at: future,
+        ..open_incident()
+    };
+    let (decision, _) = delivery_decision("individual", reminded, ResultStatus::Error, 0);
+    assert!(decision.should_notify, "reminder");
+    assert_eq!(decision.next_state.last_notified_at, 1_000_000);
+
+    let undelivered = NotificationState {
+        last_notified_at: 999_000,
+        attempt_at: future,
+        attempt_seq: 1,
+        ..open_incident()
+    };
+    let (decision, _) = delivery_decision("individual", undelivered, ResultStatus::Error, 240);
+    assert!(decision.should_notify, "delivery retry");
+    assert_eq!(decision.next_state.attempt_at, 1_000_000);
+
+    let slightly_ahead = NotificationState {
+        last_notified_at: 1_000_005,
+        ..open_incident()
+    };
+    let (decision, _) = delivery_decision("individual", slightly_ahead, ResultStatus::Error, 0);
+    assert!(
+        !decision.should_notify,
+        "a small correction repeats nothing"
+    );
+}
+
 #[test]
 fn digest_delivery_sends_nothing_for_a_warning_and_records_its_start() {
     let (decision, logged) = delivery_decision(
