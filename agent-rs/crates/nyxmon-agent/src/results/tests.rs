@@ -1245,8 +1245,9 @@ async fn receive_logs_a_raised_delivery_error_for_the_persisted_result() {
 
 #[tokio::test]
 async fn suppression_total_deadline_preserves_and_delivers_the_original_alert() {
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::time::Instant;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/maintenance", listener.local_addr().unwrap());
     let peer = tokio::spawn(async move {
@@ -1266,7 +1267,8 @@ async fn suppression_total_deadline_preserves_and_delivers_the_original_alert() 
             if stream.write_all(&[*byte]).await.is_err() {
                 break;
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
+            // Skipped, not waited for.
+            crate::testutil::skip_time(Duration::from_secs(2)).await;
         }
     });
     let setup = Setup::new();
@@ -1276,7 +1278,7 @@ async fn suppression_total_deadline_preserves_and_delivers_the_original_alert() 
     let check = stored(
         &setup,
         1,
-        &format!(r#"{{"notification_suppression": {{"url": "{url}", "timeout": 0.15}}}}"#),
+        &format!(r#"{{"notification_suppression": {{"url": "{url}", "timeout": 15}}}}"#),
     );
     let started = Instant::now();
     assert!(
@@ -1288,7 +1290,7 @@ async fn suppression_total_deadline_preserves_and_delivers_the_original_alert() 
         )
         .await
     );
-    assert!(started.elapsed() < Duration::from_millis(450));
+    assert!(started.elapsed() < Duration::from_secs(45));
     assert_eq!(setup.notifier.count(), 1);
     assert_eq!(
         setup.db.results()[0].2,

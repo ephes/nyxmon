@@ -23,9 +23,11 @@ fn migrated_db() -> Db {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("db.sqlite3");
     let connection = Connection::open(&path).unwrap();
-    connection.execute_batch(SCHEMA_SQL).unwrap();
+    // One transaction: committing every statement on its own dominated the suite.
     connection
-        .execute("INSERT INTO service (id, name) VALUES (1, 'service')", [])
+        .execute_batch(&format!(
+            "BEGIN; {SCHEMA_SQL} INSERT INTO service (id, name) VALUES (1, 'service'); COMMIT;"
+        ))
         .unwrap();
     Db { _dir: dir, path }
 }
@@ -116,7 +118,8 @@ fn fake_server(respond: bool) -> String {
 }
 
 fn wait_until(what: &str, condition: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    // Bounds a hang; the site observer's second round alone takes 15 s.
+    let deadline = Instant::now() + Duration::from_secs(60);
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(50));

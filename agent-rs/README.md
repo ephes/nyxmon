@@ -159,6 +159,19 @@ From the repository root:
 | `just rs-deny` | `cargo deny --locked check` against `deny.toml` (licenses, advisories, sources); needs [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) on `PATH` |
 | `just test` / `just lint` / `just typecheck` | the Python checks followed by `rs-test` / `rs-lint` / `cargo check --workspace --all-targets --locked` |
 
+Tests must not depend on how busy the host is. When you add one:
+
+- Load the schema and seed many rows in one transaction (`TestDb` does this).
+- Test a deadline against a scripted server with `skip_time` (`Action::Skip`,
+  `Step::Skip`): the server moves tokio's clock by tens of seconds between two
+  pieces of its answer, so nothing waits and the margins are seconds, not
+  milliseconds. In memory, `start_paused` is enough. Code that reads
+  `std::time::Instant` (the DNS lifetime, the JSON metrics budget) needs real
+  time.
+- Give a timeout that must not expire in the test a value it cannot reach.
+- Take a refused address from `closed_port()`, and take a lock another owner
+  just released with `lock::acquire_released`.
+
 CI runs the same Rust checks in the `rust` job of `.github/workflows/ci.yml`,
 plus `cargo deny --locked check` (a pinned, checksum-verified cargo-deny
 release; PLAN.md R9), and reports the release binary size; the schema

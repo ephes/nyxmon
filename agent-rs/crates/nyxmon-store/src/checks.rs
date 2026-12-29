@@ -420,11 +420,13 @@ mod tests {
         let connection = Connection::open(path).unwrap();
         connection
             .execute_batch(concat!(
+                "BEGIN;",
                 include_str!("../../../fixtures/schema/schema.sql"),
                 "INSERT INTO service (id, name) VALUES (1, 'service');
                  INSERT INTO health_check (id, service_id, name, check_type, url,
                      check_interval, next_check_time, processing_started_at, status, disabled, data)
-                 VALUES (1, 1, 'admitted', 'http', '', 60, 0, 0, 'idle', 0, '{}');"
+                 VALUES (1, 1, 'admitted', 'http', '', 60, 0, 0, 'idle', 0, '{}');
+                 COMMIT;"
             ))
             .unwrap();
         connection

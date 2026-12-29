@@ -2,7 +2,11 @@ import pytest
 import os
 import sqlite3
 import json
+import threading
+import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import anyio
 import aiosqlite
@@ -94,15 +98,59 @@ def populated_db(test_db_path):
     return test_db_path
 
 
+@pytest.fixture
+def run_cycles(monkeypatch):
+    """Run the cleaner in its thread until it has finished some cycles.
+
+    The cleaner looks for a stop once a second and after each interval, and
+    ``stop()`` waits up to two seconds for that. Here both waits end as soon as
+    the cleaner is stopped; the interval still separates two cycles.
+    """
+
+    @asynccontextmanager
+    async def run(bus, cleaner, cycles):
+        finished = threading.Semaphore(0)
+        original = cleaner.run_cleanup_cycle
+
+        async def counted_cycle():
+            deleted = await original()
+            finished.release()
+            return deleted
+
+        async def sleep(seconds):
+            deadline = anyio.current_time() + seconds
+            while seconds != cleaner.interval or cleaner._running:
+                remaining = deadline - anyio.current_time()
+                if remaining <= 0:
+                    return await anyio.sleep(0)
+                await anyio.sleep(min(remaining, 0.01))
+
+        monkeypatch.setattr(cleaner, "run_cleanup_cycle", counted_cycle)
+        monkeypatch.setattr(
+            "nyxmon.adapters.cleaner.anyio", SimpleNamespace(sleep=sleep)
+        )
+        monkeypatch.setattr(
+            "nyxmon.adapters.cleaner.time",
+            SimpleNamespace(sleep=lambda seconds: time.sleep(0.01)),
+        )
+        async with running_cleaner(bus):
+            for _ in range(cycles):
+                assert await anyio.to_thread.run_sync(finished.acquire, True, 30)
+            yield
+        assert not cleaner._thread.is_alive()
+
+    return run
+
+
 @pytest.mark.anyio
-async def test_cleaner_integration(populated_db):
+async def test_cleaner_integration(populated_db, run_cycles):
     """Test that the cleaner correctly removes old results via command handlers"""
     # Set up the store with the populated database
     store = SqliteStore(db_path=populated_db)
 
     # Create a cleaner with a very short interval for testing
     cleaner = AsyncResultsCleaner(
-        interval=0.5,  # Run every 0.5 seconds
+        interval=0.05,  # Run every 0.05 seconds
         retention_period=24 * 60 * 60,  # 24 hours retention
         batch_size=1000,
     )
@@ -118,10 +166,9 @@ async def test_cleaner_integration(populated_db):
     assert initial_count == 15  # Should have 15 total records
     conn.close()
 
-    # Run the cleaner for a short time
-    async with running_cleaner(bus):
-        # Wait a bit for the cleaner to run
-        await anyio.sleep(1.0)
+    # Run the cleaner until its second cycle is over
+    async with run_cycles(bus, cleaner, cycles=2):
+        pass
 
     # Verify that old records were deleted
     conn = sqlite3.connect(populated_db)
@@ -151,7 +198,7 @@ def _count_results(db_path) -> int:
 
 
 @pytest.mark.anyio
-async def test_cleaner_drains_all_batches_in_one_cycle(populated_db):
+async def test_cleaner_drains_all_batches_in_one_cycle(populated_db, run_cycles):
     """A small batch size no longer limits how much one cycle deletes."""
     store = SqliteStore(db_path=populated_db)
     cleaner = AsyncResultsCleaner(
@@ -161,15 +208,15 @@ async def test_cleaner_drains_all_batches_in_one_cycle(populated_db):
     )
     bus = bootstrap(store=store, cleaner=cleaner)
 
-    async with running_cleaner(bus):
-        await anyio.sleep(0.7)
+    async with run_cycles(bus, cleaner, cycles=1):
+        pass
 
     # All 10 expired rows are gone after one cycle of five 2-row batches.
     assert _count_results(populated_db) == 5
 
 
 @pytest.mark.anyio
-async def test_cleaner_cycle_stops_at_batch_cap(populated_db):
+async def test_cleaner_cycle_stops_at_batch_cap(populated_db, run_cycles):
     """The per-cycle cap bounds one cycle; the rest waits for the next."""
     store = SqliteStore(db_path=populated_db)
     cleaner = AsyncResultsCleaner(
@@ -180,8 +227,8 @@ async def test_cleaner_cycle_stops_at_batch_cap(populated_db):
     )
     bus = bootstrap(store=store, cleaner=cleaner)
 
-    async with running_cleaner(bus):
-        await anyio.sleep(0.7)
+    async with run_cycles(bus, cleaner, cycles=1):
+        pass
 
     # Two batches of two rows: 4 of the 10 expired rows deleted.
     assert _count_results(populated_db) == 11

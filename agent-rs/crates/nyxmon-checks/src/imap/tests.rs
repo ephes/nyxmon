@@ -179,9 +179,8 @@ async fn a_silent_server_times_out() {
 
 #[tokio::test]
 async fn a_refused_connection_is_an_unexpected_error() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
+    let (_closed, addr) = crate::testutil::closed_port();
+    let port = addr.port();
     let result = execute(&check(port, r#", "retries": 2"#), &TestEnv::new())
         .await
         .expect("no exception");
@@ -563,14 +562,14 @@ async fn unsolicited_retention_is_bounded_across_commands() {
 async fn imap_attempt_deadline_stops_a_dripping_greeting() {
     let mut script = vec![send("* OK ")];
     for _ in 0..200 {
-        script.extend([Step::Pause(Duration::from_millis(30)), send("x")]);
+        script.extend([Step::Skip(Duration::from_secs(3)), send("x")]);
     }
     script.push(Step::Stall);
     let server = ScriptServer::start(vec![script], false).await;
     let env = TestEnv::new();
     let result = tokio::time::timeout(
-        Duration::from_secs(5),
-        execute(&check(server.port, r#", "timeout": 0.1"#), &env),
+        Duration::from_secs(500),
+        execute(&check(server.port, r#", "timeout": 10"#), &env),
     )
     .await
     .expect("whole IMAP attempt must expire")
@@ -588,7 +587,7 @@ async fn imap_attempt_deadline_stops_a_dripping_greeting() {
 fn dripping_response(prefix: &str) -> Vec<Step> {
     let mut script = vec![Step::Recv, send(prefix)];
     for _ in 0..200 {
-        script.extend([Step::Pause(Duration::from_millis(30)), send("x")]);
+        script.extend([Step::Skip(Duration::from_secs(3)), send("x")]);
     }
     script.push(Step::Stall);
     script
@@ -618,8 +617,8 @@ async fn imap_attempt_deadline_preserves_completed_cleanup_when_logout_drips() {
     script.extend(dripping_response("* BYE "));
     let server = ScriptServer::start(vec![script], false).await;
     let result = tokio::time::timeout(
-        Duration::from_secs(5),
-        execute(&check(server.port, r#", "timeout": 0.1"#), &TestEnv::new()),
+        Duration::from_secs(500),
+        execute(&check(server.port, r#", "timeout": 10"#), &TestEnv::new()),
     )
     .await
     .unwrap()
@@ -651,9 +650,9 @@ async fn imap_attempt_deadline_preserves_no_recent_retries_when_logout_drips() {
     let server = ScriptServer::start(vec![script.clone(), script], false).await;
     let env = TestEnv::new();
     let result = tokio::time::timeout(
-        Duration::from_secs(5),
+        Duration::from_secs(500),
         execute(
-            &check(server.port, r#", "timeout": 0.1, "retries": 1"#),
+            &check(server.port, r#", "timeout": 10, "retries": 1"#),
             &env,
         ),
     )
@@ -1213,7 +1212,7 @@ async fn failed_expunge_preserves_the_committed_observation_without_retry() {
         let server = ScriptServer::start(vec![script], false).await;
         let env = TestEnv::new();
         let result = execute(
-            &check(server.port, r#", "timeout": 0.1, "retries": 2"#),
+            &check(server.port, r#", "timeout": 10, "retries": 2"#),
             &env,
         )
         .await
@@ -1594,7 +1593,7 @@ async fn cleanup_preflight_cannot_keep_aged_evidence_healthy_or_delete_it() {
             reads: Default::default(),
         };
         let result = execute(
-            &check(server.port, r#", "max_age_minutes": 1, "timeout": 0.1"#),
+            &check(server.port, r#", "max_age_minutes": 1, "timeout": 10"#),
             &env,
         )
         .await

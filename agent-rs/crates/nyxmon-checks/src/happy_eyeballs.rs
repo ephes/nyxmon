@@ -179,26 +179,28 @@ mod tests {
         assert_eq!(c_name("plain"), "plain");
     }
 
-    #[tokio::test]
+    /// The clock stands still, so only a wait for the delay moves it: tokio
+    /// advances a paused clock on its own when nothing else is left to do,
+    /// but not while a blocking task runs.
+    #[tokio::test(start_paused = true)]
     async fn a_refused_attempt_starts_the_next_one_immediately() {
+        let (connected, waiting) = std::sync::mpsc::channel::<()>();
+        tokio::task::spawn_blocking(move || {
+            let _ = waiting.recv_timeout(std::time::Duration::from_secs(10));
+        });
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let open = listener.local_addr().unwrap();
-        let closed = {
-            let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            probe.local_addr().unwrap()
-        };
+        let (_socket, closed) = crate::testutil::closed_port();
         let started = tokio::time::Instant::now();
         let stream = connect_addresses(vec![closed, open]).await.unwrap();
         assert_eq!(stream.peer_addr().unwrap(), open);
-        assert!(started.elapsed() < HAPPY_EYEBALLS_DELAY);
+        assert_eq!(started.elapsed(), std::time::Duration::ZERO);
+        drop(connected);
     }
 
     #[tokio::test]
     async fn every_attempt_failing_is_all_failed() {
-        let closed = {
-            let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            probe.local_addr().unwrap()
-        };
+        let (_socket, closed) = crate::testutil::closed_port();
         assert!(matches!(
             connect_addresses(vec![closed]).await,
             Err(ConnectError::AllFailed)

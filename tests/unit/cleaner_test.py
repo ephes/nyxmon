@@ -228,10 +228,12 @@ class TestCleanupCycle:
         results = _FakeResults([5, 5, 2])
         cleaner = _cleaner_with(results, batch_size=5, interval=3600)
 
-        with anyio.move_on_after(0.5):
-            await cleaner._async_start()
-
-        assert len(results.calls) == 3
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(cleaner._async_start)
+            # The cycle is over once the cleaner sleeps its interval.
+            await anyio.wait_all_tasks_blocked()
+            assert len(results.calls) == 3
+            tasks.cancel_scope.cancel()
 
     @pytest.mark.parametrize(
         "kwargs", [{"batch_size": 0}, {"max_batches_per_cycle": 0}]

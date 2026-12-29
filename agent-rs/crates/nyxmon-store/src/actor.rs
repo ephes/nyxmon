@@ -252,7 +252,7 @@ mod tests {
         );
         assert_eq!(std::fs::read(&original).unwrap(), original_bytes);
         assert_eq!(std::fs::read(&path).unwrap(), replacement_bytes);
-        let _next = crate::AgentLock::acquire(&alias).unwrap();
+        let _next = crate::lock::acquire_released(&alias).unwrap();
     }
 
     #[tokio::test]
@@ -293,7 +293,7 @@ mod tests {
         bounded(close).await.unwrap();
         bounded(store.close()).await.unwrap();
         assert!(store.call(|_| Ok(())).await.is_err());
-        let _next = AgentLock::acquire(&path).unwrap();
+        let _next = crate::lock::acquire_released(&path).unwrap();
         assert_eq!(
             Connection::open(&path)
                 .unwrap()
@@ -333,7 +333,7 @@ mod tests {
         release.send(()).unwrap();
         bounded(write).await.unwrap().unwrap();
         bounded(store.close()).await.unwrap();
-        let _next = crate::AgentLock::acquire(&path).unwrap();
+        let _next = crate::lock::acquire_released(&path).unwrap();
     }
 
     #[tokio::test]
@@ -403,7 +403,7 @@ mod tests {
                 "{error}"
             );
         }
-        let _next = crate::AgentLock::acquire(&path).unwrap();
+        let _next = crate::lock::acquire_released(&path).unwrap();
         raw.execute_batch("BEGIN IMMEDIATE; ROLLBACK").unwrap();
     }
 
@@ -412,6 +412,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db.sqlite3");
         let raw = Connection::open(&path).unwrap();
+        raw.execute_batch("BEGIN").unwrap();
         raw.execute_batch(include_str!("../../../fixtures/schema/schema.sql"))
             .unwrap();
         raw.execute("INSERT INTO service (id, name) VALUES (1, 'synthetic')", [])
@@ -419,6 +420,7 @@ mod tests {
         for id in 1..=64 {
             raw.execute("INSERT INTO health_check (id, service_id, name, check_type, url, check_interval, next_check_time, processing_started_at, status, disabled, data) VALUES (?, 1, 'synthetic', 'http', 'https://example.test', 300, 1000, 0, 'idle', 0, '{}')", [id]).unwrap();
         }
+        raw.execute_batch("COMMIT").unwrap();
         let store = Store::open(&path).unwrap();
         let (entered, started) = tokio::sync::oneshot::channel();
         let (release, gate) = mpsc::channel();

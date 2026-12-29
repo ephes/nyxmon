@@ -186,7 +186,7 @@ fn restored_schemas_must_retain_identity_and_relationship_constraints() {
         assert_ne!(schema, SCHEMA_SQL);
         // A deliberately broken parent key cannot accept fixture inserts with
         // FK enforcement on. Only the synthetic restore builder disables it.
-        let db = TestDb::with_schema(&format!("PRAGMA foreign_keys = OFF;{schema}"));
+        let db = TestDb::with_broken_keys(&schema);
         let before = std::fs::read(db.path()).unwrap();
         let report = check_schema(db.path()).unwrap();
         assert!(!report.is_ok(), "accepted missing {from}");

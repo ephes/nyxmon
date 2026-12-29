@@ -350,11 +350,8 @@ async fn socket_failures_map_like_the_python_except_chain() {
         r#"{"error_type": "smtp_error", "error_msg": "Line too long.", "attempts": 1, "smtp_code": 500}"#
     );
     // Nobody listening.
-    let port = {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.local_addr().unwrap().port()
-    };
-    let result = execute(&check(port, ""), &TestEnv::new()).await;
+    let (_closed, addr) = crate::testutil::closed_port();
+    let result = execute(&check(addr.port(), ""), &TestEnv::new()).await;
     let text = data(&result);
     assert!(
         text.contains(r#""error_type": "connection_error", "error_msg": "[Errno "#),
@@ -591,14 +588,14 @@ async fn multiline_replies_at_the_limits_allow_delivery() {
 async fn smtp_attempt_deadline_stops_a_dripping_greeting() {
     let mut script = vec![send("220 ")];
     for _ in 0..200 {
-        script.extend([Step::Pause(Duration::from_millis(30)), send("x")]);
+        script.extend([Step::Skip(Duration::from_secs(3)), send("x")]);
     }
     script.push(Step::Stall);
     let server = ScriptServer::start(vec![script], false).await;
     let env = TestEnv::new();
     let result = tokio::time::timeout(
-        Duration::from_secs(5),
-        execute(&check(server.port, r#", "timeout": 0.1"#), &env),
+        Duration::from_secs(500),
+        execute(&check(server.port, r#", "timeout": 10"#), &env),
     )
     .await
     .expect("whole SMTP attempt must expire");
@@ -614,14 +611,14 @@ async fn smtp_attempt_deadline_preserves_delivery_when_quit_drips() {
     script.pop(); // QUIT was read; replace its reply with an endless partial line.
     script.push(send("221 "));
     for _ in 0..200 {
-        script.extend([Step::Pause(Duration::from_millis(30)), send("x")]);
+        script.extend([Step::Skip(Duration::from_secs(3)), send("x")]);
     }
     script.push(Step::Stall);
     let server = ScriptServer::start(vec![script], false).await;
     let env = TestEnv::new();
     let result = tokio::time::timeout(
-        Duration::from_secs(5),
-        execute(&check(server.port, r#", "timeout": 0.1"#), &env),
+        Duration::from_secs(500),
+        execute(&check(server.port, r#", "timeout": 10"#), &env),
     )
     .await
     .expect("QUIT shares the attempt deadline");

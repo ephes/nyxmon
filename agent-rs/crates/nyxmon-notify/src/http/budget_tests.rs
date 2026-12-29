@@ -4,6 +4,11 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
+use crate::tests::fake_server::skip_time;
+
+/// Of a call whose deadline is not under test: it never expires.
+const AMPLE: Duration = Duration::from_secs(60);
+
 async fn scripted(head: &[u8], chunks: Vec<(Duration, Vec<u8>)>) -> (String, JoinHandle<bool>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/", listener.local_addr().unwrap());
@@ -23,7 +28,9 @@ async fn scripted(head: &[u8], chunks: Vec<(Duration, Vec<u8>)>) -> (String, Joi
             return true;
         }
         for (delay, bytes) in chunks {
-            tokio::time::sleep(delay).await;
+            if !delay.is_zero() {
+                skip_time(delay).await;
+            }
             if stream.write_all(&bytes).await.is_err() {
                 return true;
             }
@@ -35,7 +42,7 @@ async fn scripted(head: &[u8], chunks: Vec<(Duration, Vec<u8>)>) -> (String, Joi
 }
 async fn closed(task: JoinHandle<bool>) {
     assert!(
-        tokio::time::timeout(Duration::from_secs(2), task)
+        tokio::time::timeout(AMPLE, task)
             .await
             .expect("connection driver closes")
             .unwrap()
@@ -44,7 +51,7 @@ async fn closed(task: JoinHandle<bool>) {
 #[tokio::test]
 async fn declared_and_chunked_responses_are_capped_without_echoing_content() {
     let (url, peer) = scripted(b"HTTP/1.1 200 OK\r\nContent-Length: 65537\r\n\r\n", vec![]).await;
-    let client = HttpClient::new(Duration::from_secs(2));
+    let client = HttpClient::new(AMPLE);
     let err = client.post(&url, &[], "fixture".into()).await.unwrap_err();
     assert_eq!(
         err,
@@ -73,7 +80,7 @@ async fn declared_and_chunked_responses_are_capped_without_echoing_content() {
 async fn whole_call_deadline_stops_a_continuously_progressing_response() {
     let mut chunks = Vec::new();
     for _ in 0..20 {
-        chunks.push((Duration::from_millis(50), b"1\r\nx\r\n".to_vec()));
+        chunks.push((Duration::from_secs(5), b"1\r\nx\r\n".to_vec()));
     }
     chunks.push((Duration::ZERO, b"0\r\n\r\n".to_vec()));
     let (url, peer) = scripted(
@@ -81,9 +88,9 @@ async fn whole_call_deadline_stops_a_continuously_progressing_response() {
         chunks,
     )
     .await;
-    let client = HttpClient::new(Duration::from_millis(250));
+    let client = HttpClient::new(Duration::from_secs(25));
     let err = tokio::time::timeout(
-        Duration::from_secs(2),
+        Duration::from_secs(200),
         client.post(&url, &[], "fixture".into()),
     )
     .await
@@ -100,7 +107,7 @@ async fn exact_cap_and_small_error_responses_still_succeed() {
             body.len()
         );
         let (url, peer) = scripted(header.as_bytes(), vec![(Duration::ZERO, body.clone())]).await;
-        let response = HttpClient::new(Duration::from_secs(2))
+        let response = HttpClient::new(AMPLE)
             .post(&url, &[], "fixture".into())
             .await
             .unwrap();
@@ -113,7 +120,7 @@ async fn exact_cap_and_small_error_responses_still_succeed() {
 #[tokio::test]
 async fn caller_cancellation_closes_the_owned_connection() {
     let (url, peer) = scripted(b"", vec![]).await;
-    let client = HttpClient::new(Duration::from_secs(2));
+    let client = HttpClient::new(AMPLE);
     assert!(
         tokio::time::timeout(
             Duration::from_millis(100),
@@ -134,7 +141,7 @@ async fn one_byte_chunked_frames_use_one_bounded_response_allocation() {
         vec![(Duration::ZERO, wire)],
     )
     .await;
-    let response = HttpClient::new(Duration::from_secs(2))
+    let response = HttpClient::new(AMPLE)
         .post(&url, &[], "fixture".into())
         .await
         .unwrap();
@@ -158,7 +165,7 @@ async fn empty_receipts_need_no_response_buffer() {
         ),
     ] {
         let (url, peer) = scripted(head, vec![(Duration::ZERO, tail.to_vec())]).await;
-        let response = HttpClient::new(Duration::from_secs(2))
+        let response = HttpClient::new(AMPLE)
             .post(&url, &[], "fixture".into())
             .await
             .unwrap();
@@ -170,7 +177,7 @@ async fn empty_receipts_need_no_response_buffer() {
 
 #[tokio::test]
 async fn mixed_chunks_share_the_response_cap() {
-    let client = HttpClient::new(Duration::from_secs(2));
+    let client = HttpClient::new(AMPLE);
     for excess in [false, true] {
         let mut wire = b"1\r\nx\r\nffff\r\n".to_vec();
         wire.extend(vec![b'y'; MAX_RESPONSE_BYTES - 1]);

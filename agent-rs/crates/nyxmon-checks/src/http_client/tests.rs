@@ -235,8 +235,9 @@ async fn cookies_are_sent_longest_path_first_then_in_insertion_order() {
 
 #[tokio::test]
 async fn the_timeout_resets_with_every_read() {
-    // Header pieces 200 ms apart with a 500 ms timeout: no single read waits
-    // longer than the timeout, so the request succeeds (httpx per-read).
+    // Header pieces 12 s apart (skipped, not waited for) with a 50 s
+    // timeout: no single read waits longer than the timeout, so the request
+    // succeeds although it takes 60 s (httpx per-read).
     let mut step = vec![];
     for piece in [
         "HTTP/1.1 200 OK\r\n",
@@ -245,13 +246,13 @@ async fn the_timeout_resets_with_every_read() {
         "Content-Length: 0\r\n",
         "\r\n",
     ] {
-        step.push(Action::Sleep(Duration::from_millis(200)));
+        step.push(Action::Skip(Duration::from_secs(12)));
         step.push(Action::Write(piece.as_bytes().to_vec()));
     }
     let server = FakeServer::start(vec![step]).await;
     let url = format!("http://127.0.0.1:{}/", server.port());
     let request = GetRequest {
-        timeout: Some(Duration::from_millis(500)),
+        timeout: Some(Duration::from_secs(50)),
         ..get(&url, true)
     };
     let response = session().get(&request).await.unwrap();
@@ -259,13 +260,13 @@ async fn the_timeout_resets_with_every_read() {
 
     // A single silence longer than the timeout fails as a timeout.
     let step = vec![
-        Action::Sleep(Duration::from_millis(800)),
+        Action::Skip(Duration::from_secs(80)),
         Action::Write(head(200, &[("Content-Length", "0")])),
     ];
     let server = FakeServer::start(vec![step]).await;
     let url = format!("http://127.0.0.1:{}/", server.port());
     let request = GetRequest {
-        timeout: Some(Duration::from_millis(300)),
+        timeout: Some(Duration::from_secs(30)),
         ..get(&url, true)
     };
     let err = session().get(&request).await.unwrap_err();
@@ -530,8 +531,9 @@ async fn redirect_bodies_cannot_delay_following_or_the_redirect_limit() {
         302,
         &[("Location", "/next"), ("Transfer-Encoding", "chunked")],
     ))];
+    // 40 s of body: whoever drains it misses the 20 s below.
     for _ in 0..40 {
-        trickle.push(Action::Sleep(Duration::from_millis(50)));
+        trickle.push(Action::Sleep(Duration::from_secs(1)));
         trickle.push(Action::Write(b"1\r\nx\r\n".to_vec()));
     }
     trickle.push(Action::Hold);
@@ -542,7 +544,7 @@ async fn redirect_bodies_cannot_delay_following_or_the_redirect_limit() {
     ];
     let server = FakeServer::start(vec![trickle, final_headers]).await;
     let url = format!("http://127.0.0.1:{}/", server.port());
-    let response = tokio::time::timeout(Duration::from_secs(1), session().get(&get(&url, true)))
+    let response = tokio::time::timeout(Duration::from_secs(20), session().get(&get(&url, true)))
         .await
         .expect("redirect body cannot delay the check")
         .unwrap();
@@ -558,7 +560,7 @@ async fn redirect_bodies_cannot_delay_following_or_the_redirect_limit() {
     ];
     let server = FakeServer::start(vec![step; MAX_REDIRECTS + 1]).await;
     let url = format!("http://127.0.0.1:{}/", server.port());
-    let error = tokio::time::timeout(Duration::from_secs(1), session().get(&get(&url, true)))
+    let error = tokio::time::timeout(Duration::from_secs(20), session().get(&get(&url, true)))
         .await
         .expect("redirect count enforced before draining")
         .unwrap_err();

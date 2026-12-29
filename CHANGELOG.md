@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Tests: the Rust suite creates each test database in one transaction instead
+  of about 70, which was most of its run time. Tests of deadlines move the
+  clock instead of waiting, and several tests that failed now and then on a
+  busy host no longer do (agent lock hand-over, reused ports, lost log lines,
+  notifier and suppression deadlines). The Python cleaner tests wait for
+  finished cycles instead of fixed times. No change to the agent.
+
 - Dashboard cards show the next check time, the countdown and the progress ring
   again and refresh themselves when their check is due. Since 14 November 2026
   a card cleared these values on load, so an open dashboard kept its old status

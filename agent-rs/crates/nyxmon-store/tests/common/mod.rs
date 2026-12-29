@@ -25,12 +25,24 @@ impl TestDb {
     }
 
     pub fn with_schema(schema: &str) -> TestDb {
+        TestDb::build("", schema)
+    }
+
+    /// `with_schema` for a schema whose parent keys are broken on purpose:
+    /// it accepts the fixture insert only with foreign keys off.
+    pub fn with_broken_keys(schema: &str) -> TestDb {
+        TestDb::build("PRAGMA foreign_keys = OFF;", schema)
+    }
+
+    fn build(pragma: &str, schema: &str) -> TestDb {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db.sqlite3");
         let connection = Connection::open(&path).unwrap();
-        connection.execute_batch(schema).unwrap();
+        // One transaction: committing every statement on its own dominated the suite.
         connection
-            .execute("INSERT INTO service (id, name) VALUES (1, 'service')", [])
+            .execute_batch(&format!(
+                "{pragma} BEGIN; {schema} INSERT INTO service (id, name) VALUES (1, 'service'); COMMIT;"
+            ))
             .unwrap();
         TestDb { _dir: dir, path }
     }

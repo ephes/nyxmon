@@ -294,17 +294,18 @@ async fn a_cycle_drains_an_sqlite_backlog() {
             next_check_time, processing_started_at, status, disabled, data)
          VALUES (1, 1, 'c', 'http', 'https://example.test', 60, 0, 0, 'idle', 0, '{}')",
     );
-    let connection = db.raw();
+    let mut connection = db.raw();
+    let tx = connection.transaction().unwrap();
     for id in 1..=2510 {
         let age = if id <= 2500 { "-2 days" } else { "-1 minutes" };
-        connection
-            .execute(
-                "INSERT INTO check_result (id, health_check_id, status, data, created_at)
-                 VALUES (?, 1, 'ok', '{}', datetime('now', ?))",
-                rusqlite::params![id, age],
-            )
-            .unwrap();
+        tx.execute(
+            "INSERT INTO check_result (id, health_check_id, status, data, created_at)
+             VALUES (?, 1, 'ok', '{}', datetime('now', ?))",
+            rusqlite::params![id, age],
+        )
+        .unwrap();
     }
+    tx.commit().unwrap();
     let cleaner = Cleaner::new(db.store(), 3600, 86400, 1000, 100).unwrap();
     assert_eq!(cleaner.run_cleanup_cycle().await.unwrap(), 2500);
     let mut statement = connection

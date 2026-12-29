@@ -7,6 +7,32 @@ use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
+/// A loopback address that refuses connections while the returned streams
+/// live. It is the client end of an established connection: nothing listens
+/// on it, and the port is not given to a parallel test, as the port of a
+/// closed listener can be.
+pub(crate) fn closed_port() -> ([std::net::TcpStream; 2], SocketAddr) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let server = listener.accept().unwrap().0;
+    let addr = client.local_addr().unwrap();
+    ([server, client], addr)
+}
+
+/// Let `duration` pass on tokio's clock without waiting for it.
+///
+/// A scripted server that skips tens of seconds between two pieces of its
+/// answer tests a deadline of the client with margins no busy host can use
+/// up, and without the wait. Needs the current-thread runtime of
+/// `#[tokio::test]`; only one task of a test may skip at a time.
+pub(crate) async fn skip_time(duration: std::time::Duration) {
+    // A short real wait: the client reads what was sent before the skip.
+    tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    tokio::time::pause();
+    tokio::time::advance(duration).await;
+    tokio::time::resume();
+}
+
 /// A scripted response.
 #[derive(Clone, Debug)]
 pub(crate) enum Reply {
@@ -15,11 +41,12 @@ pub(crate) enum Reply {
         body: String,
         location: Option<String>,
     },
-    /// Accept the request and never answer.
-    Stall,
+    /// Accept the request, let `gap` pass ([`skip_time`]) and never answer.
+    Stall { gap: std::time::Duration },
     /// Announce a longer body than is sent, then close.
     ShortBody,
-    /// A 200 response written in small pieces with `gap` between them.
+    /// A 200 response written in small pieces with `gap` between them
+    /// ([`skip_time`]).
     Dribble { gap: std::time::Duration },
 }
 
@@ -139,7 +166,8 @@ async fn serve(
         .and_then(VecDeque::pop_front);
     let response = match reply {
         None => panic!("unexpected {kind} request"),
-        Some(Reply::Stall) => {
+        Some(Reply::Stall { gap }) => {
+            skip_time(gap).await;
             tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
             return;
         }
@@ -147,7 +175,7 @@ async fn serve(
             let response = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
                             Content-Length: 37\r\nConnection: close\r\n\r\n{\"ok\":true,\"result\":{\"message_id\":1}}";
             for piece in response.as_bytes().chunks(16) {
-                tokio::time::sleep(gap).await;
+                skip_time(gap).await;
                 if stream.write_all(piece).await.is_err() {
                     return;
                 }

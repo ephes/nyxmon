@@ -172,15 +172,27 @@ def test_threshold_failure_returns_error_for_critical_severity() -> None:
     assert "error_msg" in result.data  # Failure summary included
 
 
-def test_handles_http_error() -> None:
+def test_handles_http_error(monkeypatch) -> None:
     client = StubClient(StubResponse(500, {"error": "boom"}))
     executor = JsonMetricsExecutor(client=client)
     check = _build_check()
+    delays = []
+
+    async def _recorded_sleep(seconds):
+        delays.append(seconds)
+
+    monkeypatch.setattr(
+        "nyxmon.adapters.runner.executors.json_metrics_executor.anyio.sleep",
+        _recorded_sleep,
+    )
 
     result = anyio.run(executor.execute, check)
 
     assert result.status == ResultStatus.ERROR
     assert result.data["error_type"] == "http_error"
+    # One retry after the default delay.
+    assert client.calls == 2
+    assert delays == [2]
 
 
 def test_invalid_config_short_circuits() -> None:

@@ -204,7 +204,8 @@ fn notification_intents_survive_death_before_send_and_after_acceptance() {
             let path = dir.path().join("db.sqlite3");
             let accepted = dir.path().join("accepted.txt");
             let db = Connection::open(&path).unwrap();
-            db.execute_batch(SCHEMA).unwrap();
+            db.execute_batch(&format!("BEGIN; {SCHEMA} COMMIT;"))
+                .unwrap();
             db.execute("INSERT INTO service (id,name) VALUES (1,'synthetic')", [])
                 .unwrap();
             db.execute("INSERT INTO health_check (id,service_id,name,check_type,url,check_interval,status,next_check_time,processing_started_at,disabled,data) VALUES (1,1,'synthetic','http','https://example.invalid',300,'idle',0,0,0,'{}')", []).unwrap();
@@ -277,7 +278,8 @@ fn migrated_reminder_state() {
         None => {
             let path = directory.path().join("migrated.sqlite3");
             let db = Connection::open(&path).unwrap();
-            db.execute_batch(SCHEMA).unwrap();
+            db.execute_batch(&format!("BEGIN; {SCHEMA} COMMIT;"))
+                .unwrap();
             db.execute_batch(include_str!(
                 "../../../fixtures/notification_reminder_upgrade.sql"
             ))

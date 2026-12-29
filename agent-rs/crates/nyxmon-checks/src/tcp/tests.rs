@@ -14,6 +14,7 @@ use tokio::task::JoinHandle;
 use tokio_rustls::TlsAcceptor;
 
 use super::*;
+use crate::testutil::closed_port;
 use crate::tls::crypto_provider;
 
 /// `notAfter` of the test certificates: 2030-01-01T00:00:00Z.
@@ -302,15 +303,6 @@ const IMAP_GREETING: &[u8] = b"* OK [CAPABILITY IMAP4rev1 STARTTLS] mail.test re
 const SIEVE_GREETING: &[u8] =
     b"\"IMPLEMENTATION\" \"Pigeonhole Sieve\"\r\n\"STARTTLS\"\r\nOK \"mail.test ready.\"\r\n";
 
-/// A port with nothing listening.
-fn closed_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
-
 #[tokio::test]
 async fn plain_tcp_success_has_the_python_shape() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -358,7 +350,8 @@ async fn host_comes_from_the_url() {
 
 #[tokio::test]
 async fn refused_connections_are_retried_then_reported() {
-    let port = closed_port();
+    let (_closed, addr) = closed_port();
+    let port = addr.port();
     let sleeps = Sleeps::default();
     let result = executor(&sleeps)
         .execute(&check(
@@ -392,12 +385,15 @@ async fn refused_connections_are_retried_then_reported() {
 
 #[tokio::test]
 async fn a_transient_failure_succeeds_on_the_next_attempt() {
-    let port = closed_port();
+    let (closed, addr) = closed_port();
+    let port = addr.port();
+    let closed = Mutex::new(Some(closed));
     let listener: Arc<Mutex<Option<std::net::TcpListener>>> = Arc::default();
     let slot = listener.clone();
     let sleep: Sleep = Arc::new(move |_| {
         // The server comes up while the executor waits for the retry.
-        *slot.lock().unwrap() = Some(std::net::TcpListener::bind(("127.0.0.1", port)).unwrap());
+        drop(closed.lock().unwrap().take());
+        *slot.lock().unwrap() = Some(std::net::TcpListener::bind(addr).unwrap());
         Box::pin(async {})
     });
     let result = TcpExecutor::default()
@@ -695,6 +691,10 @@ async fn a_silent_server_is_a_tls_timeout() {
 
 #[tokio::test]
 async fn tls_cleanup_is_bounded_and_preserves_the_measurement() {
+    // The bound itself; the cases show that it takes effect.
+    assert_eq!(TLS_CLOSE_TIMEOUT, Duration::from_secs(1));
+    // Eight independent peers side by side: each waits out the close bound.
+    let mut cases = tokio::task::JoinSet::new();
     for after in [
         AfterHandshake::Silent,
         AfterHandshake::DropConnection,
@@ -702,48 +702,62 @@ async fn tls_cleanup_is_bounded_and_preserves_the_measurement() {
         AfterHandshake::SendData,
     ] {
         for expired in [false, true] {
-            let pki = pki();
-            let (addr, _, server) = tls_server(&pki, after).await;
-            let data = format!(
-                r#"{{"port": {}, "tls_mode": "implicit", "verify": false, "check_cert_expiry": true, "min_cert_days": 0, "retries": 2}}"#,
-                addr.port()
-            );
-            let sleeps = Sleeps::default();
-            let probe_executor = executor(&sleeps)
-                .with_wall_clock(clock_days_before_expiry(if expired { -1.5 } else { 10.5 }));
-            let result = tokio::time::timeout(
-                Duration::from_secs(2),
-                probe_executor.execute(&check(&data, "127.0.0.1")),
-            )
-            .await
-            .expect("TLS cleanup must finish")
-            .unwrap();
-            assert_eq!(
-                result.status,
-                if expired {
-                    ResultStatus::Error
-                } else {
-                    ResultStatus::Ok
-                }
-            );
-            if expired {
-                assert_eq!(text(&result.data, "error_type"), "cert_expiry");
-                assert_eq!(text(&result.data, "severity"), "warning");
-            }
-            assert!(result.data.contains_key("tls_close_error"));
-            assert_eq!(int(&result.data, "attempt"), 1);
-            assert!(sleeps.calls().is_empty());
-            // The serial peer must observe EOF and serve the next connection.
-            let followup = tokio::time::timeout(
-                Duration::from_secs(2),
-                probe_executor.execute(&check(&data, "127.0.0.1")),
-            )
-            .await;
-            assert!(followup.is_ok(), "previous socket must be released");
-            server.abort();
-            let _ = server.await;
+            cases.spawn(tls_cleanup_case(after, expired));
         }
     }
+    assert_eq!(cases.len(), 8);
+    while let Some(case) = cases.join_next().await {
+        case.unwrap();
+    }
+}
+
+/// An unbounded cleanup never ends, so the limits here only need to be
+/// finite; they do not measure the bound.
+async fn tls_cleanup_case(after: AfterHandshake, expired: bool) {
+    const NEVER_ENDS: Duration = Duration::from_secs(30);
+    let pki = pki();
+    let (addr, _, server) = tls_server(&pki, after).await;
+    let data = format!(
+        r#"{{"port": {}, "tls_mode": "implicit", "verify": false, "check_cert_expiry": true, "min_cert_days": 0, "retries": 2}}"#,
+        addr.port()
+    );
+    let sleeps = Sleeps::default();
+    let probe_executor = executor(&sleeps).with_wall_clock(clock_days_before_expiry(if expired {
+        -1.5
+    } else {
+        10.5
+    }));
+    let result = tokio::time::timeout(
+        NEVER_ENDS,
+        probe_executor.execute(&check(&data, "127.0.0.1")),
+    )
+    .await
+    .expect("TLS cleanup must finish")
+    .unwrap();
+    assert_eq!(
+        result.status,
+        if expired {
+            ResultStatus::Error
+        } else {
+            ResultStatus::Ok
+        }
+    );
+    if expired {
+        assert_eq!(text(&result.data, "error_type"), "cert_expiry");
+        assert_eq!(text(&result.data, "severity"), "warning");
+    }
+    assert!(result.data.contains_key("tls_close_error"));
+    assert_eq!(int(&result.data, "attempt"), 1);
+    assert!(sleeps.calls().is_empty());
+    // The serial peer must observe EOF and serve the next connection.
+    let followup = tokio::time::timeout(
+        NEVER_ENDS,
+        probe_executor.execute(&check(&data, "127.0.0.1")),
+    )
+    .await;
+    assert!(followup.is_ok(), "previous socket must be released");
+    server.abort();
+    let _ = server.await;
 }
 
 async fn run_dialogue(
@@ -1180,7 +1194,7 @@ async fn tcp_connect_race_releases_live_attempts_on_timeout_cancel_and_late_winn
     // Only resolution/individual connect completion are injected; every attempt
     // holds an established loopback socket, so peer EOF proves resource release.
     for outcome in ["timeout", "cancel", "winner"] {
-        tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::time::timeout(Duration::from_secs(60), async {
             let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let addr = listener.local_addr().unwrap();
             let gates: Arc<Vec<Notify>> = Arc::new((0..3).map(|_| Notify::new()).collect());
@@ -1221,7 +1235,7 @@ async fn tcp_connect_race_releases_live_attempts_on_timeout_cancel_and_late_winn
                 &format!(
                     // retries 0: a retried timeout would start a second race
                     // whose sockets this test would never observe.
-                    r#"{{"host":"127.0.0.1", "port":{}, "connect_timeout":1, "retries":0}}"#,
+                    r#"{{"host":"127.0.0.1", "port":{}, "connect_timeout":30, "retries":0}}"#,
                     addr.port()
                 ),
                 "",
@@ -1237,6 +1251,7 @@ async fn tcp_connect_race_releases_live_attempts_on_timeout_cancel_and_late_winn
             }
             match outcome {
                 "timeout" => {
+                    crate::testutil::skip_time(Duration::from_secs(30)).await;
                     let result = task.await.unwrap();
                     assert_eq!(result.status, ResultStatus::Error);
                     assert_eq!(text(&result.data, "error_type"), "connect_timeout");

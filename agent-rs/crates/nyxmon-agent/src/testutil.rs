@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use nyxmon_core::PyJson;
 use nyxmon_core::env::Env;
@@ -29,9 +30,11 @@ impl TestDb {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db.sqlite3");
         let connection = Connection::open(&path).unwrap();
-        connection.execute_batch(SCHEMA_SQL).unwrap();
+        // One transaction: committing every statement on its own dominated the suite.
         connection
-            .execute("INSERT INTO service (id, name) VALUES (1, 'service')", [])
+            .execute_batch(&format!(
+                "BEGIN; {SCHEMA_SQL} INSERT INTO service (id, name) VALUES (1, 'service'); COMMIT;"
+            ))
             .unwrap();
         TestDb { _dir: dir, path }
     }
@@ -129,6 +132,20 @@ impl TestDb {
     pub fn execute(&self, sql: &str) {
         self.raw().execute_batch(sql).unwrap();
     }
+}
+
+/// Let `duration` pass on tokio's clock without waiting for it.
+///
+/// A scripted server that skips tens of seconds between two pieces of its
+/// answer tests a deadline of the client with margins no busy host can use
+/// up, and without the wait. Needs the current-thread runtime of
+/// `#[tokio::test]`; only one task of a test may skip at a time.
+pub async fn skip_time(duration: Duration) {
+    // A short real wait: the client reads what was sent before the skip.
+    tokio::time::sleep(Duration::from_millis(2)).await;
+    tokio::time::pause();
+    tokio::time::advance(duration).await;
+    tokio::time::resume();
 }
 
 /// An idle `http` check (`_build_check`).

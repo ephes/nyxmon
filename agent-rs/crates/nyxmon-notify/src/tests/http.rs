@@ -8,7 +8,7 @@ use nyxmon_core::log::RecordingSink;
 use nyxmon_core::model::{CheckResult, ResultStatus};
 use nyxmon_core::pyjson::{PyDict, PyJson};
 
-use super::fake_server::{FakeServer, Reply};
+use super::fake_server::{FakeServer, Reply, closed_port};
 use super::{check_of, field, int_field, list_field, load, result_of, str_field};
 use crate::log::{Level, RecordingLog};
 use crate::logging::LoggingNotifier;
@@ -188,16 +188,6 @@ fn telegram_vars() -> Vec<(String, String)> {
     ]
 }
 
-/// A local port with nothing listening.
-async fn closed_port() -> String {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("bind");
-    let addr = listener.local_addr().expect("addr");
-    drop(listener);
-    format!("http://{addr}")
-}
-
 fn assert_redacted(lines: &[(Level, String)]) {
     for (_, line) in lines {
         assert!(!line.contains(TOKEN), "token in {line}");
@@ -207,7 +197,8 @@ fn assert_redacted(lines: &[(Level, String)]) {
 
 #[tokio::test]
 async fn connection_failure_is_a_failed_send_without_the_token() {
-    let base = closed_port().await;
+    let (_closed, addr) = closed_port();
+    let base = format!("http://{addr}");
     let (notifier, log) = notifier(&telegram_vars(), &base, None, 0, "0");
     let (check, result) = basic();
     assert_eq!(
@@ -228,8 +219,14 @@ async fn connection_failure_is_a_failed_send_without_the_token() {
 
 #[tokio::test]
 async fn stalled_telegram_times_out() {
-    let server = FakeServer::start(vec![Reply::Stall], vec![]).await;
-    let (notifier, log) = short_timeout_notifier(&server.base(), Duration::from_millis(200));
+    let server = FakeServer::start(
+        vec![Reply::Stall {
+            gap: Duration::from_secs(25),
+        }],
+        vec![],
+    )
+    .await;
+    let (notifier, log) = short_timeout_notifier(&server.base(), Duration::from_secs(20));
     assert_eq!(notifier.send("hi", true).await, Delivery::Failed);
     let lines = log.take();
     assert_eq!(lines.len(), 1, "{lines:?}");
@@ -263,12 +260,12 @@ fn short_timeout_notifier(base: &str, timeout: Duration) -> (TelegramNotifier, A
 async fn whole_call_deadline_bounds_progressing_notifications() {
     let server = FakeServer::start(
         vec![Reply::Dribble {
-            gap: Duration::from_millis(120),
+            gap: Duration::from_secs(12),
         }],
         vec![],
     )
     .await;
-    let (notifier, log) = short_timeout_notifier(&server.base(), Duration::from_millis(400));
+    let (notifier, log) = short_timeout_notifier(&server.base(), Duration::from_secs(40));
     assert_eq!(notifier.send("hi", true).await, Delivery::Failed);
     let lines = log.take();
     assert_eq!(lines.len(), 1);
@@ -284,12 +281,12 @@ async fn whole_call_deadline_bounds_progressing_notifications() {
 async fn progressing_notifications_within_the_total_budget_are_delivered() {
     let server = FakeServer::start(
         vec![Reply::Dribble {
-            gap: Duration::from_millis(20),
+            gap: Duration::from_secs(2),
         }],
         vec![],
     )
     .await;
-    let (notifier, log) = short_timeout_notifier(&server.base(), Duration::from_millis(400));
+    let (notifier, log) = short_timeout_notifier(&server.base(), Duration::from_secs(40));
     assert_eq!(notifier.send("hi", true).await, Delivery::Delivered);
     assert_eq!(
         log.take(),
@@ -354,7 +351,8 @@ async fn broken_success_body_is_a_failed_send() {
 
 #[tokio::test]
 async fn unreachable_opsgate_reports_a_ticket_error() {
-    let opsgate = closed_port().await;
+    let (_closed, addr) = closed_port();
+    let opsgate = format!("http://{addr}");
     let server = FakeServer::start(
         vec![Reply::Respond {
             status: 200,

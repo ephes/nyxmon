@@ -18,6 +18,9 @@ use tokio::net::{TcpListener, TcpStream};
 pub(crate) enum Action {
     Write(Vec<u8>),
     Sleep(Duration),
+    /// Let this much time pass on tokio's clock without waiting for it
+    /// ([`skip_time`]).
+    Skip(Duration),
     /// Keep the connection open without sending anything more.
     Hold,
 }
@@ -74,6 +77,23 @@ pub(crate) fn stall() -> Step {
     vec![Action::Hold]
 }
 
+/// The read timeout of a fixture case: a minute passes ([`skip_time`]), more
+/// than any timeout [`ample_timeout`] leaves in the case.
+pub(crate) fn skipped_stall() -> Step {
+    vec![Action::Skip(Duration::from_secs(60)), Action::Hold]
+}
+
+/// The fixtures were recorded on a scripted transport that takes no time. A
+/// real socket on a busy host can use up their 0.5 s timeout: make it 50 s,
+/// which only [`skipped_stall`] uses up.
+pub(crate) fn ample_timeout(config: &mut PyJson) {
+    if let Some(timeout) = config.as_dict_mut().and_then(|map| map.get_mut("timeout"))
+        && *timeout == PyJson::Float(0.5)
+    {
+        *timeout = PyJson::Float(50.0);
+    }
+}
+
 /// Close the connection without a response.
 pub(crate) fn disconnect() -> Step {
     Vec::new()
@@ -121,6 +141,35 @@ impl FakeServer {
     }
 }
 
+/// A loopback address that refuses connections while the returned streams
+/// live. It is the client end of an established connection: nothing listens
+/// on it, and the port is not given to a parallel test, as the port of a
+/// closed listener can be.
+pub(crate) fn closed_port() -> ([std::net::TcpStream; 2], SocketAddr) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let server = listener.accept().unwrap().0;
+    let addr = client.local_addr().unwrap();
+    ([server, client], addr)
+}
+
+/// Let `duration` pass on tokio's clock without waiting for it.
+///
+/// A scripted server that skips tens of seconds between two pieces of its
+/// answer tests a deadline of the client with margins no busy host can use
+/// up, and without the wait. Needs the current-thread runtime of
+/// `#[tokio::test]`.
+pub(crate) async fn skip_time(duration: Duration) {
+    // A clock that is already paused cannot be paused again.
+    static SKIPPING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    // A short real wait: the client reads what was sent before the skip.
+    tokio::time::sleep(Duration::from_millis(2)).await;
+    let _skipping = SKIPPING.lock().await;
+    tokio::time::pause();
+    tokio::time::advance(duration).await;
+    tokio::time::resume();
+}
+
 async fn serve(
     mut stream: TcpStream,
     script: Arc<Mutex<VecDeque<Step>>>,
@@ -161,6 +210,7 @@ async fn serve(
                 let _ = stream.flush().await;
             }
             Action::Sleep(duration) => tokio::time::sleep(duration).await,
+            Action::Skip(duration) => skip_time(duration).await,
             Action::Hold => {
                 tokio::time::sleep(Duration::from_secs(60)).await;
                 return;
@@ -200,7 +250,7 @@ fn hex(text: &str) -> Vec<u8> {
 
 fn fixture_step(step: &PyJson) -> Step {
     if step.get("timeout").is_some() {
-        return stall();
+        return skipped_stall();
     }
     if step.get("disconnect").is_some() {
         return disconnect();
@@ -289,7 +339,8 @@ pub(crate) async fn run_fixture_case(case: &PyJson, executor: Executor, host: &s
             .map(fixture_step)
             .collect(),
     );
-    let data = rehost(field(case, "data"), host, server.port());
+    let mut data = rehost(field(case, "data"), host, server.port());
+    ample_timeout(&mut data);
     let url = rehost(field(case, "url"), host, server.port());
     let (sleeper, delays) = Sleeper::recording();
     let ctx = BatchCtx {

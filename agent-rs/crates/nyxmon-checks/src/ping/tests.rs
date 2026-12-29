@@ -11,6 +11,9 @@ use nyxmon_core::pyjson::{loads, py_str_repr};
 
 use super::*;
 
+/// Seconds for a process that is expected to end by itself.
+const AMPLE: f64 = 60.0;
+
 fn fixture() -> PyJson {
     loads(include_str!("../../../../fixtures/ping_text.json")).expect("valid fixture")
 }
@@ -277,7 +280,7 @@ async fn execute(executor: &PingExecutor, check: &Check) -> CheckResult {
 
 #[tokio::test]
 async fn the_process_runner_captures_output_and_exit_code() {
-    let output = run(&["sh", "-c", "echo out; echo err >&2; exit 3"], 5.0).await;
+    let output = run(&["sh", "-c", "echo out; echo err >&2; exit 3"], AMPLE).await;
     assert_eq!(
         output,
         Ok(ProcessOutput {
@@ -290,9 +293,12 @@ async fn the_process_runner_captures_output_and_exit_code() {
 
 #[tokio::test]
 async fn the_process_runner_sets_the_c_locale_and_closes_stdin() {
-    let output = run(&["sh", "-c", "echo \"$LC_ALL $LANG\"; cat; echo done"], 5.0)
-        .await
-        .expect("runs");
+    let output = run(
+        &["sh", "-c", "echo \"$LC_ALL $LANG\"; cat; echo done"],
+        AMPLE,
+    )
+    .await
+    .expect("runs");
     assert_eq!(output.stdout, "C C\ndone\n");
 }
 
@@ -322,13 +328,13 @@ async fn the_process_runner_rejects_invalid_deadlines_before_spawn() {
 #[tokio::test]
 async fn the_process_runner_kills_after_the_timeout() {
     let start = tokio::time::Instant::now();
-    assert_eq!(run(&["sleep", "5"], 0.1).await, Err(RunError::Timeout));
-    assert!(start.elapsed() < Duration::from_secs(3));
+    assert_eq!(run(&["sleep", "60"], 0.1).await, Err(RunError::Timeout));
+    assert!(start.elapsed() < Duration::from_secs(30));
 }
 
 #[tokio::test]
 async fn the_process_runner_reports_signals_and_replaces_bad_bytes() {
-    let output = run(&["sh", "-c", "printf 'a\\377b'; kill -9 $$"], 5.0)
+    let output = run(&["sh", "-c", "printf 'a\\377b'; kill -9 $$"], AMPLE)
         .await
         .expect("runs");
     assert_eq!(output.returncode, -9);
@@ -340,7 +346,7 @@ async fn start_failures_map_to_the_python_os_errors() {
     let scripts = Scripts::new();
     let missing = scripts.path("missing").to_str().unwrap().to_owned();
     assert_eq!(
-        run(&[&missing], 5.0).await,
+        run(&[&missing], AMPLE).await,
         Err(RunError::NotFound(format!(
             "[Errno 2] No such file or directory: {}",
             py_str_repr(&missing)
@@ -350,7 +356,7 @@ async fn start_failures_map_to_the_python_os_errors() {
     let dir = scripts.dir.path().to_str().unwrap().to_owned();
     for program in [&plain, &dir] {
         assert_eq!(
-            run(&[program.as_str()], 5.0).await,
+            run(&[program.as_str()], AMPLE).await,
             Err(RunError::PermissionDenied(format!(
                 "[Errno 13] Permission denied: {}",
                 py_str_repr(program)
@@ -358,7 +364,7 @@ async fn start_failures_map_to_the_python_os_errors() {
         );
     }
     assert_eq!(
-        run(&["sh", "-c", "a\0b"], 5.0).await,
+        run(&["sh", "-c", "a\0b"], AMPLE).await,
         Err(RunError::Exception(PyException::VALUE_ERROR))
     );
 }
@@ -587,7 +593,7 @@ async fn noisy_process_capture_is_rejected_without_deadlocking() {
                 "i=0; while [ $i -lt 10000 ]; do printf '0123456789abcdef' {destination}; i=$((i+1)); done"
             )
         };
-        let result = run(&["sh", "-c", &command], 5.0).await;
+        let result = run(&["sh", "-c", &command], AMPLE).await;
         assert_eq!(
             result,
             Err(RunError::OutputLimit),
@@ -612,7 +618,7 @@ async fn overflow_is_one_failed_attempt_without_rejected_output() {
                     "i=0; while [ $i -lt 10000 ]; do printf 'rejected-output!'; i=$((i+1)); done"
                         .into(),
                 ],
-                5.0,
+                AMPLE,
             ))
         }));
     let result = executor.execute(&check).await.unwrap();
@@ -623,24 +629,35 @@ async fn overflow_is_one_failed_attempt_without_rejected_output() {
     assert!(!data.contains("rejected-output"));
 }
 
+/// Wait until the process `pid` (a decimal line) is gone.
+async fn wait_gone(pid: &str) {
+    use rustix::process::{Pid, test_kill_process};
+    let pid = Pid::from_raw(pid.trim().parse().unwrap()).unwrap();
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while test_kill_process(pid) != Err(rustix::io::Errno::SRCH) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("descendant outlived the owned check");
+}
+
 #[tokio::test]
 async fn timeout_and_cancellation_kill_descendants_holding_pipes() {
     for cancel in [false, true] {
         let dir = tempfile::tempdir().unwrap();
         let ready = dir.path().join("ready");
-        let escaped = dir.path().join("escaped");
-        // The child holds both capture pipes after its parent exits. If it
-        // survives cleanup, it creates independent, observable evidence.
+        // The child holds both capture pipes after its parent exits, for
+        // longer than this test waits for its end.
         let script = format!(
-            "(echo ready > '{}'; sleep 1; echo survived > '{}') & exit 0",
-            ready.display(),
-            escaped.display()
+            "sleep 60 & echo $! > '{0}.new'; mv '{0}.new' '{0}'; exit 0",
+            ready.display()
         );
         let task = tokio::spawn(run_process(
             vec!["sh".into(), "-c".into(), script],
-            if cancel { 10.0 } else { 0.25 },
+            if cancel { 1000.0 } else { 100.0 },
         ));
-        tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::time::timeout(Duration::from_secs(30), async {
             while !ready.exists() {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
@@ -651,11 +668,11 @@ async fn timeout_and_cancellation_kill_descendants_holding_pipes() {
             task.abort();
             assert!(task.await.unwrap_err().is_cancelled());
         } else {
+            crate::testutil::skip_time(Duration::from_secs(100)).await;
             assert_eq!(task.await.unwrap(), Err(RunError::Timeout));
         }
-        assert!(run(&["sh", "-c", "echo next"], 2.0).await.is_ok());
-        tokio::time::sleep(Duration::from_millis(1200)).await;
-        assert!(!escaped.exists(), "descendant outlived the owned check");
+        assert!(run(&["sh", "-c", "echo next"], AMPLE).await.is_ok());
+        wait_gone(&std::fs::read_to_string(&ready).unwrap()).await;
     }
 }
 
@@ -666,7 +683,7 @@ async fn success_signals_the_group_before_reaping_the_leader() {
         let held = std::sync::atomic::AtomicBool::new(false);
         let result = run_process_with_signal(
             vec!["sh".into(), "-c".into(), script.into()],
-            2.0,
+            AMPLE,
             |group| {
                 held.store(
                     waitid(
@@ -697,7 +714,7 @@ async fn group_signal_failure_cannot_return_successful_output() {
             "-c".into(),
             "printf 'reply time=1 ms'; exit 0".into(),
         ],
-        2.0,
+        AMPLE,
         |_| Err(rustix::io::Errno::PERM),
     )
     .await;
@@ -711,7 +728,7 @@ async fn group_signal_failure_cannot_return_successful_output() {
 async fn a_failed_reap_is_not_successful_output() {
     let result = run_process_with_signal(
         vec!["sh".into(), "-c".into(), "exit 0".into()],
-        2.0,
+        AMPLE,
         |group| {
             // Simulate a lost wait result without leaving any real process.
             rustix::process::waitpid(Some(group), rustix::process::WaitOptions::empty())?;
@@ -731,7 +748,7 @@ async fn cleanup_signal_failure_keeps_timeout_and_output_limit_primary() {
         ("exec 1>&- 2>&-; sleep 5", 0.02, RunError::Timeout),
         (
             "i=0; while [ $i -lt 10000 ]; do printf 0123456789abcdef; i=$((i+1)); done",
-            2.0,
+            AMPLE,
             RunError::OutputLimit,
         ),
     ] {
@@ -798,21 +815,10 @@ async fn direct_child_kill_errors_are_retained() {
 
 #[tokio::test]
 async fn successful_wrappers_retire_descendants_that_closed_capture_pipes() {
-    let dir = tempfile::tempdir().unwrap();
-    let escaped = dir.path().join("escaped");
-    let script = format!(
-        "(exec 1>&- 2>&-; sleep 0.5; echo survived > '{}') & exit 0",
-        escaped.display()
-    );
-    assert_eq!(
-        run(&["sh", "-c", &script], 2.0).await.unwrap().returncode,
-        0
-    );
-    tokio::time::sleep(Duration::from_millis(700)).await;
-    assert!(
-        !escaped.exists(),
-        "descendant survived successful wrapper cleanup"
-    );
+    let script = "(exec 1>&- 2>&-; sleep 60) & echo $!; exit 0";
+    let output = run(&["sh", "-c", script], AMPLE).await.unwrap();
+    assert_eq!(output.returncode, 0);
+    wait_gone(&output.stdout).await;
 }
 
 #[cfg(target_os = "macos")]

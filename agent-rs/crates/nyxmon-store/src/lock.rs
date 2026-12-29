@@ -179,6 +179,20 @@ impl AgentLock {
     }
 }
 
+/// Held while a test of this binary starts a child process.
+#[cfg(test)]
+static STARTING_CHILD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// [`AgentLock::acquire`] for a lock another owner in this process has just
+/// released. Until a starting child reaches its `exec` it holds a copy of
+/// every open descriptor, so a `flock` outlives its owner for that moment:
+/// no child of a parallel test may be starting here.
+#[cfg(test)]
+pub(crate) fn acquire_released(db_path: &Path) -> Result<AgentLock, LockError> {
+    let _no_child = STARTING_CHILD.lock().unwrap_or_else(|e| e.into_inner());
+    AgentLock::acquire(db_path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +211,8 @@ mod tests {
                 if locked != after_lock {
                     return;
                 }
+                // Until "ready": then the child is past its exec.
+                let _starting = STARTING_CHILD.lock().unwrap_or_else(|e| e.into_inner());
                 let mut process = Command::new("python3")
                     .args(["-c", "import os,sys,fcntl; p=sys.argv[1]; os.rename(p,p+'.old'); f=open(p,'w'); fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); print('ready',flush=True); sys.stdin.readline()"])
                     .arg(&path).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();

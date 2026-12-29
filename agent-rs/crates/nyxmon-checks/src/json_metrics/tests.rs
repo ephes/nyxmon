@@ -13,7 +13,7 @@ use crate::http_client::HttpSession;
 use crate::registry::{Executors, Registry};
 use crate::testutil::{Action, Executor, FakeServer, head, run_fixture_case};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 async fn executor_cases_match_fixture() {
     let fixture = loads(include_str!(
         "../../../../fixtures/config_json_metrics.json"
@@ -146,20 +146,19 @@ async fn an_error_response_body_is_not_read() {
     ];
     let server = FakeServer::start(vec![step]).await;
     let data = format!(
-        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 5}}"#,
+        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 50}}"#,
         server.port()
     );
     let started = std::time::Instant::now();
     let result = execute(&check(&data), &ctx()).await.unwrap();
     assert_eq!(result.data["error_msg"].as_str(), Some("HTTP 404"));
-    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
 }
 
 #[tokio::test]
 async fn transport_errors_are_request_errors_and_retried() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
+    let (_closed, addr) = crate::testutil::closed_port();
+    let port = addr.port();
     for url in [
         format!("http://127.0.0.1:{port}/m"),
         "example.com/m".to_owned(),
@@ -248,17 +247,20 @@ async fn clock_values_outside_the_finite_domain_are_configuration_errors() {
 async fn the_first_attempt_respects_the_execution_budget() {
     let server = FakeServer::start(vec![vec![
         Action::Write(head(200, &[("Content-Length", "8")])),
+        Action::Skip(Duration::from_secs(150)),
         Action::Hold,
     ]])
     .await;
+    // The server lets 150 s pass (skipped, not waited for): the 100 s budget
+    // ends the attempt, its own 300 s timeout does not.
     let data = format!(
-        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 5,
-             "retries": 2, "max_runtime_seconds": 1}}"#,
+        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 300,
+             "retries": 2, "max_runtime_seconds": 100}}"#,
         server.port()
     );
     let check = check(&data);
     let ctx = ctx();
-    let result = tokio::time::timeout(Duration::from_secs(2), execute(&check, &ctx))
+    let result = tokio::time::timeout(Duration::from_secs(200), execute(&check, &ctx))
         .await
         .expect("the metrics check should return before the watchdog")
         .unwrap();
@@ -269,9 +271,11 @@ async fn the_first_attempt_respects_the_execution_budget() {
 
 #[tokio::test]
 async fn retries_stop_when_the_execution_budget_is_spent() {
-    // A 1 s budget: after the first fast 503 the delay plus a whole attempt
-    // (0.3 + 0.5 s) still fit, after the second (at about 0.3 s) they no
-    // longer do. Without the budget all six attempts would run.
+    // A 12 s budget: after the first 503 the delay plus a whole attempt
+    // (1 + 10.1 s) still fit, after the second (at 1 s or later) they no
+    // longer do. Without the budget all six attempts would run. The budget
+    // runs on the system clock, so the 0.9 s left for the first answer are
+    // the margin of this test.
     let busy = || crate::testutil::respond(503, &[], b"");
     let server = FakeServer::start((0..6).map(|_| busy()).collect()).await;
     let ctx = BatchCtx {
@@ -279,8 +283,8 @@ async fn retries_stop_when_the_execution_budget_is_spent() {
         sleeper: Sleeper::real(),
     };
     let data = format!(
-        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 0.5,
-             "retries": 5, "retry_delay": 0.3, "max_runtime_seconds": 1}}"#,
+        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 10.1,
+             "retries": 5, "retry_delay": 1, "max_runtime_seconds": 12}}"#,
         server.port()
     );
     let started = std::time::Instant::now();
@@ -291,7 +295,7 @@ async fn retries_stop_when_the_execution_budget_is_spent() {
         "{result:?}"
     );
     assert_eq!(server.requests().len(), 2);
-    assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    assert!(started.elapsed() < std::time::Duration::from_secs(12));
 }
 
 #[tokio::test]
@@ -321,25 +325,26 @@ async fn retries_within_the_derived_budget_are_unchanged() {
 
 #[tokio::test]
 async fn the_timeout_bounds_the_whole_attempt_including_the_body() {
-    // The body drips in 100 ms apart; every read is fast, the attempt is not.
+    // The body drips in 10 s apart (skipped, not waited for); every read is
+    // fast enough, the attempt is not.
     let mut step = vec![Action::Write(head(200, &[("Content-Length", "10")]))];
     for _ in 0..10 {
-        step.push(Action::Sleep(std::time::Duration::from_millis(100)));
+        step.push(Action::Skip(Duration::from_secs(10)));
         step.push(Action::Write(b" ".to_vec()));
     }
     let server = FakeServer::start(vec![step]).await;
     let data = format!(
-        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 0.4, "retries": 0}}"#,
+        r#"{{"url": "http://127.0.0.1:{}/m", "checks": {RULES}, "timeout": 40, "retries": 0}}"#,
         server.port()
     );
-    let started = std::time::Instant::now();
+    let started = tokio::time::Instant::now();
     let result = execute(&check(&data), &ctx()).await.unwrap();
     assert_eq!(
         result.data["error_type"].as_str(),
         Some("timeout"),
         "{result:?}"
     );
-    assert!(started.elapsed() < std::time::Duration::from_millis(800));
+    assert!(started.elapsed() < Duration::from_secs(80));
 }
 
 #[tokio::test]

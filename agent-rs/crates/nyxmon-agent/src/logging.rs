@@ -410,6 +410,13 @@ impl tracing::Subscriber for PyLogSubscriber {
 /// Capture the log lines of the current thread until the guard is dropped
 /// (tests on a current-thread runtime).
 pub fn capture() -> (LogCapture, tracing::subscriber::DefaultGuard) {
+    // While fewer than two subscribers exist, tracing asks only the current
+    // thread whether anyone wants a call site, and caches the answer for
+    // every thread: a parallel test without a subscriber that reaches the
+    // site first would hide it from this capture.
+    static REGISTERED: OnceLock<[tracing::Dispatch; 2]> = OnceLock::new();
+    REGISTERED
+        .get_or_init(|| [(); 2].map(|()| tracing::Dispatch::new(PyLogSubscriber::memory().0)));
     let (subscriber, capture) = PyLogSubscriber::memory();
     (capture, tracing::subscriber::set_default(subscriber))
 }
@@ -664,8 +671,9 @@ mod tests {
         let result = (|| -> Result<(), String> {
             for expected in ["LIVE", "STOPPED"] {
                 loop {
+                    // Only a wedged child stays silent for good.
                     let line = received
-                        .recv_timeout(Duration::from_secs(5))
+                        .recv_timeout(Duration::from_secs(60))
                         .map_err(|e| e.to_string())?;
                     if line == expected {
                         break;
@@ -725,6 +733,17 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn a_call_site_first_reached_without_a_subscriber_is_still_captured() {
+        fn log() {
+            tracing::warn!(target: "nyxmon.x", "shared call site");
+        }
+        let (capture, _guard) = capture();
+        std::thread::spawn(log).join().unwrap();
+        log();
+        assert_eq!(capture.messages(), ["shared call site"]);
     }
 
     #[test]

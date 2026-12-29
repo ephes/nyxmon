@@ -35,6 +35,9 @@ pub enum Step {
     StartTls,
     /// Wait before the next step.
     Pause(Duration),
+    /// Let this much time pass on tokio's clock without waiting for it
+    /// ([`skip_time`](crate::testutil::skip_time)).
+    Skip(Duration),
     /// Close the connection.
     Close,
     /// Stop answering; keep the connection open until the client leaves.
@@ -161,6 +164,7 @@ async fn run_script(stream: Box<dyn Io>, script: Vec<Step>, acceptor: &TlsAccept
                 }
             }
             Step::Pause(delay) => tokio::time::sleep(delay).await,
+            Step::Skip(delay) => crate::testutil::skip_time(delay).await,
             Step::Close => return seen,
             Step::Stall => {
                 while read_line(&mut reader).await.is_some() {}

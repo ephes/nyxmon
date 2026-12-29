@@ -650,7 +650,8 @@ mod tests {
     }
 
     /// A request written into a 16-byte pipe the server drains slowly, then
-    /// a response after `response_delay`; per-operation timeout 100 ms.
+    /// a response after `response_delay`; per-operation timeout 100 ms. The
+    /// pipe is in memory, so the tests run on a paused clock.
     async fn slow_upload(response_delay: Duration) -> Result<Response, TransportError> {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -682,7 +683,7 @@ mod tests {
     /// httpx times the upload per write and the response from the moment
     /// the request is sent; an upload slower than the timeout in total must
     /// not count against the response.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn read_timer_starts_after_the_request_is_sent() {
         // The last piece of the request still waits up to 60 ms in the pipe
         // after the final write, so 20 ms more keeps the response wait below
@@ -693,7 +694,7 @@ mod tests {
         assert_eq!((response.status, response.body), (200, b"ok".to_vec()));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn response_slower_than_the_timeout_is_a_read_timeout() {
         let err = slow_upload(Duration::from_millis(250))
             .await
@@ -724,8 +725,11 @@ mod tests {
         let Ok(ipv6) = tokio::net::TcpListener::bind("[::1]:0").await else {
             return;
         };
-        let refused = ipv6.local_addr().unwrap();
-        drop(ipv6);
+        // The client end of a connection refuses, and keeps its port.
+        let client = TcpStream::connect(ipv6.local_addr().unwrap())
+            .await
+            .unwrap();
+        let refused = client.local_addr().unwrap();
 
         let preferred = first.local_addr().unwrap();
         let targets = fallback_order(vec![preferred, refused, second.local_addr().unwrap()]);
@@ -762,12 +766,7 @@ mod tests {
 
     #[tokio::test]
     async fn all_failed_attempts_are_one_connect_error() {
-        let addr = {
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-                .await
-                .expect("bind");
-            listener.local_addr().expect("addr")
-        };
+        let (_closed, addr) = crate::tests::fake_server::closed_port();
         let err = connect_any(vec![addr, addr]).await.expect_err("refused");
         assert_eq!(
             err,

@@ -2,13 +2,16 @@
 //! Python `_fetch_payload` on an httpx `MockTransport`), replayed against a
 //! fake server, plus checks the mock transport cannot express.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use nyxmon_core::pyjson::{PyJson, loads};
 use nyxmon_core::suppression::suppression_request;
+use tokio::time::Instant;
 
 use super::*;
-use crate::testutil::{Action, FakeServer, Step, head, respond, stall};
+use crate::testutil::{
+    Action, FakeServer, Step, ample_timeout, head, respond, skip_time, skipped_stall, stall,
+};
 
 const HOST: &str = "maint.test";
 const OTHER: &str = "other.test";
@@ -30,7 +33,7 @@ fn rehost(value: &PyJson, port: u16) -> PyJson {
 
 fn step(value: &PyJson) -> Step {
     if value.get("timeout").is_some() {
-        return stall();
+        return skipped_stall();
     }
     let spec = value.get("respond").unwrap();
     let status = u16::try_from(spec.get("status").unwrap().as_i64().unwrap()).unwrap();
@@ -78,7 +81,7 @@ fn session(server: &FakeServer) -> HttpSession {
         .resolve(OTHER, server.addr)
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 async fn fetch_cases_match_python() {
     let fixture = loads(include_str!("../../../../fixtures/suppression_fetch.json")).unwrap();
     let cases = fixture.get("cases").unwrap().as_list().unwrap();
@@ -88,10 +91,11 @@ async fn fetch_cases_match_python() {
         let steps = rehost(case.get("steps").unwrap(), server.port());
         server.set_script(steps.as_list().unwrap().iter().map(step).collect());
         let mut data = PyJson::dict();
-        data.as_dict_mut().unwrap().insert(
-            "notification_suppression".to_owned(),
-            rehost(case.get("config").unwrap(), server.port()),
-        );
+        let mut config = rehost(case.get("config").unwrap(), server.port());
+        ample_timeout(&mut config);
+        data.as_dict_mut()
+            .unwrap()
+            .insert("notification_suppression".to_owned(), config);
         let request = suppression_request(&data).unwrap().unwrap();
         let label = format!("{:?}", case.get("config").unwrap());
         let mut payload = fetch_payload_with(&session(&server), &request).await;
@@ -162,9 +166,9 @@ async fn redirect_bodies_are_never_read() {
     .await;
     let started = Instant::now();
     let url = format!("http://127.0.0.1:{}/maintenance", server.port());
-    let payload = fetch_payload_with(&HttpSession::new(), &request(&url, 5.0)).await;
+    let payload = fetch_payload_with(&HttpSession::new(), &request(&url, 50.0)).await;
     assert!(payload.is_some());
-    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(started.elapsed() < Duration::from_secs(20));
 }
 
 #[tokio::test]
@@ -201,9 +205,8 @@ async fn unusable_urls_and_timeouts_fail_open_without_a_request() {
 
 #[tokio::test]
 async fn a_connection_failure_fails_open() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
+    let (_closed, addr) = crate::testutil::closed_port();
+    let port = addr.port();
     let url = format!("http://127.0.0.1:{port}/x");
     assert_eq!(
         fetch_payload_with(&HttpSession::new(), &request(&url, 1.0)).await,
@@ -213,7 +216,8 @@ async fn a_connection_failure_fails_open() {
 
 #[tokio::test]
 async fn one_deadline_spans_redirects_headers_and_dripping_body() {
-    let delay = Action::Sleep(Duration::from_millis(100));
+    // Skipped, not waited for.
+    let delay = Action::Skip(Duration::from_secs(10));
     let mut redirect = vec![delay.clone()];
     redirect.extend(respond(302, &[("Location", "/final")], b""));
     let mut body = vec![delay.clone(), Action::Write(head(200, &[]))];
@@ -225,12 +229,12 @@ async fn one_deadline_spans_redirects_headers_and_dripping_body() {
     let server = FakeServer::start(vec![redirect, body, respond(200, &[], b"{}")]).await;
     let url = format!("http://127.0.0.1:{}/maintenance", server.port());
     let started = Instant::now();
-    let payload = fetch_payload_with(&HttpSession::new(), &request(&url, 0.35)).await;
+    let payload = fetch_payload_with(&HttpSession::new(), &request(&url, 35.0)).await;
     assert_eq!(payload, None, "unavailable evidence must fail open");
-    assert!(started.elapsed() < Duration::from_millis(480));
+    assert!(started.elapsed() < Duration::from_secs(48));
     assert_eq!(server.requests().len(), 2);
     assert!(
-        fetch_payload_with(&HttpSession::new(), &request(&url, 1.0))
+        fetch_payload_with(&HttpSession::new(), &request(&url, 100.0))
             .await
             .is_some()
     );
@@ -254,11 +258,15 @@ async fn total_deadline_closes_the_socket_while_headers_are_incomplete() {
             .write_all(b"HTTP/1.1 200 OK\r\nX-Drip: ")
             .await
             .unwrap();
+        // 20 s of drip, then the 30 s deadline passes (skipped, not waited
+        // for). The wait for the close ends at 45 s: the timer of a single
+        // read, which the last byte restarted, would only expire at 50 s.
         for _ in 0..4 {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            skip_time(Duration::from_secs(5)).await;
             stream.write_all(b"x").await.unwrap();
         }
-        let closed = tokio::time::timeout(Duration::from_millis(200), stream.read(&mut buffer))
+        skip_time(Duration::from_secs(15)).await;
+        let closed = tokio::time::timeout(Duration::from_secs(10), stream.read(&mut buffer))
             .await
             .expect("total deadline must close the pre-response socket");
         assert!(
@@ -266,6 +274,6 @@ async fn total_deadline_closes_the_socket_while_headers_are_incomplete() {
                 || closed.is_err_and(|error| error.kind() == std::io::ErrorKind::ConnectionReset)
         );
     });
-    assert_eq!(fetch_payload(&request(&url, 0.3)).await, None);
+    assert_eq!(fetch_payload(&request(&url, 30.0)).await, None);
     peer.await.unwrap();
 }

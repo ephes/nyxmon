@@ -3,7 +3,7 @@
 //! Telegram/OpsGate server, replaying the HTTP scenarios the Python notifier
 //! ran against `httpx.MockTransport`.
 
-mod fake_server;
+pub(crate) mod fake_server;
 mod fixtures;
 mod http;
 

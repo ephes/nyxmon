@@ -2,13 +2,14 @@
 //! produced by the Python executor on a scripted transport) and fake-server
 //! tests of the rules of PLAN.md 5.5 that the fixture cannot express.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use nyxmon_core::pyjson::loads;
+use tokio::time::Instant;
 
 use crate::testutil::{Action, Executor, FakeServer, head, respond, run_fixture_case};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 async fn executor_cases_match_python() {
     let fixture = loads(include_str!("../../../../fixtures/config_http.json")).unwrap();
     let cases = fixture.get("executor_cases").unwrap().as_list().unwrap();
@@ -56,9 +57,9 @@ async fn the_final_body_is_never_read() {
     let server = FakeServer::start(vec![step]).await;
     let url = format!("http://127.0.0.1:{}/big", server.port());
     let started = Instant::now();
-    let result = execute(&check(&url, r#"{"timeout": 5}"#), &ctx()).await;
+    let result = execute(&check(&url, r#"{"timeout": 50}"#), &ctx()).await;
     assert_eq!(result.status, ResultStatus::Ok, "{result:?}");
-    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(started.elapsed() < Duration::from_secs(20));
 }
 
 #[tokio::test]
@@ -70,13 +71,13 @@ async fn a_stalled_redirect_body_is_closed_before_following() {
     step.push(Action::Hold);
     let server = FakeServer::start(vec![step, respond(200, &[], b"")]).await;
     let url = format!("http://127.0.0.1:{}/", server.port());
-    let result = execute(&check(&url, r#"{"timeout": 0.3}"#), &ctx()).await;
+    let result = execute(&check(&url, r#"{"timeout": 50}"#), &ctx()).await;
     assert_eq!(result.status, ResultStatus::Ok, "{result:?}");
     assert_eq!(server.requests().len(), 2);
 }
 
-/// A head that arrives in pieces 200 ms apart (about one second in total):
-/// every single read finishes well inside a 0.5 s timeout.
+/// A head that arrives in pieces 20 s apart (100 s in total, skipped, not
+/// waited for): every single read finishes well inside a 50 s timeout.
 fn dripped_head() -> Vec<Action> {
     let mut step = Vec::new();
     for piece in [
@@ -86,7 +87,7 @@ fn dripped_head() -> Vec<Action> {
         b"4\r\n",
         b"\r\n",
     ] {
-        step.push(Action::Sleep(Duration::from_millis(200)));
+        step.push(Action::Skip(Duration::from_secs(20)));
         step.push(Action::Write(piece.to_vec()));
     }
     step.push(Action::Hold);
@@ -95,31 +96,31 @@ fn dripped_head() -> Vec<Action> {
 
 #[tokio::test]
 async fn the_timeout_bounds_the_whole_attempt_not_only_each_read() {
-    // httpx would accept this head (no single read waits 0.5 s); the
+    // httpx would accept this head (no single read waits 50 s); the
     // attempt deadline keeps the check inside its runtime estimate.
     let server = FakeServer::start(vec![dripped_head()]).await;
     let url = format!("http://127.0.0.1:{}/", server.port());
     let started = Instant::now();
-    let result = execute(&check(&url, r#"{"timeout": 0.5}"#), &ctx()).await;
+    let result = execute(&check(&url, r#"{"timeout": 50}"#), &ctx()).await;
     assert_eq!(
         result.data["error_type"].as_str(),
         Some("timeout"),
         "{result:?}"
     );
-    assert!(started.elapsed() < Duration::from_millis(900));
+    assert!(started.elapsed() < Duration::from_secs(90));
     // A timeout long enough for the whole head still succeeds.
     let server = FakeServer::start(vec![dripped_head()]).await;
     let url = format!("http://127.0.0.1:{}/", server.port());
-    let result = execute(&check(&url, r#"{"timeout": 3}"#), &ctx()).await;
+    let result = execute(&check(&url, r#"{"timeout": 300}"#), &ctx()).await;
     assert_eq!(result.status, ResultStatus::Ok, "{result:?}");
 }
 
 #[tokio::test]
 async fn the_attempt_deadline_covers_every_redirect_hop() {
-    // Each hop answers after 150 ms; four hops exceed a 0.4 s attempt even
-    // though every hop alone is fast enough.
+    // Each hop answers after 15 s (skipped, not waited for); four hops exceed
+    // a 40 s attempt even though every hop alone is fast enough.
     let hop = |location: &str| {
-        let mut step = vec![Action::Sleep(Duration::from_millis(150))];
+        let mut step = vec![Action::Skip(Duration::from_secs(15))];
         step.extend(crate::testutil::redirect(302, location));
         step
     };
@@ -132,13 +133,13 @@ async fn the_attempt_deadline_covers_every_redirect_hop() {
     .await;
     let url = format!("http://127.0.0.1:{}/", server.port());
     let started = Instant::now();
-    let result = execute(&check(&url, r#"{"timeout": 0.4}"#), &ctx()).await;
+    let result = execute(&check(&url, r#"{"timeout": 40}"#), &ctx()).await;
     assert_eq!(
         result.data["error_type"].as_str(),
         Some("timeout"),
         "{result:?}"
     );
-    assert!(started.elapsed() < Duration::from_millis(550));
+    assert!(started.elapsed() < Duration::from_secs(55));
     assert!(server.requests().len() < 4);
 }
 
@@ -193,9 +194,8 @@ async fn cookies_still_follow_the_redirects_of_one_check() {
 
 #[tokio::test]
 async fn a_refused_connection_is_a_connection_error() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
+    let (_closed, addr) = crate::testutil::closed_port();
+    let port = addr.port();
     let url = format!("http://127.0.0.1:{port}/");
     let result = execute(
         &check(&url, r#"{"retries": 1, "retry_delay": 0.5}"#),
