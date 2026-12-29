@@ -10,6 +10,10 @@
     hx-sync="closest health-check:abort"
     hx-request='{"timeout":10000}'
     check-mode="{{ check_mode }}"
+    {% if not check.disabled %}
+        next-check="{{ check.next_check_time }}"
+        check-interval="{{ check.check_interval }}"
+    {% endif %}
     status="{{ check.get_status }}"
     execution-status="{{ check.status }}"
     {% if check.disabled %}disabled{% endif %}

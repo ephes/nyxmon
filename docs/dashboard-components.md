@@ -23,7 +23,14 @@ second global or hidden HTMX trigger). The service removes the same listener on 
 reconnect. Detached checks do not notify former parents.
 
 The default refresh boundary is HTMX. Duplicate due events issue one request for
-the owning check. JavaScript changes take effect after a later dashboard/static
+the owning check. The card template has to carry `next-check` and
+`check-interval` on the `health-check` element itself (not for a disabled check,
+which has no schedule): the component copies its
+own attributes to the ring and the timer and clears what it does not have.
+The request starts one second after the deadline, the pace of the
+server-rendered poll of due cards, so a browser clock ahead of the server cannot
+cause more than one request per card and second. If a component refresh does not
+replace the card, it is repeated every five seconds until it does. JavaScript changes take effect after a later dashboard/static
 asset deployment; this work does not deploy them.
 
 

@@ -59,7 +59,7 @@ describe('production health check', () => {
     const ring = second.querySelector('progress-ring');
     ring.dispatchEvent(new CustomEvent('check-due', { bubbles: true }));
     ring.dispatchEvent(new CustomEvent('check-due', { bubbles: true }));
-    vi.advanceTimersByTime(50);
+    vi.advanceTimersByTime(1000);
     expect(second.getAttribute('check-mode')).toBe('due');
     expect(first.getAttribute('check-mode')).toBe('normal');
     expect(window.htmx.ajax).toHaveBeenCalledExactlyOnceWith('GET', '/healthchecks/456/status/', {
@@ -72,7 +72,7 @@ describe('production health check', () => {
     document.body.append(element);
     element.remove();
     element.querySelector('progress-ring').dispatchEvent(new CustomEvent('check-due'));
-    vi.advanceTimersByTime(100);
+    vi.advanceTimersByTime(1100);
     expect(window.htmx.ajax).not.toHaveBeenCalled();
   });
 });
@@ -84,7 +84,7 @@ it('keeps processing state separate from displayed health and ignores disabled c
   document.body.append(element);
   expect(element.querySelector('check-timer').getAttribute('status')).toBe('processing');
   element.querySelector('progress-ring').dispatchEvent(new CustomEvent('check-due'));
-  vi.advanceTimersByTime(100);
+  vi.advanceTimersByTime(1100);
   expect(window.htmx.ajax).not.toHaveBeenCalled();
 });
 
@@ -126,4 +126,23 @@ it('reconciles removed timing/status attributes and cancels obsolete due work', 
   expect(timer.hasAttribute('status')).toBe(false);
   expect(ring.hasAttribute('check-interval')).toBe(false);
   expect(timer.nextCheckCountdown.textContent).toBe('');
+});
+
+it.each([
+  ['rejected', () => Promise.reject(new Error('connection lost'))],
+  ['answered without a new card', () => Promise.resolve()],
+])('asks again after a due refresh was %s, and stops once the card is gone', async (_name, reply) => {
+  window.htmx.ajax.mockImplementation(reply);
+  const element = check();
+  document.body.append(element);
+  element.handleCheckDue();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(window.htmx.ajax).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(4900);
+  expect(window.htmx.ajax).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(window.htmx.ajax).toHaveBeenCalledTimes(2);
+  element.remove();
+  await vi.advanceTimersByTimeAsync(20000);
+  expect(window.htmx.ajax).toHaveBeenCalledTimes(2);
 });

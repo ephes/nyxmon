@@ -1,6 +1,11 @@
 import { announceStatus } from '../status-announcer.js';
 import { readCardResponse } from '../card-response.js';
 
+// Same pace as the server-rendered poll of due cards ("every 1s"). It also
+// bounds the requests of a browser whose clock runs ahead of the server.
+const DUE_DELAY_MS = 1000;
+const REFRESH_RETRY_MS = 5000;
+
 /**
  * Custom element for displaying a health check with its status, progress, and controls.
  * This component integrates with HTMX for server interactions.
@@ -124,21 +129,36 @@ class HealthCheck extends HTMLElement {
     this.setAttribute('check-mode', 'due');
     this._htmxCallInProgress = true;
     if (window.htmx) {
+      clearTimeout(this._htmxTimer);
       this._htmxTimer = setTimeout(() => {
         this._htmxTimer = null;
         try {
           if (this.isConnected) {
             window.htmx.ajax('GET', `/healthchecks/${checkId}/status/`, {
               source: this, target: `#check-${checkId}`, swap: 'outerHTML'
-            })?.catch(() => { /* A deliberate toggle may supersede this poll. */ });
+            })?.catch(() => { /* A deliberate toggle may supersede this poll. */ })
+              .then(() => this.retryUnansweredRefresh());
           }
         } finally {
           this._htmxCallInProgress = false;
         }
-      }, 50);
+      }, DUE_DELAY_MS);
     } else {
       this.refreshStatus(checkId);
     }
+  }
+
+  /**
+   * Ask again after a refresh that did not replace this card (server restart,
+   * network just back after sleep); otherwise it stays "Check due" for good.
+   */
+  retryUnansweredRefresh() {
+    if (!this.isConnected || this._htmxTimer || this.getAttribute('check-mode') !== 'due') return;
+    this._htmxTimer = setTimeout(() => {
+      this._htmxTimer = null;
+      this.setAttribute('check-mode', 'normal');
+      this.handleCheckDue();
+    }, REFRESH_RETRY_MS);
   }
 
   async refreshStatus(checkId) {

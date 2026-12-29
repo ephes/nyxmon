@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Dashboard cards show the next check time, the countdown and the progress ring
+  again and refresh themselves when their check is due. Since 14 November 2026
+  a card cleared these values on load, so an open dashboard kept its old status
+  until someone reloaded it. A refresh that gets no answer (server restart,
+  network back after sleep) is repeated every five seconds, and a card asks at
+  most once a second, also when the browser's clock is ahead of the server's.
+
 - Saving a check waits when the agent writes at the same moment. Before, the
   page answered with an internal server error ("database is locked") and the
   edit was lost.

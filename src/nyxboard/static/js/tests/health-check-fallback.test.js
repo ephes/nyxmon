@@ -132,10 +132,10 @@ it('restarts a cancelled HTMX delay once on reconnect', () => {
   window.htmx = { ajax: vi.fn() };
   due();
   element.remove();
-  vi.advanceTimersByTime(100);
+  vi.advanceTimersByTime(1100);
   expect(window.htmx.ajax).not.toHaveBeenCalled();
   document.body.append(element);
-  vi.advanceTimersByTime(50);
+  vi.advanceTimersByTime(1000);
   expect(window.htmx.ajax).toHaveBeenCalledTimes(1);
 });
 
