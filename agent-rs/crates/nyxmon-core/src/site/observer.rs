@@ -21,6 +21,7 @@ use super::render::{
     duration, iso, record_is_due, summary_line,
 };
 use super::snapshot::{PathSnapshot, PathState, SiteSnapshot, observation_is_fresh};
+use crate::decision::elapsed_at_least;
 use crate::env::{ProbeTarget, SiteEnvConfig, SiteMode};
 use crate::log::{WarnOnce, loggers};
 use crate::model::HeldCheck;
@@ -663,6 +664,9 @@ impl Observer {
     fn advance_paths(&mut self, failed: &[Option<bool>; 3], now: i64) -> Vec<(PathName, i64)> {
         let mut released = Vec::new();
         for path in self.paths.iter_mut().filter(|path| path.observed()) {
+            // A release ahead of a clock that stepped back would hold every
+            // sample measured until then.
+            path.last_release_at = path.last_release_at.min(now);
             if let Some(failed) = failed[path.name.index()] {
                 let was_usable = !path.state.is_blocking();
                 Self::apply_outcome(&self.config, path, failed, now);
@@ -670,8 +674,11 @@ impl Observer {
                     path.incident_generation = self.incident_generation;
                 }
             }
-            if path.state == PathState::Recovering && now >= path.release_at {
-                path.last_release_at = path.release_at;
+            let grace = i128::from(self.config.recovery_grace_seconds);
+            if path.state == PathState::Recovering
+                && (now >= path.release_at || elapsed_at_least(now, path.recovered_at, grace))
+            {
+                path.last_release_at = path.release_at.min(now);
                 path.state = PathState::Up;
                 path.release_at = 0;
                 path.failures = 0;
@@ -836,9 +843,11 @@ impl Observer {
             .unwrap_or(now);
         let lasted = last_recovered_at.saturating_sub(incident_id).max(0);
         let generation = PyJson::Int(self.incident_generation);
-        let delivered = truthy(self.ongoing.get("delivered"))
-            && py_eq(self.ongoing.get("incident_generation"), &generation);
-        let eligible = lasted >= self.config.incident_notify_after_seconds || delivered;
+        // An attempted alert means that the outage lasted long enough, also
+        // when the clock stepped back since and `lasted` no longer shows it.
+        let attempted = py_eq(self.ongoing.get("incident_generation"), &generation);
+        let delivered = attempted && truthy(self.ongoing.get("delivered"));
+        let eligible = lasted >= self.config.incident_notify_after_seconds || attempted;
         let already = self
             .summaries
             .iter()
@@ -902,7 +911,10 @@ impl Observer {
         if self.down_paths().is_empty() {
             return Ok(());
         }
-        if now.saturating_sub(self.incident_id) < self.config.incident_notify_after_seconds {
+        // Every wait here also ends when it is dated at least its own length
+        // ahead: the clock stepped back during the outage (D-30).
+        let notify_after = i128::from(self.config.incident_notify_after_seconds);
+        if !elapsed_at_least(now, self.incident_id, notify_after) {
             return Ok(());
         }
         let same_incident = py_eq(
@@ -919,23 +931,23 @@ impl Observer {
         } else {
             0
         };
-        let reminder = self.config.incident_reminder_seconds;
+        let reminder = i128::from(self.config.incident_reminder_seconds);
         if same_incident {
+            let attempt_at = as_int(self.ongoing.get("attempt_at"))?;
             if truthy(self.ongoing.get("delivered")) {
-                if now.saturating_sub(last_alert_at) < reminder {
+                if !elapsed_at_least(now, last_alert_at, reminder) {
                     return Ok(());
                 }
             } else if truthy(self.ongoing.get("retired")) {
                 // A retired intent is never retried, but a path that flaps
                 // back to `down` earns a new attempt once the reminder has
-                // elapsed since the later of last attempt and last delivery.
-                let reference = last_alert_at.max(as_int(self.ongoing.get("attempt_at"))?);
-                if now.saturating_sub(reference) < reminder {
+                // elapsed since both the last attempt and the last delivery.
+                if !elapsed_at_least(now, last_alert_at, reminder)
+                    || !elapsed_at_least(now, attempt_at, reminder)
+                {
                     return Ok(());
                 }
-            } else if now.saturating_sub(as_int(self.ongoing.get("attempt_at"))?)
-                < SITE_DELIVERY_RETRY_SECONDS
-            {
+            } else if !elapsed_at_least(now, attempt_at, i128::from(SITE_DELIVERY_RETRY_SECONDS)) {
                 return Ok(());
             }
         }

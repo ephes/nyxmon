@@ -5,6 +5,7 @@
 
 use std::fmt;
 
+use crate::decision::elapsed_at_least;
 use crate::pyjson::{PyDict, PyJson, char_len, py_truthy};
 
 /// A bounded coercion, rendering or lifecycle-admission error category.
@@ -166,10 +167,11 @@ pub fn summary_line(record: &PyDict, limit: usize) -> Result<String, Raised> {
 }
 
 /// `_record_is_due`: never attempted, or attempted at least
-/// [`SITE_DELIVERY_RETRY_SECONDS`] ago.
+/// [`SITE_DELIVERY_RETRY_SECONDS`] ago (or ahead, D-30).
 pub fn record_is_due(record: &PyDict, now: i64) -> Result<bool, Raised> {
     let attempt_at = as_int(record.get("attempt_at"))?;
-    Ok(attempt_at <= 0 || now.saturating_sub(attempt_at) >= SITE_DELIVERY_RETRY_SECONDS)
+    Ok(attempt_at <= 0
+        || elapsed_at_least(now, attempt_at, i128::from(SITE_DELIVERY_RETRY_SECONDS)))
 }
 
 #[cfg(test)]

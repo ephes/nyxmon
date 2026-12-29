@@ -478,7 +478,8 @@ section 3.6); no other new variable is introduced by the port.
   `processing` until its lease expired. Rust saves a claimed sample once more
   after a second (the claim fences a duplicate) and otherwise records the gap
   in step 3 of the next iteration (5.8). Pinned by
-  `collector/reliability_tests.rs::a_result_that_cannot_be_stored_is_noted_and_the_check_runs_again`.
+  `collector/reliability_tests.rs::a_result_that_cannot_be_stored_is_noted_and_the_check_runs_again`
+  and `::a_noted_gap_is_reported_once_its_incident_can_be_stored`.
 - **D-30 Clock stepped back.** Python waited until the old time was reached
   again: nothing ran and nothing alerted meanwhile. In Rust a check scheduled
   more than `max(1, check_interval)` ahead is due, a claim dated more than a
@@ -489,7 +490,8 @@ section 3.6); no other new variable is introduced by the port.
   `collector/reliability_tests.rs::checks_go_on_after_the_clock_stepped_back`
   and `::a_stale_batch_incident_from_the_future_resolves`,
   `site/holds_tests.rs::a_hold_from_the_future_is_exhausted_for_good`,
-  `alerting_tests.rs::timestamps_from_the_future_do_not_mute_alerts` and the
+  `alerting_tests.rs::timestamps_from_the_future_do_not_mute_alerts`, the
+  `*_after_the_clock_stepped_back` tests of `site/replay_tests.rs` and the
   store tests of claims, reclaim and incident alerts.
 
 ### 1.6 Result `data` shapes per check type (P1)
@@ -1605,7 +1607,8 @@ stop), until stop:
    section 5.3 step 4); collect successes. Then the same for claims whose own
    result the store refused (D-29), except once stop is requested; a claim whose
    note fails too is kept for the next iteration. Last
-   `_sync_stale_batch_incident`.
+   `_sync_stale_batch_incident`; the checks of an update the store refused are
+   kept in memory and added again on the next iteration (Python only logged).
 4. Stale batch incident (`collector:stale_processing_lease`): with
    recoveries → rehydrate retry marker from `delivery_pending`, claim with
    reminder 3600 (or 60 when the key is in the retry set) and the merged
@@ -1996,11 +1999,13 @@ blocking = `down, recovering`. Per round, outcome first:
 | down | stays down | → `recovering`, `recovered_at=now`, `release_at=now+grace` |
 | recovering | → `down` (keeps `down_since`), `recovered_at=release_at=0` | stays |
 
-Then, if `recovering` and `now >= release_at`: `last_release_at =
-release_at`, → `up`, `release_at=0`, `failures=0`, and the release
+Then, if `recovering` and `now >= release_at` (or `recovered_at` is at least
+the grace ahead, D-30): `last_release_at = min(release_at, now)`, → `up`,
+`release_at=0`, `failures=0`, and the release
 `(path, last_release_at)` is reported to the phase machine. A failed round at
 the release boundary therefore returns the path to `down` instead of
-releasing it.
+releasing it. Each round starts by lowering a `last_release_at` ahead of `now`
+to `now` (D-30).
 
 ### 6.4 Phase machine (`_advance_incident`, `_close_incident`)
 
@@ -2016,7 +2021,8 @@ releasing it.
   matching `incident_generation` and `recovered_at > 0`;
   `last_recovered_at = max(recovered_at)` (default now); `duration =
   max(last_recovered_at - incident_id, 0)`; `delivered` = ongoing delivered
-  for this incident; eligible = `duration >= notify_after or delivered`;
+  for this incident; eligible = `duration >= notify_after` or an ongoing
+  alert was attempted (Python: delivered; the same unless the clock stepped);
   append a summary record once per `incident_generation` (`incident_id,
   incident_generation, started_at, ended_at, paths{name: {down_since, recovered_at}}, ongoing_delivered,
   held_at_close (count_held_checks, 0 on error), attempt_at: 0,
@@ -2064,6 +2070,7 @@ recheck.
 ### 6.6 Ongoing alert (`_process_ongoing`)
 
 Only in `active` with a `down` path and `now - incident_id >= notify_after`.
+All waits here and in 6.7 compare `abs(now - x)` (D-30).
 The generation identifies the incident; the legacy ID still supplies its start time.
 Same incident: delivered → wait for `reminder` since `last_alert_at`;
 retired → wait for `reminder` since `max(last_alert_at, attempt_at)`;

@@ -99,7 +99,8 @@ incident and drop the holds by virtue of the grace having expired.
 
 `last_release_at` is the watermark of the last release of a path. It is kept
 permanently, because it is what lets the handler recognise a sample that was
-measured before the release.
+measured before the release. Only a clock that stepped back lowers it: a release
+dated ahead becomes the time of the current round.
 
 ## Declaring a dependency
 
@@ -414,7 +415,10 @@ an OpsGate ticket, under the key `nyxmon-collector-site:connectivity`. A
 delivered alert repeats after `NYXMON_SITE_INCIDENT_REMINDER_SECONDS` (six
 hours). A failed one is retried every 60 seconds **while a path is still down**:
 during a partial outage that delivers over the working path, during a full
-outage it keeps failing until reconnection.
+outage it keeps failing until reconnection. When the clock steps back during an
+outage, each of these waits, like the notify-after delay, the recovery grace and
+the retry of a summary, ends as soon as it is dated at least its own length
+ahead. Shorter steps repeat nothing.
 
 **Retire on recovery.** In the same payload write in which the last `down` path
 becomes `recovering`, an undelivered ongoing alert is marked retired. The
@@ -431,10 +435,10 @@ would never alert again.
 **Recovery summary.** When every observed path is up again, the outage duration
 is measured from the first `down_since` to the last `recovered_at` — the grace
 is **not** part of it. If the duration reaches the notify-after threshold, or an
-ongoing alert had been delivered, a summary record is appended in the same write
+ongoing alert had been attempted, a summary record is appended in the same write
 that sets the phase back to `idle` and opens the recheck. Because records are
 keyed by `incident_generation`, re-running the close after a crash cannot append one
-twice. A shorter outage with no delivered ongoing alert leaves only a log line.
+twice. A shorter outage without such an attempt leaves only a log line.
 
 For each send the observer selects up to five of the oldest records by start
 time and incident ID, with ties kept in queue order. It stops at the first

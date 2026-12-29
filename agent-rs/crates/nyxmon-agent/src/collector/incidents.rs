@@ -194,9 +194,14 @@ impl Collector {
     }
 
     /// Step 4 (`_sync_stale_batch_incident`): fold a burst of expired
-    /// leases into one deduplicated incident.
-    pub(super) async fn sync_stale_batch_incident(&self, recovered: &[i64]) {
-        if let Err(err) = self.try_sync_stale_batch_incident(recovered).await {
+    /// leases into one deduplicated incident. The recorded results never
+    /// alert themselves, so what the store refused is kept for the next
+    /// iteration.
+    pub(super) async fn sync_stale_batch_incident(&self, recovered: Vec<i64>) {
+        if let Err(err) = self.try_sync_stale_batch_incident(&recovered).await {
+            if matches!(err, IncidentError::Store(_)) {
+                locked(&self.unreported).extend(recovered);
+            }
             collector_log!(
                 error,
                 "failed to update the stale processing-lease incident\n{err}"

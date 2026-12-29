@@ -8,9 +8,10 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
 use super::observer::{
-    LogLevel, Observer, PortError, ProbeOutcome, SiteDelivery, SiteMessage, SitePorts,
+    LogLevel, Observer, PortError, ProbeOutcome, SITE_ONGOING_ERROR_TYPE, SITE_SUMMARY_ERROR_TYPE,
+    SiteDelivery, SiteMessage, SitePorts,
 };
-use super::render::Raised;
+use super::render::{Raised, as_int};
 use super::snapshot::SiteSnapshot;
 use crate::env::{ProbeKind, ProbeTarget, SiteEnvConfig, SiteMode};
 use crate::fixture::{Field, load};
@@ -828,5 +829,159 @@ fn a_future_dated_snapshot_never_justifies_a_hold() {
     };
     for (now, fresh) in [(999, false), (1000, true), (1180, true), (1181, false)] {
         assert_eq!(snapshot.is_fresh(now, 180), fresh, "now {now}");
+    }
+}
+
+/// All paths down, probed once a minute by `rounds`.
+struct Outage {
+    world: World,
+    observer: Observer,
+}
+
+impl Outage {
+    fn new(deliver: &str) -> Self {
+        let world = World::default();
+        {
+            let mut state = world.state.lock().unwrap();
+            state.now = 1_700_000_000;
+            state.deliver = deliver.to_owned();
+            state.down_paths = ["ipv4", "ipv6", "dns"].map(str::to_owned).to_vec();
+        }
+        let config = SiteEnvConfig {
+            mode: SiteMode::Enforce,
+            ..SiteEnvConfig::default()
+        };
+        let warnings = Arc::new(WarnOnce::new(Arc::new(EventSink(world.events.clone()))));
+        Outage {
+            observer: Observer::new(config, warnings),
+            world,
+        }
+    }
+
+    fn rounds(&mut self, count: usize) {
+        for _ in 0..count {
+            self.world.state.lock().unwrap().now += 60;
+            block_on(self.observer.run_once(&self.world)).unwrap();
+        }
+    }
+
+    fn step_back(&self, seconds: i64) {
+        self.world.state.lock().unwrap().now -= seconds;
+    }
+
+    fn last_releases(&self) -> Vec<i64> {
+        let payload = self.observer.build_payload();
+        let paths = payload.get("paths").and_then(PyJson::as_dict).unwrap();
+        paths
+            .values()
+            .map(|path| as_int(path.as_dict().unwrap().get("last_release_at")).unwrap())
+            .collect()
+    }
+
+    fn sent(&self, error_type: &str) -> usize {
+        let events = self.world.events.lock().unwrap();
+        events
+            .iter()
+            .filter(|event| {
+                matches!(event, PyJson::List(event)
+                    if event[0] == text("send") && event[3] == text(error_type))
+            })
+            .count()
+    }
+}
+
+#[test]
+fn an_active_outage_is_reported_after_the_clock_stepped_back() {
+    // Before the alert was due: it is sent, and only once.
+    let mut outage = Outage::new("delivered");
+    outage.rounds(3);
+    outage.step_back(86_400);
+    outage.rounds(30);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), 1);
+
+    // Shorter than the wait: the alert still comes, and only once.
+    let mut outage = Outage::new("delivered");
+    outage.rounds(3);
+    outage.step_back(600);
+    outage.rounds(5);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), 0);
+    outage.rounds(25);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), 1);
+
+    // After the alert: the next reminder is not muted for the whole step,
+    // and a short correction repeats nothing.
+    let mut outage = Outage::new("delivered");
+    outage.rounds(20);
+    outage.step_back(600);
+    outage.rounds(20);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), 1);
+    outage.step_back(86_400);
+    outage.rounds(20);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), 2);
+}
+
+#[test]
+fn an_undelivered_site_alert_is_retried_after_the_clock_stepped_back() {
+    let mut outage = Outage::new("failed");
+    outage.rounds(18);
+    let attempts = outage.sent(SITE_ONGOING_ERROR_TYPE);
+    assert!(attempts > 0);
+    outage.step_back(86_400);
+    outage.rounds(1);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), attempts + 1);
+}
+
+#[test]
+fn a_recovery_completes_after_the_clock_stepped_back() {
+    let mut outage = Outage::new("delivered");
+    outage.rounds(20);
+    outage.world.state.lock().unwrap().down_paths.clear();
+    outage.rounds(1);
+    outage.world.state.lock().unwrap().deliver = "failed".to_owned();
+    outage.step_back(86_400);
+    outage.rounds(10);
+    // Closed, and nothing dated after `now` holds a later sample.
+    let payload = outage.observer.build_payload();
+    assert_eq!(payload.get("phase"), Some(&text("idle")));
+    let now = outage.world.state.lock().unwrap().now;
+    assert!(outage.last_releases().iter().all(|release| *release <= now));
+
+    // The undelivered summary is retried after another step, too.
+    let attempts = outage.sent(SITE_SUMMARY_ERROR_TYPE);
+    assert!(attempts > 0);
+    outage.step_back(86_400);
+    outage.rounds(1);
+    assert_eq!(outage.sent(SITE_SUMMARY_ERROR_TYPE), attempts + 1);
+}
+
+/// During a full outage no ongoing alert gets out, so the summary is the only
+/// message about it, whatever duration the stepped clock leaves.
+#[test]
+fn an_outage_that_never_got_an_alert_out_is_summarized_after_the_clock_stepped_back() {
+    let mut outage = Outage::new("failed");
+    outage.rounds(120);
+    outage.step_back(86_400);
+    outage.rounds(3);
+    {
+        let mut state = outage.world.state.lock().unwrap();
+        state.down_paths.clear();
+        state.deliver = "delivered".to_owned();
+    }
+    outage.rounds(20);
+    assert_eq!(outage.sent(SITE_SUMMARY_ERROR_TYPE), 1);
+}
+
+/// A release dated ahead would hold every sample measured until then.
+#[test]
+fn an_earlier_release_is_not_ahead_after_the_clock_stepped_back() {
+    let mut outage = Outage::new("delivered");
+    outage.rounds(3);
+    outage.world.state.lock().unwrap().down_paths.clear();
+    outage.rounds(20);
+    outage.step_back(86_400);
+    outage.rounds(1);
+    let now = outage.world.state.lock().unwrap().now;
+    for release in outage.last_releases() {
+        assert!((1..=now).contains(&release), "{release} after {now}");
     }
 }

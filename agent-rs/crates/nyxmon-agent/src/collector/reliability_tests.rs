@@ -223,6 +223,50 @@ async fn an_unsaved_result_is_noted_once_the_database_accepts_it_again() {
     assert_eq!(setup.db.results().len(), 1);
 }
 
+/// The gap is recorded, but the incident about it is refused: the next
+/// iteration opens it, or nobody would hear about the gap.
+#[tokio::test]
+async fn a_noted_gap_is_reported_once_its_incident_can_be_stored() {
+    let setup = Setup::new(&[1]);
+    reject_results(&setup, "NEW.data NOT LIKE '%collector_internal%'");
+    setup.db.execute(
+        "CREATE TRIGGER reject_incidents BEFORE INSERT ON collector_incident
+         BEGIN SELECT RAISE(ABORT, 'synthetic incident failure'); END",
+    );
+    let notifier = ScriptedNotifier::new(None);
+    let collector = setup.build(setup.db.store(), &[], notifier.clone(), ok_executor);
+    let (_capture, _guard) = logging::capture();
+    collector.collect_once(&Flag::new()).await;
+    for _ in 0..2 {
+        setup.clock.advance(5);
+        collector.collect_once(&Flag::new()).await;
+    }
+    assert_eq!(setup.db.results().len(), 1);
+    assert_eq!(notifier.count(), 0);
+
+    setup.db.execute("DROP TRIGGER reject_results");
+    setup.db.execute("DROP TRIGGER reject_incidents");
+    for _ in 0..2 {
+        setup.clock.advance(5);
+        collector.collect_once(&Flag::new()).await;
+    }
+    let calls = notifier.calls();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        error_type(&calls[0].1),
+        Some("stale_processing_lease_batch")
+    );
+    let payload = incident(&setup, STALE_BATCH_INCIDENT_KEY)
+        .await
+        .unwrap()
+        .payload;
+    assert_eq!(payload.get("reclaimed_count"), Some(&PyJson::Int(1)));
+    assert_eq!(
+        payload.get("check_ids"),
+        Some(&PyJson::List(vec![PyJson::Int(1)]))
+    );
+}
+
 #[tokio::test]
 async fn an_unsaved_result_does_not_touch_a_newer_claim() {
     let setup = Setup::new(&[1]);

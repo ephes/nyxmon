@@ -467,7 +467,10 @@ collector iteration then records a `stale_processing_lease` result with the
 message `The check ran, but its result could not be stored`, counts it in the
 `collector:stale_processing_lease` incident and schedules the check one normal
 interval later. While the database refuses this note as well, the agent repeats
-it on every iteration; at the latest the lease expiry releases the check.
+it on every iteration; at the latest the lease expiry releases the check. If
+only the incident is refused, the agent adds the check to it on the next
+iteration, so the alert is late but not lost. A restart of the agent in between
+loses that alert; the recorded result stays.
 
 #### Site Connectivity and Internet Outages
 

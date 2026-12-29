@@ -114,6 +114,9 @@ pub struct Collector {
     /// the gap; until then they stay leased, so expiry recovery (also of a
     /// later process) remains the fallback.
     unsaved: Arc<Mutex<Vec<Check>>>,
+    /// Checks whose recorded gap the stale-lease incident could not take up;
+    /// the next iteration adds them again.
+    unreported: Mutex<Vec<i64>>,
     lease: Mutex<LeaseEstimate>,
     /// `_incident_retry_keys`: incidents whose last alert was not delivered.
     retry_keys: Mutex<HashSet<String>>,
@@ -155,6 +158,7 @@ impl Collector {
             active: Mutex::new(Vec::new()),
             abandoned: Mutex::new(None),
             unsaved: Arc::default(),
+            unreported: Mutex::default(),
             lease: Mutex::new(LeaseEstimate::default()),
             retry_keys: Mutex::new(HashSet::new()),
             reconciled: AtomicBool::new(false),
@@ -583,7 +587,7 @@ impl Collector {
             }
         }
 
-        let mut recovered: Vec<i64> = Vec::new();
+        let mut recovered = std::mem::take(&mut *locked(&self.unreported));
         for check in stale_checks {
             let check_id = check.check_id;
             if !check.disabled
@@ -608,7 +612,7 @@ impl Collector {
                 None => locked(&self.unsaved).push(claim),
             }
         }
-        self.sync_stale_batch_incident(&recovered).await;
+        self.sync_stale_batch_incident(recovered).await;
     }
 
     /// `_record_stale_check`: record and reschedule one execution without a

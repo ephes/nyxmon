@@ -88,7 +88,7 @@ fn truthy_key(data: &PyDict, key: &str) -> bool {
 /// the clock stepped back, and waiting for the old time would mute alerts for
 /// the whole step. A smaller step only lengthens the wait, to twice `limit`
 /// at most.
-fn elapsed_at_least(now: i64, since: i64, limit: i128) -> bool {
+pub(crate) fn elapsed_at_least(now: i64, since: i64, limit: i128) -> bool {
     (i128::from(now) - i128::from(since)).abs() >= limit
 }
 
