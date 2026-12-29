@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## agent-rs-v0.1.10 — 2026-12-29
+
+Rust agent release 0.1.10 (crate version 0.1.10), to be built and published
+locally by `agent-rs/scripts/local_release.py`. It carries the *Rust agent*
+entries below, merged since `agent-rs-v0.1.9` (`e154b29`). No new
+configuration; the agent's minimum migration stays
+`nyxboard.0015_healthcheck_claim_generation`.
+
+### Rust agent
+
+- Rust agent: checks go on when the system clock steps back, for example when
+  the machine started with a clock that was ahead. Before, every check waited
+  until the old time was reached, without any alert, and so did reminders, the
+  retry of an undelivered alert, and the lease of a claim left by a crash. A
+  check scheduled further ahead than its interval is now due at once; the other
+  waits end when they are dated further ahead than they last. Small corrections
+  repeat nothing.
+
+- Rust agent: a check whose result could not be stored runs again after its
+  normal interval. Before, it stayed `processing` until the lease expired
+  (fifteen minutes by default). The agent now tries to store the result once
+  more after a second. If that fails too, the next collector iteration records
+  a `stale_processing_lease` result saying so and reports it through the
+  existing `collector:stale_processing_lease` alert. A repeated save never
+  stores a result twice.
+
+- Rust agent: an SMTP check is retried when the server refuses all recipients
+  with 4xx replies, the usual form of greylisting (`450`), or shuts down with
+  `421` at that point. Before, it failed at once with `smtp_error`; if the
+  retries fail too, it now reports `temporary_failure` with `smtp_code`. A
+  broken reply to the `RSET` after a refusal no longer replaces the refusal in
+  the result.
+
+- Rust agent: a site connectivity observation dated in the future (the clock
+  stepped back) is stale, as already documented. Until now only the Python
+  agent, which is no longer deployed, treated it so. Only relevant with
+  `NYXMON_SITE_CONNECTIVITY_MODE` set.
+
+- Rust agent, with `NYXMON_NOTIFY_WARNING_DELIVERY=digest`: a warning ends an
+  error incident, as an OK does. Before, a check with a standing warning never
+  closed one, so single errors days apart added up to an alert, and a new
+  outage within the reminder time of an earlier one stayed silent.
+
+- `serde`, `serde_core` and `serde_derive` 1.0.230 and `pin-project-lite` 0.2.19
+  replace locked versions that were withdrawn (yanked) from crates.io.
+
+- Tests: the Rust suite creates each test database in one transaction instead
+  of about 70, which was most of its run time. Tests of deadlines move the
+  clock instead of waiting, and several tests that failed now and then on a
+  busy host no longer do (agent lock hand-over, reused ports, lost log lines,
+  notifier and suppression deadlines). The Python cleaner tests wait for
+  finished cycles instead of fixed times. No change to the agent.
+
+### Dashboard, local Python agent, documentation and dependencies
+
+Not part of the agent archive; the dashboard is deployed from `main`.
+
 - Dependencies updated.
 
 - The installation guide and the quick start work when followed literally. They
@@ -29,41 +86,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `commands.py mypy` checks the files configured in `pyproject.toml`, like
   `just typecheck`. Before, it also checked the tests and always failed.
-
-- Rust agent: checks go on when the system clock steps back, for example when
-  the machine started with a clock that was ahead. Before, every check waited
-  until the old time was reached, without any alert, and so did reminders, the
-  retry of an undelivered alert, and the lease of a claim left by a crash. A
-  check scheduled further ahead than its interval is now due at once; the other
-  waits end when they are dated further ahead than they last. Small corrections
-  repeat nothing. Takes effect with the next Rust agent release.
-
-- Rust agent: a check whose result could not be stored runs again after its
-  normal interval. Before, it stayed `processing` until the lease expired
-  (fifteen minutes by default). The agent now tries to store the result once
-  more after a second. If that fails too, the next collector iteration records
-  a `stale_processing_lease` result saying so and reports it through the
-  existing `collector:stale_processing_lease` alert. A repeated save never
-  stores a result twice. Takes effect with the next Rust agent release.
-
-- Rust agent: an SMTP check is retried when the server refuses all recipients
-  with 4xx replies, the usual form of greylisting (`450`), or shuts down with
-  `421` at that point. Before, it failed at once with `smtp_error`; if the
-  retries fail too, it now reports `temporary_failure` with `smtp_code`. A
-  broken reply to the `RSET` after a refusal no longer replaces the refusal in
-  the result. Takes effect with the next Rust agent release.
-
-- Rust agent: a site connectivity observation dated in the future (the clock
-  stepped back) is stale, as already documented. Until now only the Python
-  agent, which is no longer deployed, treated it so. Only relevant with
-  `NYXMON_SITE_CONNECTIVITY_MODE` set. Takes effect with the next Rust agent release.
-
-- Tests: the Rust suite creates each test database in one transaction instead
-  of about 70, which was most of its run time. Tests of deadlines move the
-  clock instead of waiting, and several tests that failed now and then on a
-  busy host no longer do (agent lock hand-over, reused ports, lost log lines,
-  notifier and suppression deadlines). The Python cleaner tests wait for
-  finished cycles instead of fixed times. No change to the agent.
 
 - Dashboard cards show the next check time, the countdown and the progress ring
   again and refresh themselves when their check is due. Since 14 November 2026
@@ -97,6 +119,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one that is green on any final 2xx. Edits of SMTP, IMAP, TCP, DNS and JSON metrics
   checks dropped `notification_policy`, `notification_suppression` (including
   an open maintenance window), `site_dependency` and `max_runtime_seconds`.
+
 - Saving a check keeps an interval that is not in the dashboard's list (set by
   `add-check` or a deploy, for example 120 or 600 seconds). Before, the page
   submitted the first entry and the check ran every 30 seconds.
@@ -105,12 +128,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `configuration_error`: JSON metrics rules that are empty or lack a valid
   path, operator or severity, a new Basic Auth username without a password, and
   umlaut domains in DNS names and SMTP addresses (stored in `xn--` form).
-
-- Rust agent, with `NYXMON_NOTIFY_WARNING_DELIVERY=digest`: a warning ends an
-  error incident, as an OK does. Before, a check with a standing warning never
-  closed one, so single errors days apart added up to an alert, and a new
-  outage within the reminder time of an earlier one stayed silent. Takes effect
-  with the next Rust agent release.
 
 - Remove unused dashboard code: the `partials/healthcheck.html` template and
   its `HX-Request-URL` switch (htmx never sends that header), the unlinked
@@ -139,6 +156,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   do not count toward the threshold, so a service still failing after the
   window alerts as usual. No agent or schema change; see
   [maintenance windows](docs/configuration.md#maintenance-windows).
+
+## Entries up to agent-rs-v0.1.9 — 2026-12-15
+
+Everything since the Python package 0.1.7, dashboard included. The agent releases
+up to 0.1.9 have their own *Rust agent* sections below.
 
 - `/health/monitor/` now looks up the newest result per enabled, scheduled
   check without scanning its history. Apply migration `nyxboard.0017` before
