@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   existing `collector:stale_processing_lease` alert. A repeated save never
   stores a result twice. Takes effect with the next Rust agent release.
 
+- Rust agent: an SMTP check is retried when the server refuses all recipients
+  with 4xx replies, the usual form of greylisting (`450`), or shuts down with
+  `421` at that point. Before, it failed at once with `smtp_error`; if the
+  retries fail too, it now reports `temporary_failure` with `smtp_code`. A
+  broken reply to the `RSET` after a refusal no longer replaces the refusal in
+  the result. Takes effect with the next Rust agent release.
+
 - Tests: the Rust suite creates each test database in one transaction instead
   of about 70, which was most of its run time. Tests of deadlines move the
   clock instead of waiting, and several tests that failed now and then on a

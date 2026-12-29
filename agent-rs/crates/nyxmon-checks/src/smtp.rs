@@ -446,12 +446,9 @@ impl Client {
         Err(last.unwrap_or(SmtpExc::Smtp("authentication failed".to_owned())))
     }
 
-    /// `SMTP._rset`.
-    async fn rset_quietly(&mut self) -> Result<(), SmtpExc> {
-        match self.docmd("rset", "").await {
-            Ok(_) | Err(SmtpExc::Connection(_)) => Ok(()),
-            Err(err) => Err(err),
-        }
+    /// `SMTP._rset`; cleanup after a refusal, whose reply is the outcome.
+    async fn rset_quietly(&mut self) {
+        let _ = self.docmd("rset", "").await;
     }
 
     /// `SMTP.send_message(msg)` + `sendmail`; returns the refused
@@ -474,7 +471,7 @@ impl Client {
             if code == 421 {
                 self.close();
             } else {
-                self.rset_quietly().await?;
+                self.rset_quietly().await;
             }
             return Err(SmtpExc::Response(code, resp));
         }
@@ -486,12 +483,12 @@ impl Client {
             }
             if code == 421 {
                 self.close();
-                return Err(SmtpExc::Smtp(refused_repr(&refused)));
+                return Err(nothing_accepted(&refused));
             }
         }
         if refused.len() == message.recipients.len() {
-            self.rset_quietly().await?;
-            return Err(SmtpExc::Smtp(refused_repr(&refused)));
+            self.rset_quietly().await;
+            return Err(nothing_accepted(&refused));
         }
         // data()
         let (code, reply) = self.docmd("data", "").await?;
@@ -509,7 +506,7 @@ impl Client {
             if code == 421 {
                 self.close();
             } else {
-                self.rset_quietly().await?;
+                self.rset_quietly().await;
             }
             return Err(SmtpExc::Response(code, resp));
         }
@@ -552,6 +549,20 @@ fn parse_ehlo_features(client: &mut Client, msg: &[u8]) {
         } else {
             client.esmtp.insert(feature, params);
         }
+    }
+}
+
+/// The outcome of a message that never reached DATA because of its refused
+/// recipients. Nobody received it, so purely temporary refusals (greylisting,
+/// a server shutting down) are retried like any other 4xx reply; Python's
+/// `SMTPRecipientsRefused` was permanent whatever the codes.
+fn nothing_accepted(refused: &IndexMap<String, (i64, Vec<u8>)>) -> SmtpExc {
+    let text = refused_repr(refused);
+    match refused.first() {
+        Some((_, (code, _))) if refused.values().all(|(code, _)| is_temporary(*code)) => {
+            SmtpExc::Response(*code, text.into_bytes())
+        }
+        _ => SmtpExc::Smtp(text),
     }
 }
 

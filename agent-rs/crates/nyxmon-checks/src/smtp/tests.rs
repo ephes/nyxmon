@@ -307,6 +307,85 @@ async fn all_refused_recipients_report_the_python_dict() {
     assert_eq!(lines[3..], ["rset", "quit"].map(str::to_owned));
 }
 
+/// A session up to the refusal of the only recipient.
+fn recipient_refusal(reply: &str) -> Vec<Step> {
+    let mut script = with_greeting(delivery());
+    script.truncate(8);
+    script.push(send(reply));
+    script
+}
+
+#[tokio::test]
+async fn greylisted_recipients_are_retried() {
+    let mut greylisted = recipient_refusal("450 4.2.0 Greylisted\r\n");
+    greylisted.extend([
+        Step::Recv,
+        send("250 reset\r\n"),
+        Step::Recv,
+        send("221 bye\r\n"),
+    ]);
+    let server = ScriptServer::start(vec![greylisted, with_greeting(delivery())], false).await;
+    let env = TestEnv::new();
+    let result = execute(&check(server.port, ""), &env).await;
+    assert_eq!(result.status, ResultStatus::Ok, "{}", data(&result));
+    assert_eq!(result.data["attempts"], PyJson::Int(2));
+    assert_eq!(env.sleeps(), vec![Duration::from_secs(5)]);
+    let transcripts = server.transcripts().await;
+    assert_eq!(transcripts[0][4..], ["rset", "quit"].map(str::to_owned));
+    assert_eq!(transcripts[1], delivery_lines());
+}
+
+#[tokio::test]
+async fn a_shutdown_while_naming_recipients_is_a_temporary_failure() {
+    let server = ScriptServer::start(
+        vec![recipient_refusal("421 4.3.2 Shutting down\r\n")],
+        false,
+    )
+    .await;
+    let env = TestEnv::new();
+    let result = execute(&check(server.port, r#", "retries": 0"#), &env).await;
+    assert_eq!(
+        data(&result),
+        r#"{"error_type": "temporary_failure", "error_msg": "{'alerts@example.com': (421, b'4.3.2 Shutting down')}", "attempts": 1, "smtp_code": 421}"#
+    );
+    server.transcripts().await;
+}
+
+#[tokio::test]
+async fn a_permanently_refused_recipient_among_refusals_is_not_retried() {
+    let script = with_greeting(vec![
+        Step::Recv,
+        send("250 mail.example\r\n"),
+        Step::Recv,
+        send("250 ok\r\n"),
+        Step::Recv,
+        send("450 greylisted\r\n"),
+        Step::Recv,
+        send("550 unknown\r\n"),
+        Step::Recv,
+        send("250 reset\r\n"),
+        Step::Recv,
+        send("221 bye\r\n"),
+    ]);
+    let extra = r#", "username": null, "to_addr": "a@x.example, b@x.example""#;
+    let (result, _) = single_error(script, extra).await;
+    assert_eq!(
+        result,
+        r#"{"error_type": "smtp_error", "error_msg": "{'a@x.example': (450, b'greylisted'), 'b@x.example': (550, b'unknown')}", "attempts": 1}"#
+    );
+}
+
+#[tokio::test]
+async fn a_broken_reset_keeps_the_refusal() {
+    let mut script = recipient_refusal("550 5.1.1 unknown\r\n");
+    script.extend([Step::Recv, send("what?\r\n")]);
+    let (result, _) = single_error(script, "").await;
+    assert_eq!(
+        result,
+        r#"{"error_type": "smtp_error", "error_msg": "{'alerts@example.com': (550, b'5.1.1 unknown')}", "attempts": 1}"#
+    );
+}
+
 #[tokio::test]
 async fn quit_failures_after_data_keep_the_delivery() {
     let mut script = with_greeting(delivery());

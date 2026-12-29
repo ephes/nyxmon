@@ -469,6 +469,11 @@ section 3.6); no other new variable is introduced by the port.
   (the 206 and the 200 with `Content-Range` cases)
   and
   `metrics_eval/tests.rs::boolean_and_numeric_thresholds_fail_with_a_type_mismatch`.
+- **D-28 Temporary recipient refusals.** `smtplib` raises
+  `SMTPRecipientsRefused`, which Python mapped to a permanent `smtp_error`
+  whatever the codes, so greylisting at `RCPT` was never retried. Rust reports
+  `temporary_failure` and retries when every refusal is 4xx: no recipient got
+  the message. Pinned by `smtp/tests.rs::greylisted_recipients_are_retried`.
 - **D-29 Results the store refused.** Python logged them and left the check
   `processing` until its lease expired. Rust saves a claimed sample once more
   after a second (the claim fences a duplicate) and otherwise records the gap
@@ -1513,7 +1518,9 @@ resolution loop and the message handling the results depend on.
   extension not supported by server.".
 - `send_message`: recipients from the `To` header (`getaddresses`); `MAIL
   FROM` refused → response error with code; all recipients refused →
-  `smtp_error` with the Python repr of the refused dict; some refused →
+  `smtp_error` with the Python repr of the refused dict, or
+  `temporary_failure` with that text and the first code when every refusal is
+  4xx (retried; Python never did); some refused →
   nonretryable `partial_delivery` after DATA acceptance, with all accepted
   and refused recipient evidence (intentional Rust safety divergence; no
   whole-message retry even for a 4xx recipient refusal); `DATA`
