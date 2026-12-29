@@ -71,7 +71,7 @@
     <div class="health-check-footer">
         <!-- Result timestamp info - show placeholder text if no result -->
         <div class="check-result-info">
-            {% if last_result %}{{ last_result.created_at|date:"M j, H:i" }}{% else %}&nbsp;{% endif %}
+            {% if last_result %}{{ last_result.created_at|date:"M j, H:i" }} UTC{% else %}&nbsp;{% endif %}
         </div>
         
         <div class="health-check-actions">

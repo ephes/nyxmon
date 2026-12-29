@@ -118,7 +118,7 @@
                     </div>
                 </div>
                 <div class="list-content result-content">
-                    <div class="result-date">{{ result.created_at }}</div>
+                    <div class="result-date">{{ result.created_at|date:"M j, Y, H:i:s" }} UTC</div>
                     <h4>Result Data:</h4>
                     <pre class="list-data result-data">{{ result.data_json }}</pre>
                 </div>

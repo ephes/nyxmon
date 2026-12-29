@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Failed", and once retention had removed its results the service stayed on
   "Warning" for good. A service without an enabled check is "Unknown".
 
+- Dashboard cards and the check detail page mark result times as UTC. The card
+  shows them next to the next check time, which is in the browser's zone.
+
 - Update vite, which Vitest pulls in, from 8.3.4 to 8.3.7 for the critical
   advisory GHSA-p4f5-76q4-ffq7 (remote code execution through a
   network-exposed development server). rolldown moves to 1.2.18 and postcss to

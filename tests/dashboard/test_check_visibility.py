@@ -253,3 +253,21 @@ def test_service_status_ignores_disabled_checks(
     cards = soup.select("service-card")
     assert len(cards) == 2  # overview card and check group
     assert {card["service-status"] for card in cards} == {expected}
+
+
+def test_result_times_name_their_timezone(client, service):
+    """The countdown next to them runs in the browser's zone, results in UTC."""
+    check = make_check(service, "api", [ResultStatus.OK])
+    Result.objects.filter(health_check=check).update(
+        created_at=datetime(2026, 12, 9, 23, 5, 7, tzinfo=timezone.utc)
+    )
+
+    card = client.get(reverse("nyxboard:healthcheck_update_status", args=[check.pk]))
+    detail = client.get(reverse("nyxboard:healthcheck_detail", args=[check.pk]))
+
+    def text(response, selector):
+        soup = BeautifulSoup(response.content, "html.parser")
+        return soup.select_one(selector).get_text(strip=True)
+
+    assert text(card, ".check-result-info") == "Dec 9, 23:05 UTC"
+    assert text(detail, ".result-date") == "Dec 9, 2026, 23:05:07 UTC"
