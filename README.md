@@ -431,9 +431,8 @@ on the database to monitor?
 
 The dashboard uses Django 5.2.20 LTS from `uv.lock`. Apply the patch on the
 next dashboard rollout with `uv sync --frozen` and restart the dashboard.
-The browser test environment picks up the patched `ws` 8.23.1 with `npm ci`.
-The Vitest environment uses jsdom 27.4, the first major line on parse5 8; the
-locked parse5 8.1.1 fixes GHSA-wp8c-jm64-5g84. Vitest also pulls in vite; the
+The Vitest environment uses jsdom 31, which no longer needs `ws` or
+`@asamuzakjp/css-color`; the locked parse5 8.1.1 fixes GHSA-wp8c-jm64-5g84. Vitest also pulls in vite; the
 locked 8.3.7 fixes GHSA-p4f5-76q4-ffq7. All are test dependencies only (the
 dashboard's JavaScript is served as written, without a build step), so this
 needs no deployment.
@@ -466,7 +465,7 @@ The audit must fail against the vulnerable lock and pass against the refreshed
 lock; rerun the CI checks to verify compatibility.
 
 JavaScript tests now use Vitest 4.1.12 to remove vulnerable test-runner
-dependencies. Use Node.js 22 (at least 22.12) as in CI, run `npm ci`, then
+dependencies. Use Node.js 22 (at least 22.22.2) as in CI, run `npm ci`, then
 `just js-audit` and `npm test`. The local audit includes development
 dependencies and fails for moderate or higher advisories. Run it explicitly
 alongside `just lint`, `just typecheck`, `just test` and `just rs-deny`; it

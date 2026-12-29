@@ -61,6 +61,7 @@ it.each([
   expect(document.getElementById('check-123')).not.toBe(element);
 });
 it('accepts whitespace-prefixed valid fragments and releases deadline state', async () => {
+  vi.advanceTimersByTime(0); // jsdom's own load events of the components' <style> blocks
   fetch.mockResolvedValue(response());
   due();
   const request = element._refreshRequest;
