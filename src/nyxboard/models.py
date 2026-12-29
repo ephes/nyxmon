@@ -20,17 +20,25 @@ class Service(models.Model):
 
     def get_status(self):
         """
-        Calculate the overall status of the service based on its health checks.
+        Calculate the overall status of the service based on its enabled checks.
+
+        A disabled check keeps its last sample until retention removes it, so
+        neither that sample nor the later absence of results is current. A
+        service without an enabled check is UNKNOWN. The dashboard's
+        ``service-card.js`` applies the same rules to the cards on the page.
         """
         # Set only on status pages' request-local prefetched instances.
         if hasattr(self, "dashboard_status"):
             return self.dashboard_status
-        health_checks = self.healthcheck_set.all()
+        # Filter in Python: status pages pass a prefetched healthcheck_set.
+        statuses = [
+            check.get_status()
+            for check in self.healthcheck_set.all()
+            if not check.disabled
+        ]
 
-        if not health_checks.exists():
+        if not statuses:
             return StatusChoices.UNKNOWN
-
-        statuses = [check.get_status() for check in health_checks]
 
         if StatusChoices.FAILED in statuses:
             return StatusChoices.FAILED

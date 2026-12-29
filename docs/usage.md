@@ -27,6 +27,10 @@ then newest id when timestamps tie. Service summaries and check cards share
 these samples and the statuses computed for that response. Loading additional
 checks does not add a result query for every card or repeated status label.
 
+A service's status covers its enabled checks only. A disabled check's last
+sample, or its missing results once retention has removed them, does not change
+it; a service without an enabled check is "Unknown".
+
 The status line above the service cards counts enabled checks per status
 (failed, warning, recovering, passed, unknown) and disabled checks separately,
 zeros included. Each count links to the health check list filtered to exactly

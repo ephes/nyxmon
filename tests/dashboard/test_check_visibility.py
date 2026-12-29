@@ -9,7 +9,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from nyxboard.models import HealthCheck, Result, Service
+from nyxboard.models import HealthCheck, Result, Service, StatusChoices
 from nyxmon.domain import ResultStatus
 
 pytestmark = pytest.mark.django_db
@@ -226,3 +226,30 @@ def test_detail_keeps_lone_surrogates_escaped(client, service):
     payload = soup.select_one("pre.result-data").get_text()
     assert payload == '{\n  "text": "Grüße \\ud800 end",\n  "\\udfff": 1\n}'
     assert json.loads(payload) == {"text": "Grüße \ud800 end", "\udfff": 1}
+
+
+@pytest.mark.parametrize(
+    "enabled,disabled,expected",
+    [
+        # A switched-off check's stale red sample is not a current problem ...
+        ([ResultStatus.OK], [ResultStatus.ERROR], StatusChoices.PASSED),
+        # ... nor is its empty history once retention removed the last sample.
+        ([ResultStatus.OK], [], StatusChoices.PASSED),
+        ([ResultStatus.ERROR], [ResultStatus.OK], StatusChoices.FAILED),
+        (None, [ResultStatus.OK], StatusChoices.UNKNOWN),
+    ],
+    ids=["stale-red", "no-results", "enabled-red", "only-disabled"],
+)
+def test_service_status_ignores_disabled_checks(
+    client, service, enabled, disabled, expected
+):
+    if enabled is not None:
+        make_check(service, "on", enabled)
+    make_check(service, "off", disabled, disabled=True)
+
+    assert service.get_status() == expected
+    response = client.get(reverse("nyxboard:dashboard"))
+    soup = BeautifulSoup(response.content, "html.parser")
+    cards = soup.select("service-card")
+    assert len(cards) == 2  # overview card and check group
+    assert {card["service-status"] for card in cards} == {expected}

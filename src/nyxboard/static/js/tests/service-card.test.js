@@ -66,3 +66,24 @@ it('recomputes from current siblings on replacement, status changes and recovery
   expect(changed).not.toHaveBeenCalled();
   expect(card.getAttribute('service-status')).toBe('passed');
 });
+
+
+it('leaves disabled checks out of the service status', () => {
+  const card = service();
+  const enabled = child('passed');
+  const other = child('failed');
+  card.append(enabled, other);
+  document.body.append(card);
+  expect(card.getAttribute('service-status')).toBe('failed');
+
+  // Toggling replaces the card's fragment, as the HTMX response does.
+  const switchedOff = child('failed');
+  switchedOff.setAttribute('disabled', '');
+  other.replaceWith(switchedOff);
+  expect(card.getAttribute('service-status')).toBe('passed');
+
+  const lastOff = child('passed');
+  lastOff.setAttribute('disabled', '');
+  enabled.replaceWith(lastOff);
+  expect(card.getAttribute('service-status')).toBe('unknown');
+});

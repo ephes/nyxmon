@@ -62,13 +62,8 @@ class ServiceCard extends HTMLElement {
   }
   
   updateServiceStatus() {
-    // Get all health checks
-    const healthChecks = this.querySelectorAll('health-check');
-    if (!healthChecks.length) {
-      // If no health checks, set status to unknown
-      this.setAttribute('service-status', 'unknown');
-      return;
-    }
+    // Disabled checks have no current sample; Service.get_status() skips them too.
+    const healthChecks = this.querySelectorAll('health-check:not([disabled])');
     
     // Collect statuses
     const statuses = Array.from(healthChecks).map(check => check.getAttribute('status'));
@@ -76,7 +71,9 @@ class ServiceCard extends HTMLElement {
     // Determine overall status
     let serviceStatus;
     
-    if (statuses.includes('failed')) {
+    if (!statuses.length) {
+      serviceStatus = 'unknown';
+    } else if (statuses.includes('failed')) {
       serviceStatus = 'failed';
     } else if (statuses.includes('warning') || statuses.includes('recovering')) {
       serviceStatus = 'warning';
