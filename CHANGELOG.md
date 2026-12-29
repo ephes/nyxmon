@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `css/styles.css`, a script that filled in already rendered result times, and
   the `cast` and `indieweb` loggers in the production settings.
 
+- Update sqlparse, a Django dependency, from 0.6.0 to 0.6.1 for the advisory
+  CVE-2026-112307.
+
 - Update vite, which Vitest pulls in, from 8.3.4 to 8.3.7 for the critical
   advisory GHSA-p4f5-76q4-ffq7 (remote code execution through a
   network-exposed development server). rolldown moves to 1.2.18 and postcss to
