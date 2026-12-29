@@ -6,17 +6,21 @@ import shlex
 import sqlite3
 from pathlib import Path
 
+import aiosqlite
+import anyio
 import pytest
 
 from nyxmon.adapters.repositories.sqlite_repo import (
     CheckIdExistsError,
     SqliteCheckRepository,
+    SqliteServiceRepository,
 )
-from nyxmon.domain import Check, CheckStatus
+from nyxmon.domain import Check, CheckStatus, CheckType, Service
 from nyxmon.entrypoints.check_management import (
     add_check_to_db,
     build_add_check_parser,
     parse_check_data,
+    show_checks,
 )
 
 DOCS_DIR = Path(__file__).resolve().parents[2] / "docs"
@@ -24,8 +28,17 @@ DOCS_DIR = Path(__file__).resolve().parents[2] / "docs"
 
 @pytest.fixture
 def db_path(tmp_path: Path) -> Path:
+    """A database as the migrations leave it, with service 1."""
     path = tmp_path / "nyxmon.db"
-    path.touch()
+
+    async def create() -> None:
+        await SqliteServiceRepository(path)._add_async(
+            Service(service_id=1, data={"name": "Development Server"})
+        )
+        async with aiosqlite.connect(path) as db:
+            await SqliteCheckRepository(path)._ensure_schema(db)
+
+    anyio.run(create)
     return path
 
 
@@ -63,6 +76,47 @@ def test_calls_without_check_id_create_new_checks(db_path, capsys):
     out = capsys.readouterr().out
     assert "added check ID 1" in out
     assert "added check ID 2" in out
+
+
+@pytest.mark.parametrize(
+    ("remove_services", "message"),
+    [(False, "Existing services: 1 (Development Server)"), (True, "no services yet")],
+)
+def test_unknown_service_is_refused(db_path, capsys, remove_services, message):
+    if remove_services:
+        with sqlite3.connect(db_path) as conn:
+            conn.execute("DELETE FROM service")
+
+    with pytest.raises(SystemExit) as exc:
+        run_cli(db_path, "--url", "https://x.example/", "--service-id", "99")
+
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert "service ID 99 does not exist" in err
+    assert message in err
+    assert rows(db_path) == []
+
+
+@pytest.mark.parametrize("exists", [False, True])
+@pytest.mark.parametrize("command", ["add-check", "show-checks"])
+def test_unmigrated_database_is_refused_and_left_alone(
+    tmp_path, monkeypatch, capsys, command, exists
+):
+    path = tmp_path / "db.sqlite3"
+    if exists:
+        path.touch()
+
+    with pytest.raises(SystemExit) as exc:
+        if command == "add-check":
+            run_cli(path, "--url", "https://x.example/")
+        else:
+            monkeypatch.setattr("sys.argv", ["show-checks", "--db", str(path)])
+            show_checks()
+
+    assert exc.value.code == 1
+    assert "manage.py migrate" in capsys.readouterr().err
+    assert path.exists() == exists
+    assert not exists or path.stat().st_size == 0
 
 
 def test_new_ids_follow_the_highest_existing_id(db_path):
@@ -171,6 +225,22 @@ def test_documented_examples_parse_and_validate(doc):
     for argv in calls:
         args = parser.parse_args(argv)
         assert isinstance(parse_check_data(args.data, args.check_type), dict)
+        # The file the documented `migrate` creates.
+        assert args.db == "src/django/db.sqlite3"
+
+
+def test_documented_dns_checks_can_be_built():
+    text = (DOCS_DIR / "dns-check-examples.md").read_text()
+    blocks = [
+        block
+        for block in re.findall(r"```python\n(.*?)```", text, flags=re.S)
+        if "Check(" in block
+    ]
+    assert blocks
+    for block in blocks:
+        namespace: dict = {"Check": Check, "CheckType": CheckType}
+        exec(block, namespace)
+        assert parse_check_data(json.dumps(namespace["check"].data), "dns")
 
 
 @pytest.mark.anyio

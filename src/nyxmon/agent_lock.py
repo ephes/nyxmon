@@ -2,8 +2,9 @@
 
 Exactly one monitoring agent (Python or the Rust port in ``agent-rs/``) may
 run against a database. Both take a non-blocking exclusive ``flock`` on
-``<canonical db path>.agent.lock`` before touching the database and hold it until the
-process exits (agent-rs/PLAN.md section 3.6). The lock is a separate file:
+``<canonical db path>.agent.lock`` before writing to the database and hold it until the
+process exits (agent-rs/PLAN.md section 3.6). ``start-agent`` only looks whether
+the database is migrated before that. The lock is a separate file:
 ``flock`` on the database itself would interfere with SQLite's own locks.
 
 Standard library only, so the Rust tests can load this module with a bare

@@ -1,8 +1,10 @@
 import argparse
 import logging
+import sqlite3
 import sys
 import signal
 from contextlib import AsyncExitStack
+from pathlib import Path
 
 import anyio
 import uvloop
@@ -15,6 +17,7 @@ from ..agent_lock import AgentLockHeld, lock_agent_database
 from ..adapters.repositories import SqliteStore
 from ..bootstrap import bootstrap
 from ..startup_validation import validate_check_types
+from .database import DatabaseNotReady, read_services
 
 logger = logging.getLogger(__name__)
 
@@ -176,12 +179,13 @@ def start_agent():
     # descriptor stays open, and the lock held, until the process exits.
     global _agent_lock_fd
     try:
+        read_services(Path(args.db))
         _agent_lock_fd, db_path = lock_agent_database(args.db)
     except AgentLockHeld as exc:
         logger.error("another nyxmon agent holds %s; refusing to start", exc.path)
         sys.exit(1)
-    except OSError as exc:
-        logger.error("cannot lock database %s: %s", args.db, exc)
+    except (DatabaseNotReady, sqlite3.Error, OSError) as exc:
+        logger.error("cannot use database %s: %s", args.db, exc)
         sys.exit(1)
 
     try:

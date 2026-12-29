@@ -1,27 +1,31 @@
 # Installation
 
-## For Users
+NyxMon runs from a checkout of the repository. The dashboard's settings,
+`manage.py` and the `Procfile` are only there, not in the
+[PyPI package](#pypi-package).
 
-### Using pipx (Recommended)
+## Prerequisites
+
+- git
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Python 3.12 or higher; uv installs it for you
+- For the `just` recipes only: [just](https://just.systems/), and
+  [rustup](https://rustup.rs) for those that also check the Rust agent
+  (`just test`, `just lint`, `just typecheck`)
+
+## Get the Code
 
 ```bash
-pipx install nyxmon
+git clone https://github.com/ephes/nyxmon.git
+cd nyxmon
 ```
 
-### Using uv
+All commands in this documentation run in this directory.
 
-```bash
-uv tool install nyxmon
-```
+## Install
 
-## For Developers
-
-### Prerequisites
-
-- Python 3.12 or higher
-- uv package manager
-
-### Development Setup
+To only run NyxMon, `uv sync` is enough; continue with the
+[database setup](#database-setup). For development:
 
 1. Install Python (3.12 or higher):
 ```bash
@@ -61,7 +65,47 @@ Before running the application, run the database migrations:
 uv run src/django/manage.py migrate
 ```
 
-This creates the SQLite database file `src/django/db.sqlite3`.
+This creates the SQLite database file `src/django/db.sqlite3`. The monitoring
+agent refuses to start on a database without these migrations.
+
+## PyPI Package
+
+`nyxmon` on PyPI is the library: the dashboard as the Django app `nyxboard`,
+and the commands `start-agent`, `add-check` and `show-checks`. Installing it
+alone gives you no runnable dashboard. Use it to add the dashboard to a Django
+project of your own:
+
+```bash
+uv add nyxmon
+```
+
+```python
+# settings.py
+INSTALLED_APPS = [
+    # ... Django's default apps ...
+    "django_htmx",
+    "nyxboard",
+]
+MIDDLEWARE = [
+    # ... Django's default middleware ...
+    "django_htmx.middleware.HtmxMiddleware",
+]
+
+# urls.py
+from django.urls import include, path
+
+urlpatterns = [
+    # ...
+    path("", include("nyxboard.urls", namespace="nyxboard")),
+]
+```
+
+Then migrate, and start the agent on the project's SQLite database:
+
+```bash
+uv run manage.py migrate
+uv run start-agent --db db.sqlite3
+```
 
 ## Next Steps
 

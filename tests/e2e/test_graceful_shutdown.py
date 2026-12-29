@@ -62,6 +62,9 @@ def wait_until(predicate, timeout=10):
 def monitor(tmp_path, request):
     store = SqliteStore(db_path=tmp_path / "checks.db")
     bus = bootstrap(store=store)
+    with sqlite3.connect(tmp_path / "checks.db") as db:
+        # start-agent refuses a database without the migrated tables.
+        db.execute("CREATE TABLE service (id INTEGER PRIMARY KEY, name TEXT)")
     for check_id in (1, 2):
         bus.handle(
             AddCheck(

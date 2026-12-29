@@ -57,6 +57,7 @@ def test_cli_accepts_time_bounds(tmp_path, monkeypatch, seconds):
     monkeypatch.setattr(sys, "argv", ["start-agent", "--db", str(path), *args])
     store = Mock()
     monkeypatch.setattr(cli, "SqliteStore", lambda **kwargs: store)
+    monkeypatch.setattr(cli, "read_services", lambda path: {})
     monkeypatch.setattr(cli, "lock_agent_database", lambda path: (None, path))
 
     services = AsyncMock()

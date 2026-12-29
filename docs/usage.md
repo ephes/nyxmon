@@ -137,11 +137,12 @@ uv run src/django/manage.py create_devdata --force
 
 ### Creating Checks with the `add-check` CLI
 
-`add-check` stores a check directly in the SQLite database:
+`add-check` stores a check directly in the SQLite database, for a service that
+already exists (create one in the dashboard, or with `create_devdata`):
 
 ```bash
 uv run add-check \
-    --db nyxmon.db \
+    --db src/django/db.sqlite3 \
     --service-id 1 \
     --name "Homepage" \
     --check-type http \
@@ -152,8 +153,8 @@ uv run add-check \
 
 | Flag | Required | Meaning |
 | --- | --- | --- |
-| `--db` | yes | Path to the SQLite database file (it must exist) |
-| `--service-id` | yes | Service the check belongs to |
+| `--db` | yes | Path to the migrated SQLite database file |
+| `--service-id` | yes | Service the check belongs to; an unknown ID is refused with a list of the existing ones |
 | `--url` | yes | URL, domain or host the check targets |
 | `--name` | no | Display name (default: empty) |
 | `--check-type` | no | `http` (default), `json-http`, `tcp`, `ping`, `dns`, `smtp`, `imap` or `json-metrics` |
@@ -265,7 +266,7 @@ Results in this JSON:
 The monitoring agent can be run directly with custom options:
 
 ```bash
-uv run start-agent --db /path/to/database.sqlite
+uv run start-agent --db src/django/db.sqlite3
 ```
 
 **Options:**
@@ -310,7 +311,9 @@ To enable Telegram notifications:
    export TELEGRAM_BOT_TOKEN=your_bot_token
    export TELEGRAM_CHAT_ID=your_chat_id
    ```
-   Or set them in your `.env` file for automatic loading with honcho.
+   Or set them in a `.env` file next to the `Procfile`; `honcho` loads it.
+4. Start the agent with `--enable-telegram`. For `honcho`, use the commented
+   `agent:` line in the `Procfile` instead of the one without the option.
 
 #### When a Check Alerts
 
@@ -584,6 +587,7 @@ Implement the `Notifier` interface for custom notifications:
 
 ```python
 from nyxmon.adapters.notification import Notifier
+from nyxmon.bootstrap import bootstrap
 
 class CustomNotifier(Notifier):
     def notify_check_failed(self, check, result):
@@ -740,17 +744,14 @@ systemctl show nyxmon-monitor -p ExecStart
 
 NyxMon uses SQLite as its database backend by design - this avoids dependency on a database for monitoring the database itself.
 
-### Building the Package
+### Building and Publishing the Package
 
 ```bash
-uv build --sdist --wheel
+just build      # build and check
+just publish    # build, check and upload to PyPI
 ```
 
-### Publishing the Package
-
-```bash
-uv publish --token pypi-your-token
-```
+See the README, "Build the package", for publishing an earlier build.
 
 ### Deployment
 

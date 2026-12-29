@@ -1087,8 +1087,8 @@ record types such as TXT. Comparison stops at the first matching expectation.
 ```python
 {
     "type": "dns",
-    "url": "example.com",
-    "expected_ips": ["93.184.216.34"],
+    "url": "one.one.one.one",
+    "expected_ips": ["1.1.1.1"],
     "dns_server": "8.8.8.8",    # optional
     # "dns_servers": ["192.0.2.53", "198.51.100.53"],  # optional instead of dns_server
     "source_ip": "192.0.2.10",   # optional, source address to bind

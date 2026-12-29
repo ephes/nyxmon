@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dependencies updated.
 
+- The installation guide and the quick start work when followed literally. They
+  begin with a checkout of the repository; the package on PyPI has no
+  `manage.py` and no `Procfile`, so `pipx install nyxmon` followed by the next
+  step could not work. The guide says what the package is for. Also corrected:
+  the database path in the `add-check` examples, the DNS examples, the missing
+  `--enable-telegram` step, and the audit command.
+
+- `start-agent`, `add-check` and `show-checks` refuse a database without the
+  Django migrations and name the missing step. Before, `start-agent` and
+  `add-check` created some tables in an empty database (one that had only seen
+  the dashboard, for example), and `migrate` then failed for good with "table
+  already exists". If that happened to you and the database holds nothing you
+  need, delete it and run `migrate` again.
+
+- `add-check` refuses a service ID that does not exist and lists the existing
+  services. Before, it reported success; the agent ran the check, but the
+  dashboard never showed it.
+
+- `commands.py mypy` checks the files configured in `pyproject.toml`, like
+  `just typecheck`. Before, it also checked the tests and always failed.
+
 - Rust agent: checks go on when the system clock steps back, for example when
   the machine started with a clock that was ahead. Before, every check waited
   until the old time was reached, without any alert, and so did reminders, the

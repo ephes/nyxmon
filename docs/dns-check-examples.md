@@ -33,13 +33,14 @@ from nyxmon.domain import Check, CheckType
 
 check = Check(
     check_id=1,
-    name="Basic DNS - example.com",
+    service_id=1,
+    name="Basic DNS - one.one.one.one",
     check_type=CheckType.DNS,
-    url="example.com",
+    url="one.one.one.one",
     data={
-        "expected_ips": ["93.184.216.34"]
+        "expected_ips": ["1.1.1.1"]
     },
-    interval=300
+    check_interval=300
 )
 ```
 
@@ -50,6 +51,7 @@ Check that a domain resolves to the internal LAN IP when queried from a LAN inte
 ```python
 check = Check(
     check_id=2,
+    service_id=1,
     name="DNS - home.wersdoerfer.de from LAN",
     check_type=CheckType.DNS,
     url="home.xn--wersdrfer-47a.de",
@@ -59,7 +61,7 @@ check = Check(
         "source_ip": "192.168.178.50",  # Must be actual LAN IP of monitoring host
         "query_type": "A"
     },
-    interval=60
+    check_interval=60
 )
 ```
 
@@ -72,6 +74,7 @@ Check that a domain resolves to the Tailscale IP when queried from a Tailscale i
 ```python
 check = Check(
     check_id=3,
+    service_id=1,
     name="DNS - home.wersdoerfer.de from Tailscale",
     check_type=CheckType.DNS,
     url="home.xn--wersdrfer-47a.de",
@@ -81,7 +84,7 @@ check = Check(
         "source_ip": "100.119.21.50",  # Must be actual Tailscale IP of monitoring host
         "query_type": "A"
     },
-    interval=60
+    check_interval=60
 )
 ```
 
@@ -93,27 +96,29 @@ Query a specific DNS server (e.g., Google DNS, Cloudflare DNS):
 # Google DNS
 check = Check(
     check_id=4,
-    name="DNS via Google DNS - example.com",
+    service_id=1,
+    name="DNS via Google DNS - one.one.one.one",
     check_type=CheckType.DNS,
-    url="example.com",
+    url="one.one.one.one",
     data={
-        "expected_ips": ["93.184.216.34"],
+        "expected_ips": ["1.1.1.1"],
         "dns_server": "8.8.8.8"
     },
-    interval=300
+    check_interval=300
 )
 
 # Cloudflare DNS
 check = Check(
     check_id=5,
-    name="DNS via Cloudflare - example.com",
+    service_id=1,
+    name="DNS via Cloudflare - one.one.one.one",
     check_type=CheckType.DNS,
-    url="example.com",
+    url="one.one.one.one",
     data={
-        "expected_ips": ["93.184.216.34"],
+        "expected_ips": ["1.1.1.1"],
         "dns_server": "1.1.1.1"
     },
-    interval=300
+    check_interval=300
 )
 ```
 
@@ -172,6 +177,7 @@ Check that DNS returns one of several acceptable IP addresses:
 ```python
 check = Check(
     check_id=6,
+    service_id=1,
     name="DNS - CDN with multiple IPs",
     check_type=CheckType.DNS,
     url="cdn.example.com",
@@ -182,7 +188,7 @@ check = Check(
             "192.0.2.3"
         ]
     },
-    interval=300
+    check_interval=300
 )
 ```
 
@@ -195,6 +201,7 @@ Set a custom timeout for DNS queries (useful for slow DNS servers):
 ```python
 check = Check(
     check_id=7,
+    service_id=1,
     name="DNS with custom timeout",
     check_type=CheckType.DNS,
     url="slow-dns.example.com",
@@ -202,7 +209,7 @@ check = Check(
         "expected_ips": ["192.0.2.1"],
         "timeout": 10.0  # 10 second timeout
     },
-    interval=300
+    check_interval=300
 )
 ```
 
@@ -213,14 +220,15 @@ Check IPv6 addresses:
 ```python
 check = Check(
     check_id=8,
+    service_id=1,
     name="DNS - IPv6 check",
     check_type=CheckType.DNS,
-    url="example.com",
+    url="one.one.one.one",
     data={
-        "expected_ips": ["2606:2800:220:1:248:1893:25c8:1946"],
+        "expected_ips": ["2606:4700:4700::1111"],
         "query_type": "AAAA"
     },
-    interval=300
+    check_interval=300
 )
 ```
 
@@ -228,22 +236,23 @@ check = Check(
 
 You can add DNS checks using the `add-check` CLI tool. `--db` and
 `--service-id` are required; each call creates a new check (see the
-`add-check` section in {doc}`usage` for all flags):
+`add-check` section in {doc}`usage` for all flags). The service has to exist
+already; the split-horizon example needs your own names and addresses:
 
 ```bash
 # Add a basic DNS check
 uv run add-check \
-    --db nyxmon.db \
+    --db src/django/db.sqlite3 \
     --service-id 1 \
-    --name "DNS - example.com" \
+    --name "DNS - one.one.one.one" \
     --check-type dns \
-    --url "example.com" \
+    --url "one.one.one.one" \
     --interval 300 \
-    --data '{"expected_ips": ["93.184.216.34"]}'
+    --data '{"expected_ips": ["1.1.1.1"]}'
 
 # Add a split-horizon DNS check for LAN
 uv run add-check \
-    --db nyxmon.db \
+    --db src/django/db.sqlite3 \
     --service-id 1 \
     --name "DNS - home from LAN" \
     --check-type dns \

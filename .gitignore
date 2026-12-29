@@ -9,6 +9,7 @@ __pycache__/
 
 # database
 db.sqlite3
+db.sqlite3.agent.lock
 
 # environment variables
 .env

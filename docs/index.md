@@ -4,13 +4,24 @@ Welcome to the NyxMon documentation. NyxMon is a minimalistic monitoring applica
 
 ## Quick Start
 
-1. Install NyxMon with `pipx install nyxmon` or `uv tool install nyxmon`
-2. Run database migrations: `uv run src/django/manage.py migrate`
-3. Start the agent and dashboard: `uvx honcho start`
-4. Access the dashboard at http://localhost:8000
+NyxMon runs from a checkout of the repository; you need git and
+[uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```bash
+git clone https://github.com/ephes/nyxmon.git
+cd nyxmon
+uv sync
+uv run src/django/manage.py migrate
+uvx honcho start
+```
+
+Open the dashboard at <http://localhost:8000>, add a service and then a check
+for it. To see something right away, run
+`uv run src/django/manage.py create_devdata` in a second terminal; the first
+results appear after about a minute.
 
 ```{note}
-For detailed installation instructions and development setup, see {doc}`installation`.
+For the development setup and what the PyPI package is for, see {doc}`installation`.
 ```
 
 ## Key Features

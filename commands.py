@@ -58,8 +58,8 @@ def run_checked(argv, **kwargs):
 
 @cli.command()
 def mypy():
-    """Run Mypy (configured in pyproject.toml)."""
-    run_checked([sys.executable, "-m", "mypy", "."])
+    """Run Mypy on the files configured in pyproject.toml."""
+    run_checked([sys.executable, "-m", "mypy"], cwd=get_project_root())
 
 
 @cli.command()

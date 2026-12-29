@@ -54,6 +54,15 @@ def test_quality_command_propagates_child_status(commands, child, command, modul
     assert calls[0][0][:3] == [sys.executable, "-m", module]
 
 
+def test_mypy_checks_the_configured_files(commands, child):
+    calls, _ = child
+
+    assert CliRunner().invoke(commands.cli, ["mypy"]).exit_code == 0
+
+    # A path argument would override `files` in pyproject.toml.
+    assert calls == [([sys.executable, "-m", "mypy"], {"cwd": ROOT})]
+
+
 @pytest.mark.parametrize(
     ("failure", "steps"), [("run", ["run"]), ("html", ["run", "html"])]
 )

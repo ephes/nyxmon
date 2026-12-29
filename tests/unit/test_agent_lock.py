@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import logging
 import os
+import sqlite3
 import stat
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -23,7 +25,9 @@ from nyxmon.entrypoints import cli
 @pytest.fixture
 def db_path(tmp_path: Path) -> Path:
     path = tmp_path / "db.sqlite3"
-    path.touch()
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("CREATE TABLE service (id INTEGER PRIMARY KEY, name TEXT)")
+        db.execute("CREATE TABLE health_check (id INTEGER PRIMARY KEY)")
     return path
 
 
@@ -92,6 +96,33 @@ def test_invalid_database_fails_before_store(
     assert exc.value.code == 1
     assert str(alias) in caplog.text
     assert not agent_lock_path(alias).exists()
+
+
+@pytest.mark.parametrize("exists", [False, True])
+def test_unmigrated_database_is_refused_and_left_alone(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    exists: bool,
+) -> None:
+    # `runserver` on a fresh checkout leaves an empty file. An agent that adds
+    # its tables there makes the later `migrate` fail.
+    path = tmp_path / "db.sqlite3"
+    if exists:
+        path.touch()
+    monkeypatch.setattr(sys, "argv", ["start-agent", "--db", str(path)])
+    monkeypatch.setattr(
+        cli, "run_monitoring_services", lambda *a, **kw: pytest.fail("started")
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        cli.start_agent()
+
+    assert exc.value.code == 1
+    assert "manage.py migrate" in caplog.text
+    assert path.exists() == exists
+    assert not exists or path.stat().st_size == 0
+    assert not agent_lock_path(path).exists()
 
 
 def test_lock_file_is_private(db_path: Path) -> None:

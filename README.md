@@ -8,6 +8,21 @@ Full documentation is available at [nyxmon.readthedocs.io](https://nyxmon.readth
 
 ## Setup for Development
 
+NyxMon runs from a checkout of this repository. The `nyxmon` package on PyPI
+contains the dashboard as a Django app and the command line tools, but no
+runnable project; see
+[Installation](https://nyxmon.readthedocs.io/en/latest/installation.html#pypi-package).
+
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/);
+for the `just` recipes also [just](https://just.systems/), and
+[rustup](https://rustup.rs) for those that check the Rust agent (`just test`,
+`just lint`, `just typecheck`).
+
+```shell
+git clone https://github.com/ephes/nyxmon.git
+cd nyxmon
+```
+
 1. Install Python (3.12 or higher)
 ```shell
 uv python install
@@ -83,7 +98,8 @@ Before running the application, make sure to run the database migrations:
 uv run src/django/manage.py migrate
 ```
 
-This will create the SQLite database file `src/django/db.sqlite3`.
+This will create the SQLite database file `src/django/db.sqlite3`. The agent
+refuses to start on a database without these migrations.
 
 Migration `nyxboard.0016` refuses to apply while an *enabled* health check
 still uses a removed check type such as `custom` (SSH-JSON custom checks were
@@ -103,7 +119,7 @@ and the Django dashboard together using `honcho`:
 uvx honcho start
 ```
 
-This will start the monitoring agent and the Django dashboard in separate processes.
+This will start the monitoring agent and the Django dashboard (<http://localhost:8000/>) in separate processes.
 You can add services and health checks through the Django dashboard.
 Production runs the Rust agent instead (see [Deployment](#deployment)).
 
@@ -154,7 +170,7 @@ Python agent on 2026-10-25 and runs the Rust agent `nyxmon-agent`
 ([agent-rs/README.md](agent-rs/README.md)).
 
 ```shell
-uv run start-agent --db /path/to/database.sqlite
+uv run start-agent --db src/django/db.sqlite3
 ```
 
 Stop any older Python agent before upgrading or switching implementations. An
@@ -196,7 +212,9 @@ To enable Telegram notifications:
    export TELEGRAM_BOT_TOKEN=your_bot_token
    export TELEGRAM_CHAT_ID=your_chat_id
    ```
-   Or set them in your `.env` file. They'll get loaded automatically by `honcho`.
+   Or set them in a `.env` file next to the `Procfile`; `honcho` loads it.
+4. Start the agent with `--enable-telegram`. For `honcho`, use the commented
+   `agent:` line in the `Procfile` instead of the one without the option.
 
 ### OpsGate Ticket Producer (Phase 4A)
 
@@ -399,6 +417,7 @@ You can create a custom notifier by implementing the `Notifier` interface:
 
 ```python
 from nyxmon.adapters.notification import Notifier
+from nyxmon.bootstrap import bootstrap
 
 class CustomNotifier(Notifier):
     def notify_check_failed(self, check, result):
@@ -449,7 +468,7 @@ Audit runtime, development and optional dependencies before and after an update,
 using the same command as CI's separate **Python dependency audit** job:
 
 ```shell
-python scripts/audit_python.py
+uv run --frozen python scripts/audit_python.py
 ```
 
 The command exports the frozen lock with all extras and groups (including `dev`

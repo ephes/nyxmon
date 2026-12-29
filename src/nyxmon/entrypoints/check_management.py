@@ -4,6 +4,7 @@ CLI entrypoints for check management operations.
 
 import argparse
 import json
+import sqlite3
 import sys
 import anyio
 import asyncio
@@ -23,6 +24,16 @@ from nyxmon.domain.json_metrics_config import JsonMetricsCheckConfig
 from nyxmon.domain.ping_config import PingCheckConfig
 from nyxmon.domain.smtp_config import SmtpCheckConfig
 from nyxmon.domain.tcp_config import TcpCheckConfig
+from nyxmon.entrypoints.database import DatabaseNotReady, read_services
+
+
+def services_or_exit(db_path: Path) -> dict[int, str]:
+    """Return the services by id, or exit with status 1 and the reason."""
+    try:
+        return read_services(db_path)
+    except (DatabaseNotReady, sqlite3.Error) as exc:
+        print(f"Error: cannot use database {db_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 # --- Add Check Functions ---
@@ -81,8 +92,20 @@ def parse_check_data(
 async def add_check_async(args) -> int:
     """Store a new check and return its id."""
     db_path = Path(args.db)
-    if not db_path.exists():
-        print(f"Error: Database file not found: {db_path}", file=sys.stderr)
+    services = services_or_exit(db_path)
+    if args.service_id not in services:
+        # The dashboard cannot show a check without a service, but the agent
+        # would run it.
+        known = ", ".join(f"{id_} ({name})" for id_, name in services.items())
+        print(
+            f"Error: service ID {args.service_id} does not exist. "
+            + (
+                f"Existing services: {known}"
+                if services
+                else "There are no services yet; create one in the dashboard."
+            ),
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     store = SqliteStore(db_path=db_path)
@@ -374,9 +397,7 @@ def show_checks():
 
     # Validate database path
     db_path = Path(args.db)
-    if not db_path.exists():
-        print(f"Error: Database file not found: {db_path}")
-        sys.exit(1)
+    services_or_exit(db_path)
 
     # Run the async function
     asyncio.run(show_due_checks(db_path))
