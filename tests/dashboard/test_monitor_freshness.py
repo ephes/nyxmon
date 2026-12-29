@@ -138,6 +138,20 @@ def test_result_far_in_the_future_is_not_trusted(client, scheduled_check):
     assert_minimal(client.get(URL), 503, "stale")
 
 
+def test_the_result_stored_last_decides_after_the_clock_stepped_back(
+    client, scheduled_check, service_factory, healthcheck_factory
+):
+    other = healthcheck_factory(service_factory("Other"), check_interval=300)
+    ahead = stored_result(other, -timedelta(hours=1))
+    last = stored_result(scheduled_check, timedelta(seconds=10))
+    assert_minimal(client.get(URL), 200, "fresh")
+
+    # The clock reaches the old time, but nothing was stored since.
+    Result.objects.filter(pk=ahead.pk).update(created_at=NOW)
+    Result.objects.filter(pk=last.pk).update(created_at=NOW - timedelta(hours=1))
+    assert_minimal(client.get(URL), 503, "stale")
+
+
 def test_rust_agent_timestamp_format_is_read_as_utc(client, scheduled_check):
     result = stored_result(scheduled_check, timedelta(0))
 
@@ -194,10 +208,7 @@ def test_shortest_schedule_counts_even_without_results(
 def test_probe_work_stays_bounded_as_history_grows(
     client, scheduled_check, django_assert_num_queries
 ):
-    stored_result(scheduled_check, timedelta(seconds=10))
-
     def measure(extra_rows):
-        # Insert backdated results after the fresh one to rule out ordering by ID.
         with connection.cursor() as cursor:
             cursor.executemany(
                 "INSERT INTO check_result (health_check_id, created_at, status, data) "
@@ -205,6 +216,7 @@ def test_probe_work_stays_bounded_as_history_grows(
                 [(scheduled_check.pk, "2026-12-01 00:00:00", ResultStatus.OK, "{}")]
                 * extra_rows,
             )
+        stored_result(scheduled_check, timedelta(seconds=10))
 
         steps = 0
 

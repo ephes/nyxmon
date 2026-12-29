@@ -19,14 +19,18 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from django.conf import settings
-from django.db.models import Max, Min, OuterRef, Subquery
+from django.db.models import OuterRef, Subquery
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from .maintenance import endpoint_payload
-from .models import FUTURE_TOLERANCE, HealthCheck, Result
+from .models import RECENT_RESULT_ORDERING, HealthCheck, Result
+
+#: A result stamped this far ahead of the web app's clock is not trusted: the
+#: clock has stepped back and the result no longer proves a running monitor.
+FUTURE_TOLERANCE = timedelta(seconds=60)
 
 
 def current_time() -> datetime:
@@ -67,22 +71,25 @@ def monitor_freshness(request: HttpRequest) -> HttpResponse:
         implausibly far in the future; ``503 missing`` when no such check or
         result exists (including a first start before the first result).
     """
-    # One statement, so the interval and the newest result come from the same
-    # SQLite snapshot of the enabled checks.
-    # The (health_check_id, created_at) index supplies one timestamp per
-    # check. Checks without results still contribute to the shortest interval.
-    newest = (
-        Result.objects.filter(health_check_id=OuterRef("pk"))
-        .order_by("-created_at")
-        .values("created_at")[:1]
+    # One statement, so the intervals and the newest results come from the same
+    # SQLite snapshot. The health_check_id index supplies one result per check.
+    # Checks without results still contribute to the shortest interval.
+    newest = Result.objects.filter(health_check_id=OuterRef("pk")).order_by(
+        *RECENT_RESULT_ORDERING
     )
-    found = HealthCheck.objects.filter(disabled=False, check_interval__gt=0).aggregate(
-        shortest=Min("check_interval"), latest=Max(Subquery(newest))
+    checks = list(
+        HealthCheck.objects.filter(disabled=False, check_interval__gt=0).values_list(
+            "check_interval",
+            Subquery(newest.values("id")[:1]),
+            Subquery(newest.values("created_at")[:1]),
+        )
     )
-    shortest, latest = found["shortest"], found["latest"]
-    if shortest is None or latest is None:
+    stored = [(result_id, at) for _, result_id, at in checks if result_id is not None]
+    if not stored:
         return _probe_response("missing", 503)
-    age = current_time() - latest
+    shortest = min(interval for interval, _, _ in checks)
+    # The highest id was stored last, whatever the clock showed then.
+    age = current_time() - max(stored)[1]
     if -FUTURE_TOLERANCE <= age <= freshness_limit(shortest):
         return _probe_response("fresh", 200)
     return _probe_response("stale", 503)

@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.utils.crypto import constant_time_compare
-from django.db.models import Case, F, PositiveIntegerField, Prefetch, Q, When
+from django.db.models import Case, F, PositiveIntegerField, Prefetch, When
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, QueryDict
 from django.urls import reverse
@@ -24,7 +24,6 @@ from .models import (
     HealthCheck,
     Result,
     StatusChoices,
-    newest_results,
 )
 from .forms import (
     DEFINITION_FIELDS,
@@ -206,11 +205,13 @@ def _site_connectivity_badge(result):
 
 
 def _checks_with_recent_results(*, using=None):
-    # A window per check fetches at most five samples, including timestamp ties.
+    # A window per check fetches at most five samples.
     return HealthCheck.objects.using(using).prefetch_related(
         Prefetch(
             "results",
-            queryset=newest_results(Result.objects.using(using))[:STATUS_RESULT_LIMIT],
+            queryset=Result.objects.using(using).order_by(*RECENT_RESULT_ORDERING)[
+                :STATUS_RESULT_LIMIT
+            ],
             to_attr="recent_results",
         )
     )
@@ -514,7 +515,7 @@ DETAIL_RESULT_PAGE = 10
 
 
 def _detail_before(health_check, raw, *, using):
-    """Return ``(created_at, id)`` of the ``?before=`` anchor, or ``None``.
+    """Return the result id of the ``?before=`` anchor, or ``None``.
 
     Only a result of this check is a valid anchor; anything else (no value,
     not a number, another check's result, a deleted result) shows the newest
@@ -527,7 +528,7 @@ def _detail_before(health_check, raw, *, using):
     return (
         health_check.results.using(using)
         .filter(id=before_id)
-        .values_list("created_at", "id")
+        .values_list("id", flat=True)
         .first()
     )
 
@@ -579,14 +580,12 @@ def _render_healthcheck_detail(request, check_id, *, conflict=None, page_path=No
         before = _detail_before(health_check, before_raw, using=alias)
         page = ordered
         if before is not None:
-            created_at, result_id = before
-            page = ordered.filter(
-                Q(created_at__lt=created_at)
-                | Q(created_at=created_at, id__lt=result_id)
-            )
+            page = ordered.filter(id__lt=before)
         results = list(page[: DETAIL_RESULT_PAGE + 1])
-        newest = list(
-            newest_results(health_check.results.using(alias))[:STATUS_RESULT_LIMIT]
+        newest = (
+            results[:STATUS_RESULT_LIMIT]
+            if before is None
+            else list(ordered[:STATUS_RESULT_LIMIT])
         )
         # Checks that have never failed may have no notification state row.
         state = (

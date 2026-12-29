@@ -661,8 +661,8 @@ not create a session for a new visitor. Other session values are preserved.
 The web app keeps answering while the agent that runs the checks is stopped,
 so a watcher that only fetches the dashboard does not notice a dead monitor.
 `GET /health/monitor/` (also `HEAD`) measures the completion time
-(`Result.created_at`) of the newest result of any enabled check with a positive
-interval:
+(`Result.created_at`) of the result stored last by any enabled check with a
+positive interval:
 
 | Response | Meaning |
 | --- | --- |
@@ -671,12 +671,13 @@ interval:
 | `503 missing` | no enabled, scheduled check exists, or none has a stored result yet |
 
 Migration `nyxboard.0017` adds an index on `check_result(health_check_id,
-created_at)`. Apply it before switching the dashboard to the new probe.
+created_at)`, which the probe used at first; it now looks results up by id.
 Allow time and disk space to index existing history while SQLite blocks
 other writes. Each future insert also updates the index.
 
 In one SQLite snapshot the probe reads the shortest eligible interval and
-looks up only the newest timestamp per eligible check using the index.
+looks up only the result stored last per eligible check, using the index on
+`health_check_id`.
 A check with no results still contributes its interval.
 
 - The status reflects whether results are still being stored, not whether the
@@ -1391,10 +1392,10 @@ service manager restart alone repeats the failure. To collect without observatio
 during repair, explicitly set `NYXMON_SITE_CONNECTIVITY_MODE=off`.
 
 The warning digest reads latest warning results and incident start dates in one
-SQLite statement, ordered by result timestamp then ID. Query count is independent
-of the number of checks; recovered checks and historical result payloads are not
-loaded into the digest. Concurrent recovery/reopen cannot mix incident dates.
-Results stamped more than 60 seconds ahead do not count, as in the dashboard.
+SQLite statement; the result stored last (highest ID) counts, as in the
+dashboard. Query count is independent of the number of checks;
+recovered checks and historical result payloads are not loaded into the digest.
+Concurrent recovery/reopen cannot mix incident dates.
 An invalid incident timestamp is shown as `unknown` even if logging the
 timestamp warning fails.
 
@@ -1527,7 +1528,7 @@ definition or return an old saved instance. Runtime status, claim generation,
 claim timestamp and newer schedules remain owned by the agent/scheduling action.
 
 Service lists/details and the check list share the dashboard's request-local
-five-result prefetch, ordered by descending timestamp then result ID. Their
+five-result prefetch, ordered by descending result ID. Their
 status query counts stay constant as the number of checks grows (three queries
 for service pages, two for the check list, excluding authentication). Check
 detail retains its ten-sample history. No status cache is shared across requests.

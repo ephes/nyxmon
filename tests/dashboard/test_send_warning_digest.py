@@ -79,12 +79,15 @@ def test_only_a_newest_active_warning_on_an_enabled_check_is_open(make_check):
 
 def test_results_from_before_the_clock_stepped_back_hide_no_warning(make_check):
     check = make_check("standing", (ResultStatus.OK, {}))
-    check.results.update(created_at=now() + timedelta(days=1))
-    assert open_warnings() == []
+    ahead = check.results.get()
     Result.objects.create(
         health_check=check, status=ResultStatus.WARNING, data={"error_msg": "full"}
     )
-    assert open_warnings() == [OpenWarning("standing", "unknown", "full")]
+    # Also while the clock catches up with the old time.
+    for seconds in (86400, 120, 30, -120):
+        ahead.created_at = now() + timedelta(seconds=seconds)
+        ahead.save(update_fields=["created_at"])
+        assert open_warnings() == [OpenWarning("standing", "unknown", "full")]
 
 
 def test_nothing_is_sent_without_an_open_warning(make_check):
@@ -391,28 +394,26 @@ def test_epoch_upper_bound_is_checked_before_platform_conversion():
 
 
 @pytest.mark.parametrize(
-    "latest,backdated",
+    "earlier,latest",
     [
         (ResultStatus.OK, ResultStatus.WARNING),
         (ResultStatus.WARNING, ResultStatus.OK),
     ],
 )
 @pytest.mark.parametrize("tie", [False, True])
-def test_digest_uses_timestamp_then_id_like_dashboard(
-    make_check, latest, backdated, tie
-):
+def test_digest_uses_stored_order_like_dashboard(make_check, earlier, latest, tie):
     from datetime import UTC, datetime, timedelta
     from nyxmon.domain import StatusChoices
 
     check = make_check("ordered")
-    first = Result.objects.create(health_check=check, status=latest, data={})
-    second = Result.objects.create(health_check=check, status=backdated, data={})
+    first = Result.objects.create(health_check=check, status=earlier, data={})
+    second = Result.objects.create(health_check=check, status=latest, data={})
     now = datetime(2026, 1, 2, tzinfo=UTC)
     Result.objects.filter(pk=first.pk).update(created_at=now)
     Result.objects.filter(pk=second.pk).update(
         created_at=now if tie else now - timedelta(days=1)
     )
-    expected_warning = (backdated if tie else latest) == ResultStatus.WARNING
+    expected_warning = latest == ResultStatus.WARNING
     assert bool(open_warnings()) is expected_warning
     assert (check.get_status() == StatusChoices.WARNING) is expected_warning
     with patch(SEND, new_callable=AsyncMock) as send:

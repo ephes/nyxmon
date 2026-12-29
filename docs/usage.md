@@ -22,12 +22,10 @@ For production deployment, see the deployment section below.
 
 ### Dashboard status
 
-The dashboard loads at most five results per check, ordered by newest timestamp
-then newest id when timestamps tie. Service summaries and check cards share
-these samples and the statuses computed for that response. Loading additional
-checks does not add a result query for every card or repeated status label.
-Results dated more than 60 seconds ahead do not count (see
-[Health-check status ordering](#health-check-status-ordering)).
+The dashboard loads the five results stored last per check. Service summaries
+and check cards share these samples and the statuses computed for that response.
+Loading additional checks does not add a result query for every card or repeated
+status label.
 
 A service's status covers its enabled checks only. A disabled check's last
 sample, or its missing results once retention has removed them, does not change
@@ -68,7 +66,7 @@ already alerted, with the migration time for incidents open at the upgrade;
 such an incident shows that time instead of the real start or alert. Each result shows its
 stored data as indented JSON, ten per page, newest first; "Older results" pages
 back with `?before=<result id>` in the same order as the status calculation
-(newest timestamp, then highest id). An unknown `before` value, or one that
+(stored last first). An unknown `before` value, or one that
 belongs to another check, shows the newest page. The status badge always comes
 from the newest results, also on older pages. The page never shows the check
 configuration itself, which can hold password references for IMAP and SMTP
@@ -293,18 +291,15 @@ PYTHONUNBUFFERED=true uv run src/django/manage.py runserver 0.0.0.0:8000
 
 ### Health-check status ordering
 
-Health-check status uses the five newest stored samples, ordered by descending
-creation timestamp and then descending primary key. When timestamps tie, the
-later inserted sample is treated as latest in both model queries and the
-dashboard. A latest error means failed; a latest OK with an error or warning
-among those five samples means recovering. An older failure outside that
-five-sample window does not keep the check recovering.
+Health-check status uses the five samples stored last (highest id). A
+latest error means failed; a latest OK with an error or warning among those five
+samples means recovering. An older failure outside that five-sample window does
+not keep the check recovering.
 
-Samples stamped more than 60 seconds ahead of the web app's clock do not count:
-they date from before the clock stepped back and would hide every newer sample
-until the old time is reached. A check with no other sample is "Unknown". The
-warning digest leaves them out as well. The check detail page still lists them
-with their dates, and the freshness probe answers `503 stale` meanwhile.
+The creation timestamp does not decide: after the system clock stepped back, a
+newer sample has an older date, and the status must not change just because the
+clock reaches the old time again. The check detail page, the warning digest and
+the freshness probe use the same order, so dates on the detail page can jump.
 
 ## Notifications
 

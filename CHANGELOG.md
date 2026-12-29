@@ -21,11 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after an earlier outage. A failed outage alert is retried after 60 seconds
   also when the clock stepped back by a few minutes only.
 
-- Dashboard and warning digest: results stamped more than 60 seconds ahead (the
-  clock stepped back since) no longer hide newer ones. Before, a check could
-  show "Passed" and a warning could be missing from the digest until the old
-  time was reached. A check with only such results is "Unknown"; its detail
-  page still lists them.
+- Dashboard, warning digest and `/health/monitor/`: the result stored last
+  counts, whatever its date. Before, results from before the system clock
+  stepped back hid newer ones until the old time was reached: a check could
+  show "Passed", a warning could be missing from the digest, and the probe
+  could answer `503 stale` although the agent was working. The results on the
+  check detail page have the same order.
 
 - `just rs-release` runs its containers with `--init`. Without it, two ping
   tests waited in vain for a killed process to disappear, and the build of the

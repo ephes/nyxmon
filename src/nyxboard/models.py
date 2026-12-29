@@ -1,28 +1,12 @@
-from datetime import timedelta
-
 from django.db import models
-from django.utils import timezone
 
 from nyxmon.domain import ResultStatus, StatusChoices, CheckStatus, CheckType
 
 
-RECENT_RESULT_ORDERING = ("-created_at", "-id")
+#: Newest first, in the order the results were stored. ``created_at`` is the wall
+#: clock at that moment, so it repeats or runs backward when the clock steps back.
+RECENT_RESULT_ORDERING = ("-id",)
 STATUS_RESULT_LIMIT = 5
-
-#: A result stamped this far ahead of the web app's clock is not trusted: the
-#: clock has stepped back since, and the result proves nothing current.
-FUTURE_TOLERANCE = timedelta(seconds=60)
-
-
-def newest_results(results):
-    """Order a result queryset newest first for everything that means "now".
-
-    Leaves out results stamped more than :data:`FUTURE_TOLERANCE` ahead. They
-    would hide every later result until the old time is reached again.
-    """
-    return results.filter(created_at__lte=timezone.now() + FUTURE_TOLERANCE).order_by(
-        *RECENT_RESULT_ORDERING
-    )
 
 
 class Service(models.Model):
@@ -160,7 +144,7 @@ class HealthCheck(models.Model):
 
     def get_status(self):
         """
-        Calculate status from five recent results, newest timestamp then id first.
+        Calculate status from the five results stored last.
         """
         # Set only on status pages' request-local prefetched instances.
         if hasattr(self, "dashboard_status"):
@@ -171,7 +155,9 @@ class HealthCheck(models.Model):
             recent_results = self.recent_results
         else:
             # Get the 5 most recent results
-            recent_results = newest_results(self.results)[:STATUS_RESULT_LIMIT]
+            recent_results = self.results.order_by(*RECENT_RESULT_ORDERING)[
+                :STATUS_RESULT_LIMIT
+            ]
 
         if not recent_results:
             return StatusChoices.UNKNOWN

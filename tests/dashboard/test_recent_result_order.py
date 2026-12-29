@@ -50,14 +50,12 @@ def test_tied_samples_use_newest_primary_key(
 
 
 @pytest.mark.django_db
-def test_results_from_before_the_clock_stepped_back_do_not_count(
+def test_results_count_in_stored_order_after_the_clock_stepped_back(
     client, service_factory, healthcheck_factory, result_factory
 ):
     check = healthcheck_factory(service_factory())
     ahead = [result_factory(check, status=ResultStatus.OK) for _ in range(5)]
-    Result.objects.filter(health_check=check).update(
-        created_at=now() + timedelta(days=1)
-    )
+    check.results.update(created_at=now() + timedelta(days=1))
 
     def statuses():
         card = client.get(
@@ -66,33 +64,27 @@ def test_results_from_before_the_clock_stepped_back_do_not_count(
         detail = client.get(
             reverse("nyxboard:healthcheck_detail", kwargs={"check_id": check.pk})
         )
-        # The history keeps showing the odd dates.
-        assert detail.context["results"][:5] == ahead[::-1]
+        # The history has the same order and keeps showing the odd dates.
+        assert detail.context["results"] == list(check.results.order_by("-id"))
         return {
             check.get_status(),
             card.context["check"].get_status(),
             detail.context["status"],
         }
 
-    assert statuses() == {StatusChoices.UNKNOWN}
+    assert statuses() == {StatusChoices.PASSED}
     result_factory(check, status=ResultStatus.WARNING)
-    assert statuses() == {StatusChoices.WARNING}
+    # Without a new result nothing changes while the clock catches up.
+    for seconds in (120, 59, 0, -120):
+        Result.objects.filter(pk__in=[result.pk for result in ahead]).update(
+            created_at=now() + timedelta(seconds=seconds)
+        )
+        assert statuses() == {StatusChoices.WARNING}
     result_factory(check, status=ResultStatus.ERROR)
     assert statuses() == {StatusChoices.FAILED}
     dashboard = client.get(reverse("nyxboard:dashboard"))
     rendered = dashboard.context["services"][0].healthcheck_set.all()[0]
     assert rendered.last_result.status == ResultStatus.ERROR
-
-
-@pytest.mark.django_db
-def test_a_result_slightly_ahead_still_counts(
-    service_factory, healthcheck_factory, result_factory
-):
-    check = healthcheck_factory(service_factory())
-    result_factory(check, status=ResultStatus.OK)
-    error = result_factory(check, status=ResultStatus.ERROR)
-    Result.objects.filter(pk=error.pk).update(created_at=now() + timedelta(seconds=30))
-    assert check.get_status() == StatusChoices.FAILED
 
 
 @pytest.mark.django_db
