@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `just rs-release` runs its containers with `--init`. Without it, two ping
+  tests waited in vain for a killed process to disappear, and the build of the
+  Rust agent stopped there.
+
 ## agent-rs-v0.1.10 — 2026-12-29
 
 Rust agent release 0.1.10 (crate version 0.1.10), to be built and published

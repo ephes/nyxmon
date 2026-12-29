@@ -893,10 +893,12 @@ class Docker:
         platform: str,
     ) -> None:
         """One build-phase job: no network, no mounts, memory, process and time
-        limits; /out comes back with `docker cp`."""
+        limits; /out comes back with `docker cp`. `--init` reaps orphaned
+        processes: the ping tests wait until a killed descendant is gone."""
         argv = [
             "docker",
             "create",
+            "--init",
             "--name",
             name,
             "--platform",

@@ -267,8 +267,9 @@ that `docker run --platform linux/amd64 ubuntu:22.04 uname -m` prints
   `scripts/release_checks.py`: `glibc-floor` (no symbol version newer than
   `GLIBC_2.35`, only glibc/libgcc libraries linked), `smoke` (`--version`
   prints exactly `nyxmon-agent <version> (<commit>)`), `pack` and
-  `sha256sum --check`. Both jobs run with `--network none`, no mounts, and
-  memory, process and time limits.
+  `sha256sum --check`. Both jobs run with `--network none`, no mounts,
+  memory, process and time limits, and `--init`, which reaps the orphaned
+  processes that the ping tests wait for.
 - The archive `nyxmon-agent-<version>-x86_64-unknown-linux-gnu.tar.gz` holds
   `nyxmon-agent` (0755) and `LICENSE` (0644) at its root, owned by root, all
   timestamps set to the commit time, so a rebuild of the same binary gives
