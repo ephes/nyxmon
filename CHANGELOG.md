@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## agent-rs-v0.1.10 — 2026-12-29
+
+Rust agent release 0.1.10 (crate version 0.1.10), to be built and published
+locally by `agent-rs/scripts/local_release.py`. It carries the *Rust agent*
+entries below, merged since `agent-rs-v0.1.9` (`e154b29`). No new
+configuration; the agent's minimum migration stays
+`nyxboard.0015_healthcheck_claim_generation`.
+
+### Rust agent
+
 - Rust agent: when a result could not be stored and the
   `collector:stale_processing_lease` alert about the gap could not be stored
   either, the next collector iteration sends that alert. Before, it was lost.
@@ -20,27 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   through got no summary, and dependent alerts were held for up to three hours
   after an earlier outage. A failed outage alert is retried after 60 seconds
   also when the clock stepped back by a few minutes only.
-
-- Dashboard, warning digest and `/health/monitor/`: the result stored last
-  counts, whatever its date. Before, results from before the system clock
-  stepped back hid newer ones until the old time was reached: a check could
-  show "Passed", a warning could be missing from the digest, and the probe
-  could answer `503 stale` although the agent was working. The results on the
-  check detail page have the same order.
-
-- `just rs-release` runs its containers with `--init`. Without it, two ping
-  tests waited in vain for a killed process to disappear, and the build of the
-  Rust agent stopped there.
-
-## agent-rs-v0.1.10 — 2026-12-29
-
-Rust agent release 0.1.10 (crate version 0.1.10), to be built and published
-locally by `agent-rs/scripts/local_release.py`. It carries the *Rust agent*
-entries below, merged since `agent-rs-v0.1.9` (`e154b29`). No new
-configuration; the agent's minimum migration stays
-`nyxboard.0015_healthcheck_claim_generation`.
-
-### Rust agent
 
 - Rust agent: checks go on when the system clock steps back, for example when
   the machine started with a clock that was ahead. Before, every check waited
@@ -88,6 +77,17 @@ configuration; the agent's minimum migration stays
 ### Dashboard, local Python agent, documentation and dependencies
 
 Not part of the agent archive; the dashboard is deployed from `main`.
+
+- Dashboard, warning digest and `/health/monitor/`: the result stored last
+  counts, whatever its date. Before, results from before the system clock
+  stepped back hid newer ones until the old time was reached: a check could
+  show "Passed", a warning could be missing from the digest, and the probe
+  could answer `503 stale` although the agent was working. The results on the
+  check detail page have the same order.
+
+- `just rs-release` runs its containers with `--init`. Without it, two ping
+  tests waited in vain for a killed process to disappear, and the build of the
+  Rust agent stopped there.
 
 - Dependencies updated.
 
