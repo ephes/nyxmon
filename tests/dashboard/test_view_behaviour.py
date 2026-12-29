@@ -1,7 +1,7 @@
 """Behaviour tests for every NyxBoard view.
 
 These cover the request-method contracts (mutations happen only on POST), 404s
-for unknown objects, the HTMX partial switch on ``HX-Request-URL``, CRUD for
+for unknown objects, the HTMX card partial, CRUD for
 services and health checks, and the side effects of the trigger and toggle
 endpoints. They run with ``NYXBOARD_REQUIRE_LOGIN`` at its default (off); the
 login requirement is covered in ``test_login_required.py``.
@@ -20,7 +20,6 @@ from nyxboard.models import HealthCheck, Result, Service
 from nyxboard.forms import check_definition_revision
 
 CARD_PARTIAL = "nyxboard/partials/healthcheck-card.html"
-LIST_PARTIAL = "nyxboard/partials/healthcheck.html"
 
 PARTIAL_VIEWS = [
     "nyxboard:healthcheck_update_status",
@@ -117,9 +116,9 @@ class TestDashboard:
         response = client.get(reverse("nyxboard:dashboard"))
 
         assert response.status_code == 200
-        results = json.loads(response.context["check_results_json"])
-        assert set(results) == {str(due.id)}
-        assert "formattedTime" in results[str(due.id)]
+        checks = response.context["services"][0].healthcheck_set.all()
+        shown = {c.id: (c.check_mode, bool(c.last_result)) for c in checks}
+        assert shown == {due.id: ("due", True), normal.id: ("normal", False)}
         assert response.context["site_connectivity"] is None
         body = response.content.decode()
         assert f'id="check-{due.id}"' in body
@@ -494,8 +493,8 @@ class TestHealthCheckDelete:
 
 
 @pytest.mark.django_db
-class TestPartialSwitch:
-    """``HX-Request-URL`` containing ``healthcheck.html`` selects the list partial."""
+class TestCardPartial:
+    """Every HTMX card endpoint answers with the dashboard's card partial."""
 
     def request(self, client, name, check, **headers):
         url = reverse(name, kwargs={"check_id": check.id})
@@ -508,32 +507,9 @@ class TestPartialSwitch:
         )
 
     @pytest.mark.parametrize("name", PARTIAL_VIEWS)
-    def test_card_partial_by_default(self, client, check, name):
+    def test_returns_card_partial(self, client, check, name):
         response = self.request(client, name, check, HX_Request="true")
         assert response.status_code == 200
-        names = template_names(response)
-        assert CARD_PARTIAL in names
-        assert LIST_PARTIAL not in names
-
-    @pytest.mark.parametrize("name", PARTIAL_VIEWS)
-    def test_list_partial_when_requested(self, client, check, name):
-        response = self.request(
-            client,
-            name,
-            check,
-            HX_Request="true",
-            HX_Request_URL="/static/partials/healthcheck.html",
-        )
-        assert response.status_code == 200
-        names = template_names(response)
-        assert LIST_PARTIAL in names
-        assert CARD_PARTIAL not in names
-
-    @pytest.mark.parametrize("name", PARTIAL_VIEWS)
-    def test_unrelated_request_url_keeps_card(self, client, check, name):
-        response = self.request(
-            client, name, check, HX_Request="true", HX_Request_URL="/dashboard/"
-        )
         assert CARD_PARTIAL in template_names(response)
 
 

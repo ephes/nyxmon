@@ -95,9 +95,8 @@ def test_card_pins_check_and_results_when_read_routing_varies(
     "path",
     ["healthcheck_update_status", "healthcheck_trigger", "healthcheck_toggle_disabled"],
 )
-@pytest.mark.parametrize("partial", ["healthcheck-card.html", "healthcheck.html"])
 def test_card_uses_one_snapshot_without_render_time_queries(
-    client, card_db, path, partial, monkeypatch
+    client, card_db, path, monkeypatch
 ):
     from nyxboard import views
 
@@ -132,7 +131,6 @@ def test_card_uses_one_snapshot_without_render_time_queries(
         response = method(
             reverse(f"nyxboard:{path}", args=[check.pk]),
             {"definition_revision": token},
-            headers={"HX-Request-URL": partial},
         )
     assert committed
     assert response.status_code == 200

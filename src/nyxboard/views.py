@@ -250,9 +250,6 @@ def dashboard(request):
     services = _load_services_with_recent_results()
     _project_service_statuses(services)
 
-    # Dictionary to map check IDs to their last result
-    check_results = {}
-
     current_time = time()
     for service in services:
         for check in service.healthcheck_set.all():
@@ -260,29 +257,12 @@ def dashboard(request):
             check.last_result = (
                 check.recent_results[0] if check.recent_results else None
             )
-            if check.last_result:
-                check_results[check.id] = {
-                    "formatted_time": check.last_result.created_at.strftime(
-                        "%b %-d, %H:%M"
-                    ),
-                    "timestamp": int(check.last_result.created_at.timestamp()),
-                    "status": check.last_result.status,
-                }
-
-    # Create a JSON object with only the essential check result data
-    check_results_json = {}
-    for check_id, result_data in check_results.items():
-        check_results_json[str(check_id)] = {
-            "formattedTime": result_data["formatted_time"]
-        }
 
     context = {
         "services": services,
         "has_checks": any(service.healthcheck_set.all() for service in services),
         "status_choices": StatusChoices,
         "theme": request.session.get("theme", "light"),
-        "check_results_json": json.dumps(check_results_json),
-        "check_results": check_results_json,
         "site_connectivity": site_connectivity_banner(),
         "status_line": _status_line(services),
     }
@@ -883,12 +863,9 @@ def _card_response(request, check_id, *, conflict=False):
             health_check.recent_results[0] if health_check.recent_results else None
         )
         check_mode = _check_mode(health_check, time())
-    template_name = "nyxboard/partials/healthcheck-card.html"
-    if "healthcheck.html" in request.headers.get("HX-Request-URL", ""):
-        template_name = "nyxboard/partials/healthcheck.html"
     return render(
         request,
-        template_name,
+        "nyxboard/partials/healthcheck-card.html",
         {
             "check": health_check,
             "check_mode": check_mode,

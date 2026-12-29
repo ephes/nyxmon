@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dashboard cards and the check detail page mark result times as UTC. The card
   shows them next to the next check time, which is in the browser's zone.
 
+- Remove unused dashboard code: the `partials/healthcheck.html` template and
+  its `HX-Request-URL` switch (htmx never sends that header), the unlinked
+  `css/styles.css`, a script that filled in already rendered result times, and
+  the `cast` and `indieweb` loggers in the production settings.
+
 - Update vite, which Vitest pulls in, from 8.3.4 to 8.3.7 for the critical
   advisory GHSA-p4f5-76q4-ffq7 (remote code execution through a
   network-exposed development server). rolldown moves to 1.2.18 and postcss to

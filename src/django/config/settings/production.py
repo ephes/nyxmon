@@ -171,20 +171,6 @@ LOGGING = {
             ],
             "propagate": False,
         },
-        "cast": {
-            "handlers": [
-                "console",
-            ],
-            "propagate": True,
-            "level": "DEBUG",
-        },
-        "indieweb": {
-            "handlers": [
-                "console",
-            ],
-            "propagate": True,
-            "level": "DEBUG",
-        },
     },
 }
 

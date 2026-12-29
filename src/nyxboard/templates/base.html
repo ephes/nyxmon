@@ -204,28 +204,6 @@
         }
     });
     
-    // Function to safely apply theme to a component without mode toggling
-    function forceComponentRefresh(component) {
-        if (!component || !component.shadowRoot) return;
-        
-        // Skip if component is not in the DOM anymore
-        if (!document.body.contains(component)) return;
-        
-        try {
-            const isDark = document.body.classList.contains('dark-theme');
-            
-            // Apply CSS variables directly without forcing redraw
-            component.style.setProperty('--timer-bg-color', isDark ? '#1a1a1a' : '#ffffff');
-            component.style.setProperty('--timer-text-color', isDark ? '#e0e0e0' : '#1f2937');
-            component.style.setProperty('--timer-border-color', isDark ? '#333' : '#e5e7eb');
-            component.style.setProperty('--progress-ring-bg', isDark ? '#444' : '#e5e7eb');
-            
-            // Avoid toggling mode which can cause recursive updates and instability
-        } catch (error) {
-            console.error('Error refreshing component:', error);
-        }
-    }
-    
     // Monitor theme changes and propagate to components
     const observer = new MutationObserver(function(mutations) {
         mutations.forEach(function(mutation) {

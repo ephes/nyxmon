@@ -83,7 +83,7 @@ class HealthCheck extends HTMLElement {
   notifyStatusChanged() {
     if (this.isConnected) {
       announceStatus('check', this.getAttribute('check-id'),
-        this.querySelector('.health-check-title, .health-check-link')?.textContent.trim(),
+        this.querySelector('.health-check-title')?.textContent.trim(),
         this.getAttribute('status'));
       this.dispatchEvent(new CustomEvent('health-check-status-changed', { bubbles: true }));
     }
