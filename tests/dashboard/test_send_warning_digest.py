@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+from datetime import timedelta
 from io import StringIO
 from unittest.mock import AsyncMock, patch
 
@@ -10,6 +11,7 @@ import pytest
 import httpx
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.utils.timezone import now
 
 from nyxboard.management.commands.send_warning_digest import (
     MAX_MESSAGE_CHARS,
@@ -73,6 +75,16 @@ def test_only_a_newest_active_warning_on_an_enabled_check_is_open(make_check):
         OpenWarning("a open", "2026-11-01", "disk nearly full"),
         OpenWarning("b no state", "unknown", "other"),
     ]
+
+
+def test_results_from_before_the_clock_stepped_back_hide_no_warning(make_check):
+    check = make_check("standing", (ResultStatus.OK, {}))
+    check.results.update(created_at=now() + timedelta(days=1))
+    assert open_warnings() == []
+    Result.objects.create(
+        health_check=check, status=ResultStatus.WARNING, data={"error_msg": "full"}
+    )
+    assert open_warnings() == [OpenWarning("standing", "unknown", "full")]
 
 
 def test_nothing_is_sent_without_an_open_warning(make_check):

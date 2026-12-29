@@ -1,9 +1,10 @@
 """Status agrees between model fallback and dashboard for tied samples."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from django.urls import reverse
+from django.utils.timezone import now
 
 from nyxboard.models import Result, StatusChoices
 from nyxmon.domain import ResultStatus
@@ -46,6 +47,52 @@ def test_tied_samples_use_newest_primary_key(
     assert rendered_check.get_status() == expected
     assert rendered_check.recent_results == list(prefetched_check.recent_results)
     assert rendered_check.last_result == prefetched_check.recent_results[0]
+
+
+@pytest.mark.django_db
+def test_results_from_before_the_clock_stepped_back_do_not_count(
+    client, service_factory, healthcheck_factory, result_factory
+):
+    check = healthcheck_factory(service_factory())
+    ahead = [result_factory(check, status=ResultStatus.OK) for _ in range(5)]
+    Result.objects.filter(health_check=check).update(
+        created_at=now() + timedelta(days=1)
+    )
+
+    def statuses():
+        card = client.get(
+            reverse("nyxboard:healthcheck_update_status", kwargs={"check_id": check.pk})
+        )
+        detail = client.get(
+            reverse("nyxboard:healthcheck_detail", kwargs={"check_id": check.pk})
+        )
+        # The history keeps showing the odd dates.
+        assert detail.context["results"][:5] == ahead[::-1]
+        return {
+            check.get_status(),
+            card.context["check"].get_status(),
+            detail.context["status"],
+        }
+
+    assert statuses() == {StatusChoices.UNKNOWN}
+    result_factory(check, status=ResultStatus.WARNING)
+    assert statuses() == {StatusChoices.WARNING}
+    result_factory(check, status=ResultStatus.ERROR)
+    assert statuses() == {StatusChoices.FAILED}
+    dashboard = client.get(reverse("nyxboard:dashboard"))
+    rendered = dashboard.context["services"][0].healthcheck_set.all()[0]
+    assert rendered.last_result.status == ResultStatus.ERROR
+
+
+@pytest.mark.django_db
+def test_a_result_slightly_ahead_still_counts(
+    service_factory, healthcheck_factory, result_factory
+):
+    check = healthcheck_factory(service_factory())
+    result_factory(check, status=ResultStatus.OK)
+    error = result_factory(check, status=ResultStatus.ERROR)
+    Result.objects.filter(pk=error.pk).update(created_at=now() + timedelta(seconds=30))
+    assert check.get_status() == StatusChoices.FAILED
 
 
 @pytest.mark.django_db

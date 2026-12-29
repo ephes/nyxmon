@@ -26,11 +26,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from .maintenance import endpoint_payload
-from .models import HealthCheck, Result
-
-#: A result stamped this far ahead of the web app's clock is not trusted: the
-#: clock has stepped back and the result no longer proves a running monitor.
-FUTURE_TOLERANCE = timedelta(seconds=60)
+from .models import FUTURE_TOLERANCE, HealthCheck, Result
 
 
 def current_time() -> datetime:

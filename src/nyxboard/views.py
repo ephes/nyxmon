@@ -24,6 +24,7 @@ from .models import (
     HealthCheck,
     Result,
     StatusChoices,
+    newest_results,
 )
 from .forms import (
     DEFINITION_FIELDS,
@@ -209,9 +210,7 @@ def _checks_with_recent_results(*, using=None):
     return HealthCheck.objects.using(using).prefetch_related(
         Prefetch(
             "results",
-            queryset=Result.objects.using(using).order_by(*RECENT_RESULT_ORDERING)[
-                :STATUS_RESULT_LIMIT
-            ],
+            queryset=newest_results(Result.objects.using(using))[:STATUS_RESULT_LIMIT],
             to_attr="recent_results",
         )
     )
@@ -586,10 +585,8 @@ def _render_healthcheck_detail(request, check_id, *, conflict=None, page_path=No
                 | Q(created_at=created_at, id__lt=result_id)
             )
         results = list(page[: DETAIL_RESULT_PAGE + 1])
-        newest = (
-            results[:STATUS_RESULT_LIMIT]
-            if before is None
-            else list(ordered[:STATUS_RESULT_LIMIT])
+        newest = list(
+            newest_results(health_check.results.using(alias))[:STATUS_RESULT_LIMIT]
         )
         # Checks that have never failed may have no notification state row.
         state = (

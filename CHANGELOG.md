@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   through got no summary, and dependent alerts were held for up to three hours
   after an earlier outage.
 
+- Dashboard and warning digest: results stamped more than 60 seconds ahead (the
+  clock stepped back since) no longer hide newer ones. Before, a check could
+  show "Passed" and a warning could be missing from the digest until the old
+  time was reached. A check with only such results is "Unknown"; its detail
+  page still lists them.
+
 - `just rs-release` runs its containers with `--init`. Without it, two ping
   tests waited in vain for a killed process to disappear, and the build of the
   Rust agent stopped there.

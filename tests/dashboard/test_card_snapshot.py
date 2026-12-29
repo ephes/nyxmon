@@ -60,7 +60,7 @@ def _complete_check(db_path, check_id):
             [check_id],
         )
         writer.execute(
-            "INSERT INTO check_result (health_check_id, status, data, created_at) VALUES (?, 'error', '{}', '2099-01-01 00:00:00')",
+            "INSERT INTO check_result (health_check_id, status, data, created_at) VALUES (?, 'error', '{}', datetime('now', '+30 seconds'))",
             [check_id],
         )
 
@@ -297,7 +297,8 @@ def test_detail_uses_one_snapshot_for_history_hold_and_status(
         *(row.pk for row in reversed(samples)),
     ]
     assert not render_queries
-    assert sum('"check_result"' in query["sql"] for query in queries) == 1
+    # The result page and the newest results for the status.
+    assert sum('"check_result"' in query["sql"] for query in queries) == 2
 
     fresh = client.get(url)
     assert fresh.context["results"][0].pk == recovery_id

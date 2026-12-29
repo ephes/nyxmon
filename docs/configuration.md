@@ -1394,6 +1394,7 @@ The warning digest reads latest warning results and incident start dates in one
 SQLite statement, ordered by result timestamp then ID. Query count is independent
 of the number of checks; recovered checks and historical result payloads are not
 loaded into the digest. Concurrent recovery/reopen cannot mix incident dates.
+Results stamped more than 60 seconds ahead do not count, as in the dashboard.
 An invalid incident timestamp is shown as `unknown` even if logging the
 timestamp warning fails.
 

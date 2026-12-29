@@ -26,6 +26,8 @@ The dashboard loads at most five results per check, ordered by newest timestamp
 then newest id when timestamps tie. Service summaries and check cards share
 these samples and the statuses computed for that response. Loading additional
 checks does not add a result query for every card or repeated status label.
+Results dated more than 60 seconds ahead do not count (see
+[Health-check status ordering](#health-check-status-ordering)).
 
 A service's status covers its enabled checks only. A disabled check's last
 sample, or its missing results once retention has removed them, does not change
@@ -297,6 +299,12 @@ later inserted sample is treated as latest in both model queries and the
 dashboard. A latest error means failed; a latest OK with an error or warning
 among those five samples means recovering. An older failure outside that
 five-sample window does not keep the check recovering.
+
+Samples stamped more than 60 seconds ahead of the web app's clock do not count:
+they date from before the clock stepped back and would hide every newer sample
+until the old time is reached. A check with no other sample is "Unknown". The
+warning digest leaves them out as well. The check detail page still lists them
+with their dates, and the freshness probe answers `503 stale` meanwhile.
 
 ## Notifications
 

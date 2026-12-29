@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import OuterRef, Subquery
 
-from nyxboard.models import HealthCheck, Result
+from nyxboard.models import HealthCheck, Result, newest_results
 from nyxboard.timestamps import usable_epoch
 from nyxmon.adapters.notification import AsyncTelegramNotifier, sanitize_untrusted_text
 from nyxmon.domain import ResultStatus
@@ -42,9 +42,7 @@ class OpenWarning:
 
 def open_warnings() -> list[OpenWarning]:
     """Return enabled checks whose newest result is an active warning."""
-    latest = Result.objects.filter(health_check_id=OuterRef("pk")).order_by(
-        "-created_at", "-id"
-    )
+    latest = newest_results(Result.objects.filter(health_check_id=OuterRef("pk")))
     # One statement binds each result to its incident state in the same snapshot.
     # Project only warning payloads; do not hydrate checks or historical results.
     rows = (
