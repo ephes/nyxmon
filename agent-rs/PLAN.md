@@ -486,7 +486,8 @@ section 3.6); no other new variable is introduced by the port.
   lease ahead gets a new lease, and every notification or incident wait
   counts as over when its start lies at least its own length ahead. An
   exhausted hold dated ahead is moved to `now - max_hold`, so it stays
-  exhausted. Shorter steps repeat nothing. Pinned by
+  exhausted. Shorter steps repeat nothing. The site alert's notify-after delay
+  ends for good with the first attempt (6.6). Pinned by
   `collector/reliability_tests.rs::checks_go_on_after_the_clock_stepped_back`
   and `::a_stale_batch_incident_from_the_future_resolves`,
   `site/holds_tests.rs::a_hold_from_the_future_is_exhausted_for_good`,
@@ -1606,7 +1607,9 @@ stop), until stop:
    result through the normal result path (`add_check_result`; never notifies,
    section 5.3 step 4); collect successes. Then the same for claims whose own
    result the store refused (D-29), except once stop is requested; a claim whose
-   note fails too is kept for the next iteration. Last
+   note fails too is kept for the next iteration. A reclaimed check whose note
+   the store refused counts as a success for the incident: its lease is already
+   released, so nothing else would report it (Python only logged). Last
    `_sync_stale_batch_incident`; the checks of an update the store refused are
    kept in memory and added again on the next iteration (Python only logged).
 4. Stale batch incident (`collector:stale_processing_lease`): with
@@ -2069,7 +2072,9 @@ recheck.
 
 ### 6.6 Ongoing alert (`_process_ongoing`)
 
-Only in `active` with a `down` path and `now - incident_id >= notify_after`.
+Only in `active` with a `down` path. The first attempt of an incident waits for
+`now - incident_id >= notify_after`; later ones do not check it again (D-30: a
+short step back would otherwise restart that delay for the 60 s retry).
 All waits here and in 6.7 compare `abs(now - x)` (D-30).
 The generation identifies the incident; the legacy ID still supplies its start time.
 Same incident: delivered → wait for `reminder` since `last_alert_at`;

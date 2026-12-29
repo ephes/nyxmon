@@ -929,6 +929,17 @@ fn an_undelivered_site_alert_is_retried_after_the_clock_stepped_back() {
     outage.step_back(86_400);
     outage.rounds(1);
     assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), attempts + 1);
+
+    // A step shorter than the notify-after delay does not start it again.
+    let mut outage = Outage::new("failed");
+    outage.rounds(18);
+    let attempts = outage.sent(SITE_ONGOING_ERROR_TYPE);
+    outage.step_back(600);
+    outage.world.state.lock().unwrap().deliver = "delivered".to_owned();
+    outage.rounds(1);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), attempts + 1);
+    outage.rounds(20);
+    assert_eq!(outage.sent(SITE_ONGOING_ERROR_TYPE), attempts + 1);
 }
 
 #[test]

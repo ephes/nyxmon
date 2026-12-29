@@ -388,11 +388,11 @@ The synthetic check row it uses is never stored; its OpsGate ticket key is
 
 | Incident key | Error type | Opened when | Reminder | Resolved when |
 | --- | --- | --- | --- | --- |
-| `collector:stale_processing_lease` | `stale_processing_lease_batch` | an iteration records at least one stale-lease result | hourly | no stale-lease results have been recorded for 15 minutes |
+| `collector:stale_processing_lease` | `stale_processing_lease_batch` | an iteration releases an expired lease of an enabled check, or notes a result that could not be stored | hourly | neither has happened for 15 minutes |
 | `collector:execution_paused` | `collector_execution_paused` | a batch exceeds its execution/result deadline and new executions are paused | hourly | the wedged executor thread exits, or the worker restarts |
 
-The stale-lease message counts committed recovery results over time and across
-collector iterations, with a bounded sample of their check IDs (at most ten in
+The stale-lease message counts these recoveries over time and across collector
+iterations, with a bounded sample of their check IDs (at most ten in
 the message, twenty retained). A newer claim or check edit can supersede a
 recovery result before it is stored. The execution-paused message reports how
 long execution has been paused and how many checks the wedged batch holds.
@@ -419,8 +419,9 @@ it neither advances nor resets that check's own incident, and it does not alert
 even when the check carries `consecutive_failures: 1`. Recording 36 recovery
 results after a restart produces 36 history rows and one
 `collector:stale_processing_lease` alert. The collector drains reclaim within
-a single iteration (up to 20 bounded rounds) and reports the recorded results
-together.
+a single iteration (up to 20 bounded rounds) and reports them together. When
+the database refuses a recovery result, the history misses that row, but the
+alert still counts the check.
 
 Due checks are handed to the collector in ascending scheduled time within each
 batch. Check ID breaks ties.
@@ -673,10 +674,10 @@ mean a check needs a timeout, not a longer lease.
 ### "One restart produced dozens of stale-lease results"
 
 After a worker restart, the collector reclaims expired leases and attempts to
-write a `stale_processing_lease` result for each enabled check. It reports the
-results it stored together in the `collector:stale_processing_lease` incident.
+write a `stale_processing_lease` result for each enabled check. It reports
+these checks together in the `collector:stale_processing_lease` incident.
 These results never page per check. The incident resolves after fifteen
-minutes without a recorded stale-lease result.
+minutes without another expired lease or unsaved result.
 
 If the incident keeps reminding hourly, leases are still expiring: look for a
 check that runs longer than the lease, or a worker that keeps dying. If the

@@ -323,8 +323,8 @@ Rust reclaim and legacy timestamp repair share a positive batch-size write cap
 per transaction. Expired claims take priority; repairs proceed in ID order with
 the remaining allowance and continue on later collector iterations.
 A recorded stale-lease result explains the gap in the check's history. The
-collector reports committed recovery results together in a single incident.
-It excludes samples superseded by a newer claim or check definition before
+collector reports these checks together in a single incident, also when the
+database refused the recovery result itself. It excludes samples superseded by a newer claim or check definition before
 publication. Recovery results never trigger a per-check notification.
 
 Each due batch is handed to the collector in ascending scheduled time, with
@@ -335,8 +335,8 @@ OpsGate ticket on `nyxmon-check-<check_id>`. A collector incident describes the
 monitoring worker itself, is deduplicated across collector iterations and across
 process restarts, reminds hourly, and keys its ticket on
 `nyxmon-collector-<incident_key>`. There are two incident keys:
-`collector:stale_processing_lease` opens when a recovery result is recorded and
-resolves after fifteen quiet minutes. `collector:execution_paused` opens when
+`collector:stale_processing_lease` opens when an expired lease of an enabled check
+is released or a result that could not be stored is noted, and resolves after fifteen quiet minutes. `collector:execution_paused` opens when
 a batch exceeds its deadline and new executions pause. It resolves when the
 wedged thread exits or on the next worker startup. If SQLite rejects the
 startup close, the Rust collector retries on the next iteration. Incident state

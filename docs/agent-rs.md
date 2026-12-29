@@ -187,8 +187,8 @@ next run one check interval later), so they never turn into stale-lease
 results. After SIGKILL the
 claims stay until the processing lease expires. On restart the collector
 reclaims expired leases and records `stale_processing_lease` results for the
-enabled checks whose samples are still current at publication. It reports the
-committed results together in one batch alert.
+enabled checks whose samples are still current at publication. It reports these
+checks together in one batch alert.
 
 ### Deployment and rollback
 

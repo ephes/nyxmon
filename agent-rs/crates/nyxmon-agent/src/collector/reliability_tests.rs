@@ -131,11 +131,42 @@ async fn one_stale_result_failure_does_not_block_other_recoveries() {
             .2
             .contains("\"error_type\": \"stale_processing_lease\"")
     );
-    // Only the recorded check counts as recovered.
+    // Both leases were released, so the alert names both checks.
     let incident = incident(&setup, STALE_BATCH_INCIDENT_KEY).await.unwrap();
     assert_eq!(
         incident.payload.get("reclaimed_count"),
-        Some(&PyJson::Int(1))
+        Some(&PyJson::Int(2))
+    );
+}
+
+/// The released lease leaves no other trace when its note is refused, and
+/// the check runs again at once: the alert must not depend on the note.
+#[tokio::test]
+async fn an_expired_lease_is_reported_once_although_its_note_is_refused() {
+    let setup = Setup::new(&[]);
+    setup.db.insert(&wedged(1));
+    reject_results(&setup, "NEW.data LIKE '%collector_internal%'");
+    setup.db.execute(
+        "CREATE TRIGGER reject_incidents BEFORE INSERT ON collector_incident
+         BEGIN SELECT RAISE(ABORT, 'synthetic incident failure'); END",
+    );
+    let notifier = ScriptedNotifier::new(None);
+    let collector = setup.build(setup.db.store(), &[], notifier.clone(), ok_executor);
+    let (_capture, _guard) = logging::capture();
+    collector.collect_once(&Flag::new()).await;
+    assert_eq!(notifier.count(), 0);
+
+    setup.db.execute("DROP TRIGGER reject_results");
+    setup.db.execute("DROP TRIGGER reject_incidents");
+    for _ in 0..3 {
+        setup.clock.advance(320);
+        collector.collect_once(&Flag::new()).await;
+    }
+    let calls = notifier.calls();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        error_type(&calls[0].1),
+        Some("stale_processing_lease_batch")
     );
 }
 

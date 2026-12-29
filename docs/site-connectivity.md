@@ -418,7 +418,8 @@ during a partial outage that delivers over the working path, during a full
 outage it keeps failing until reconnection. When the clock steps back during an
 outage, each of these waits, like the notify-after delay, the recovery grace and
 the retry of a summary, ends as soon as it is dated at least its own length
-ahead. Shorter steps repeat nothing.
+ahead. Shorter steps repeat nothing. The notify-after delay applies to the first
+attempt only, so no step back makes the 60-second retry wait for it again.
 
 **Retire on recovery.** In the same payload write in which the last `down` path
 becomes `recovering`, an undelivered ongoing alert is marked retired. The

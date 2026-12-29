@@ -911,12 +911,6 @@ impl Observer {
         if self.down_paths().is_empty() {
             return Ok(());
         }
-        // Every wait here also ends when it is dated at least its own length
-        // ahead: the clock stepped back during the outage (D-30).
-        let notify_after = i128::from(self.config.incident_notify_after_seconds);
-        if !elapsed_at_least(now, self.incident_id, notify_after) {
-            return Ok(());
-        }
         let same_incident = py_eq(
             self.ongoing.get("incident_generation"),
             &PyJson::Int(self.incident_generation),
@@ -931,8 +925,11 @@ impl Observer {
         } else {
             0
         };
+        // Every wait here also ends when it is dated at least its own length
+        // ahead: the clock stepped back during the outage (D-30).
         let reminder = i128::from(self.config.incident_reminder_seconds);
         if same_incident {
+            // The first attempt proved the notify-after delay for good.
             let attempt_at = as_int(self.ongoing.get("attempt_at"))?;
             if truthy(self.ongoing.get("delivered")) {
                 if !elapsed_at_least(now, last_alert_at, reminder) {
@@ -948,6 +945,11 @@ impl Observer {
                     return Ok(());
                 }
             } else if !elapsed_at_least(now, attempt_at, i128::from(SITE_DELIVERY_RETRY_SECONDS)) {
+                return Ok(());
+            }
+        } else {
+            let notify_after = i128::from(self.config.incident_notify_after_seconds);
+            if !elapsed_at_least(now, self.incident_id, notify_after) {
                 return Ok(());
             }
         }

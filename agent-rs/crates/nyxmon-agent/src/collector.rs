@@ -590,8 +590,10 @@ impl Collector {
         let mut recovered = std::mem::take(&mut *locked(&self.unreported));
         for check in stale_checks {
             let check_id = check.check_id;
+            // `None`: the note was refused, but the lease is already released
+            // and leaves no other trace, so the incident reports it anyway.
             if !check.disabled
-                && self.record_stale_check(check, EXPIRED_LEASE_MSG).await == Some(true)
+                && self.record_stale_check(check, EXPIRED_LEASE_MSG).await != Some(false)
             {
                 recovered.push(check_id);
             }

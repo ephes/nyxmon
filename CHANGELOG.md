@@ -10,13 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rust agent: when a result could not be stored and the
   `collector:stale_processing_lease` alert about the gap could not be stored
   either, the next collector iteration sends that alert. Before, it was lost.
+  An expired lease is also reported when its `stale_processing_lease` result
+  could not be stored.
 
 - Rust agent, with `NYXMON_SITE_CONNECTIVITY_MODE` set: an outage during which
   the system clock steps back is still reported. Before, the outage alert, its
   retry and reminder, the end of the recovery grace and the retry of a recovery
   summary waited until the old time was reached, an outage that let no alert
   through got no summary, and dependent alerts were held for up to three hours
-  after an earlier outage.
+  after an earlier outage. A failed outage alert is retried after 60 seconds
+  also when the clock stepped back by a few minutes only.
 
 - Dashboard and warning digest: results stamped more than 60 seconds ahead (the
   clock stepped back since) no longer hide newer ones. Before, a check could
