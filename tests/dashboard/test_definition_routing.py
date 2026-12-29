@@ -312,7 +312,7 @@ def test_routed_save_admits_writer_json_and_returns_current_runtime(
     assert saved._state.db == db.writer
     assert saved.name == "Edited"
     assert saved.check_interval == 60
-    assert saved.data == {}  # The HTTP form clears its legacy configuration.
+    assert saved.data == {"timeout": 7, "label": "café"}  # No field shows it.
     assert {key: getattr(saved, key) for key in runtime} == runtime
     stored = HealthCheck.objects.using(db.writer).get(pk=db.check.pk)
     assert stored.name == saved.name

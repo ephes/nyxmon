@@ -305,8 +305,7 @@ python manage.py maintenance end --service homepage    # every window on it
   window cut short suppresses nothing. Writes compare the stored check data
   first, so a concurrent dashboard edit or provisioning upsert is never
   overwritten; such a check is retried and otherwise reported as skipped.
-- Saving a check in the dashboard rebuilds its data and so ends its windows
-  (fail open). A sample the agent claimed before `start` is evaluated with the
+- Saving a check in the dashboard keeps its windows. A sample the agent claimed before `start` is evaluated with the
   definition it was claimed with, so it is not held; with the default
   threshold of two failures a single such sample does not alert. The warning digest (`send_warning_digest`) is not held: it may
   still list a warning stored before the window began.

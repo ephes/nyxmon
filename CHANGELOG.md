@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dashboard cards and the check detail page mark result times as UTC. The card
   shows them next to the next check time, which is in the browser's zone.
 
+- Saving a check in the dashboard keeps the options its form does not show.
+  Before, any edit of an HTTP check cleared its whole configuration, so a
+  redirect check (`expected_status`, `expected_location`) turned into a plain
+  one that is green on any final 2xx. Edits of SMTP, IMAP, TCP, DNS and JSON metrics
+  checks dropped `notification_policy`, `notification_suppression` (including
+  an open maintenance window), `site_dependency` and `max_runtime_seconds`.
+- Saving a check keeps an interval that is not in the dashboard's list (set by
+  `add-check` or a deploy, for example 120 or 600 seconds). Before, the page
+  submitted the first entry and the check ran every 30 seconds.
+
 - Remove unused dashboard code: the `partials/healthcheck.html` template and
   its `HX-Request-URL` switch (htmx never sends that header), the unlinked
   `css/styles.css`, a script that filled in already rendered result times, and

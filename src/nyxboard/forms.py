@@ -137,6 +137,16 @@ EDIT_CONFLICT = (
 )
 
 
+# Keys of ``HealthCheck.data`` the agent reads for every check type. No form
+# shows them, so the forms that rebuild ``data`` have to carry them over.
+SHARED_DATA_KEYS = (
+    "notification_policy",
+    "notification_suppression",
+    "site_dependency",
+    "max_runtime_seconds",
+)
+
+
 class DefinitionConflict(Exception):
     """An edit lost its definition compare-and-swap."""
 
@@ -205,6 +215,42 @@ class HealthCheckForm(forms.ModelForm):
         self.fields["definition_revision"].required = bool(
             require_revision and self.instance.pk
         )
+        self._offer_stored_interval()
+
+    def _offer_stored_interval(self):
+        """Offer an interval set outside the dashboard (``add-check``, deploys).
+
+        Without its own option a browser would submit the first one, and
+        saving any other change would set the check to 30 seconds.
+        """
+        stored = self._definition["check_interval"]
+        field = self.fields["check_interval"]
+        choices = list(field.choices)
+        self._unlisted_interval = None
+        if self.instance.pk and stored not in dict(choices):
+            self._unlisted_interval = stored
+            label = f"{stored} seconds"
+            if stored % 60 == 0:
+                label = f"{stored // 60} minutes"
+            field.choices = sorted([*choices, (stored, label)])
+
+    def _get_validation_exclusions(self):
+        # The form field has checked the choice; the model's list lacks it.
+        exclude = super()._get_validation_exclusions()
+        if (
+            self._unlisted_interval is not None
+            and self.cleaned_data.get("check_interval") == self._unlisted_interval
+        ):
+            exclude.add("check_interval")
+        return exclude
+
+    def _with_shared_data(self, data):
+        """Return rebuilt ``data`` plus the stored keys no form shows."""
+        stored = self._definition["data"]
+        if not isinstance(stored, dict):
+            return data
+        shared = {key: stored[key] for key in SHARED_DATA_KEYS if key in stored}
+        return {**data, **shared}
 
     def clean_definition_revision(self):
         revision = self.cleaned_data.get("definition_revision")
@@ -392,8 +438,8 @@ class HttpHealthCheckForm(HealthCheckForm):
     check_type is preserved from the instance when editing, or determined
     from initial data when creating.
 
-    Currently has no additional fields beyond base form.
-    Future: Could add timeout, expected status codes, etc.
+    Has no fields beyond the base form. Options in ``data`` (timeout, retries,
+    expected status, ...) are set outside the dashboard and kept on save.
     """
 
     def __init__(self, *args, **kwargs):
@@ -441,9 +487,8 @@ class HttpHealthCheckForm(HealthCheckForm):
         # This uses the type determined in __init__, not from POST data
         instance.check_type = self._target_check_type
 
-        # HTTP checks don't need data field currently
-        # Future: Could store timeout, expected_status, etc.
-        instance.data = {}
+        # The form shows none of the stored options (timeout, retries,
+        # expected_status, follow_redirects, ...): instance.data stays as it is.
 
         if commit:
             self._persist_definition(instance)
@@ -698,6 +743,8 @@ class SmtpHealthCheckForm(HealthCheckForm):
             # Preserve existing password when editing (clean() checked the target)
             instance.data["password"] = existing_data["password"]
 
+        instance.data = self._with_shared_data(instance.data)
+
         if commit:
             self._persist_definition(instance)
 
@@ -950,6 +997,8 @@ class ImapHealthCheckForm(HealthCheckForm):
         elif existing_data.get("password"):
             # Preserve existing password when editing
             instance.data["password"] = existing_data["password"]
+
+        instance.data = self._with_shared_data(instance.data)
 
         if commit:
             self._persist_definition(instance)
@@ -1204,7 +1253,7 @@ class TcpHealthCheckForm(HealthCheckForm):
         if self.cleaned_data.get("sni"):
             data["sni"] = self.cleaned_data["sni"]
 
-        instance.data = data
+        instance.data = self._with_shared_data(data)
 
         if commit:
             self._persist_definition(instance)
@@ -1557,7 +1606,7 @@ class JsonMetricsHealthCheckForm(HealthCheckForm):
         if "max_body_bytes" in existing_data:
             data["max_body_bytes"] = existing_data["max_body_bytes"]
 
-        instance.data = data
+        instance.data = self._with_shared_data(data)
 
         if commit:
             self._persist_definition(instance)
@@ -1822,6 +1871,8 @@ class DnsHealthCheckForm(HealthCheckForm):
 
         if self.cleaned_data.get("source_ip"):
             instance.data["source_ip"] = self.cleaned_data["source_ip"]
+
+        instance.data = self._with_shared_data(instance.data)
 
         if commit:
             self._persist_definition(instance)
